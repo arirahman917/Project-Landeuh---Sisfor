@@ -1196,10 +1196,9 @@
         if (isLoggedIn) {
             window.location.href = targetUrl;
         } else {
-            // Save target URL and open login modal
-            sessionStorage.setItem('pending_redirect', targetUrl);
+            // Pass targetUrl to openLoginModal so redirect to overview only happens when selecting a room
             if (typeof openLoginModal === 'function') {
-                openLoginModal();
+                openLoginModal(targetUrl);
             } else {
                 alert('Silakan log in terlebih dahulu.');
             }

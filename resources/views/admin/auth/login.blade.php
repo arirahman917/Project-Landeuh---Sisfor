@@ -13,7 +13,7 @@
 
 <div
     x-data="loginApp()"
-    class="relative min-h-screen w-full flex items-center justify-center overflow-hidden font-sans"
+    class="relative min-h-screen w-full flex items-center justify-center overflow-hidden font-sans py-4 sm:py-6 px-4"
 >
 
     {{-- ── BACKGROUND ──────────────────────────────────────────── --}}
@@ -45,7 +45,7 @@
          ══════════════════════════════════════════════════════════ --}}
     <div
         x-cloak
-        class="relative z-10 w-full max-w-md mx-4"
+        class="relative z-10 w-full max-w-[420px] mx-auto"
         x-show="view === 'form'"
         x-transition:enter="transition duration-500 ease-out"
         x-transition:enter-start="opacity-0 translate-y-6"
@@ -59,34 +59,34 @@
             {{-- accent bar --}}
             <div class="h-1 w-full bg-gradient-to-r from-amber-400 via-yellow-500 to-amber-600"></div>
 
-            <div class="px-10 py-10">
+            <div class="px-7 sm:px-8 py-6 sm:py-7">
 
                 {{-- ── HEADER ──────────────────────────────────── --}}
-                <div class="text-center mb-8">
-                    <div class="flex justify-center gap-2 mb-3 opacity-60">
+                <div class="text-center mb-5 sm:mb-6">
+                    <div class="flex justify-center gap-2 mb-2 opacity-60">
                         {{-- awan kiri --}}
-                        <svg width="52" height="24" viewBox="0 0 52 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <svg width="44" height="20" viewBox="0 0 52 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <path d="M2 20 Q8 6 18 12 Q20 2 28 8 Q34 2 42 10 Q46 4 52 16" stroke="#d97706" stroke-width="2.5" fill="none" stroke-linecap="round"/>
                             <path d="M0 22 Q7 12 14 16 Q17 8 24 12" stroke="#f59e0b" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.5"/>
                         </svg>
                         {{-- awan kanan (mirror) --}}
-                        <svg width="52" height="24" viewBox="0 0 52 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="transform:scaleX(-1)">
+                        <svg width="44" height="20" viewBox="0 0 52 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="transform:scaleX(-1)">
                             <path d="M2 20 Q8 6 18 12 Q20 2 28 8 Q34 2 42 10 Q46 4 52 16" stroke="#d97706" stroke-width="2.5" fill="none" stroke-linecap="round"/>
                             <path d="M0 22 Q7 12 14 16 Q17 8 24 12" stroke="#f59e0b" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.5"/>
                         </svg>
                     </div>
-                    <h1 class="text-3xl font-bold tracking-tight text-stone-800" style="font-family:'Georgia',serif;">
-                        Masuk Admin
+                    <h1 class="text-2xl sm:text-[26px] font-bold tracking-tight text-stone-800" style="font-family:'Georgia',serif;">
+                        Login Admin
                     </h1>
-                    <p class="text-stone-500 text-sm mt-1 tracking-wide">Dashboard Reservasi Akomodasi</p>
+                    <p class="text-stone-500 text-xs sm:text-sm mt-0.5 tracking-wide">Dashboard Reservasi Akomodasi</p>
                 </div>
 
                 {{-- ── FORM FIELDS ──────────────────────────────── --}}
-                <div class="space-y-5">
+                <div class="space-y-3.5 sm:space-y-4">
 
                     {{-- Email --}}
                     <div>
-                        <label class="block text-xs font-semibold text-stone-600 mb-1.5 tracking-widest uppercase">Email</label>
+                        <label class="block text-[11px] font-semibold text-stone-600 mb-1 tracking-wider uppercase">Email</label>
                         <div class="relative">
                             <span class="absolute inset-y-0 left-3.5 flex items-center text-amber-600 pointer-events-none">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -99,14 +99,14 @@
                                 placeholder="Masukkan Email"
                                 @keydown.enter="doLogin"
                                 autocomplete="email"
-                                class="w-full pl-10 pr-4 py-3 rounded-xl border border-stone-200 bg-white/80 text-stone-800 placeholder-stone-400 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition"
+                                class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-stone-200 bg-white/80 text-stone-800 placeholder-stone-400 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition"
                             />
                         </div>
                     </div>
 
                     {{-- Password --}}
                     <div>
-                        <label class="block text-xs font-semibold text-stone-600 mb-1.5 tracking-widest uppercase">Password</label>
+                        <label class="block text-[11px] font-semibold text-stone-600 mb-1 tracking-wider uppercase">Password</label>
                         <div class="relative">
                             <span class="absolute inset-y-0 left-3.5 flex items-center text-amber-600 pointer-events-none">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -119,7 +119,7 @@
                                 placeholder="Masukkan Password"
                                 @keydown.enter="doLogin"
                                 autocomplete="current-password"
-                                class="w-full pl-10 pr-10 py-3 rounded-xl border border-stone-200 bg-white/80 text-stone-800 placeholder-stone-400 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition"
+                                class="w-full pl-10 pr-10 py-2.5 rounded-xl border border-stone-200 bg-white/80 text-stone-800 placeholder-stone-400 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition"
                             />
                             <button
                                 type="button"
@@ -146,37 +146,37 @@
                         type="button"
                         @click="doLogin"
                         :disabled="loading"
-                        class="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#2d4a2d] to-[#3d6b3d] hover:from-[#3d6b3d] hover:to-[#4a824a] text-[#fdf6e3] font-bold text-base tracking-wide shadow-lg shadow-green-900/30 transition-all duration-200 active:scale-[0.98] disabled:opacity-60 flex items-center justify-center gap-2"
+                        class="w-full py-2.5 sm:py-3 rounded-xl bg-gradient-to-r from-[#2d4a2d] to-[#3d6b3d] hover:from-[#3d6b3d] hover:to-[#4a824a] text-[#fdf6e3] font-bold text-sm sm:text-base tracking-wide shadow-md shadow-green-900/25 transition-all duration-200 active:scale-[0.98] disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
                     >
-                        <svg x-cloak x-show="loading" class="animate-spin w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24">
+                        <svg x-cloak x-show="loading" class="animate-spin w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24">
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/>
                         </svg>
                         <span x-text="loading ? 'Memproses...' : 'Log In'"></span>
                     </button>
 
-                    <div class="text-center mt-4">
+                    <div class="text-center mt-3">
                         <p class="text-xs text-stone-500">
                             Belum punya akun admin? 
                             <a href="{{ route('admin.register') }}" class="font-bold text-amber-700 hover:text-amber-900 hover:underline transition">Daftar di sini</a>
                         </p>
                     </div>
 
-                </div>{{-- /space-y-5 --}}
+                </div>{{-- /space-y-3.5 --}}
 
                 {{-- footer note --}}
-                <p class="text-center text-stone-400 text-xs mt-6 leading-relaxed">
-                    Dengan melanjutkan, kamu setuju dengan aturan<br/>penggunaan aplikasi ini.
+                <p class="text-center text-stone-400 text-[11px] mt-4 leading-relaxed">
+                    Dengan melanjutkan, kamu setuju dengan aturan penggunaan aplikasi ini.
                 </p>
 
                 {{-- ornament bawah --}}
-                <div class="flex justify-center mt-4 opacity-30">
-                    <svg width="72" height="16" viewBox="0 0 72 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <div class="flex justify-center mt-3 opacity-30">
+                    <svg width="60" height="14" viewBox="0 0 72 16" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path d="M2 12 Q12 2 22 8 Q27 0 36 6 Q44 0 50 8 Q60 2 70 12" stroke="#d97706" stroke-width="1.5" fill="none" stroke-linecap="round"/>
                     </svg>
                 </div>
 
-            </div>{{-- /px-10 py-10 --}}
+            </div>{{-- /px-7 py-6 --}}
         </div>{{-- /card --}}
     </div>{{-- /form wrapper --}}
 

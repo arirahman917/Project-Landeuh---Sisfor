@@ -40,7 +40,7 @@
         </div>
 
         <div class="text-center mt-4 relative z-10">
-            <p class="text-sm text-gray-600">Belum punya akun? <button type="button" onclick="closeLoginModal(); setTimeout(() => openRegisterModal(), 300)" class="text-blue-500 font-bold hover:text-blue-700 transition">Klik Daftar</button></p>
+            <p class="text-sm text-gray-600">Belum punya akun? <button type="button" onclick="closeLoginModal(true); setTimeout(() => openRegisterModal('preserve'), 300)" class="text-blue-500 font-bold hover:text-blue-700 transition">Klik Daftar</button></p>
         </div>
 
         <p class="text-center text-xs text-gray-500 mt-4 relative z-10">
@@ -110,7 +110,7 @@
         </form>
 
         <div class="text-center mt-3 relative z-10">
-            <p class="text-sm text-gray-600">Belum punya akun? <button type="button" onclick="closeLoginModal(); setTimeout(() => openRegisterModal(), 300)" class="text-blue-500 font-bold hover:text-blue-700 transition">Klik Daftar</button></p>
+            <p class="text-sm text-gray-600">Belum punya akun? <button type="button" onclick="closeLoginModal(true); setTimeout(() => openRegisterModal('preserve'), 300)" class="text-blue-500 font-bold hover:text-blue-700 transition">Klik Daftar</button></p>
         </div>
 
         <p class="text-center text-xs text-gray-500 mt-4 relative z-10">
@@ -192,7 +192,16 @@ if (typeof window.loginModalInitialized === 'undefined') {
     const modalForgotPassword = document.getElementById('modalForgotPassword');
     
     // Override the mock function in modal-register.blade.php
-    window.openLoginModal = function() {
+    window.openLoginModal = function(redirectUrl) {
+        if (redirectUrl === 'preserve') {
+            // Keep pending_redirect as is (e.g. switched from register modal)
+        } else if (typeof redirectUrl === 'string' && redirectUrl.startsWith('/reservasi/overview')) {
+            sessionStorage.setItem('pending_redirect', redirectUrl);
+        } else {
+            // Normal login (not selecting room/package)
+            sessionStorage.removeItem('pending_redirect');
+        }
+
         loginOverlay.classList.remove('hidden');
         loginOverlay.classList.remove('opacity-0', 'invisible');
         
@@ -216,7 +225,13 @@ if (typeof window.loginModalInitialized === 'undefined') {
         }, 10);
     }
 
-    window.closeLoginModal = function() {
+    window.closeLoginModal = function(preservePending = false) {
+        if (!preservePending) {
+            sessionStorage.removeItem('pending_redirect');
+            const btnGoogle = document.getElementById('btnGoogleLogin');
+            if (btnGoogle) btnGoogle.href = "{{ route('auth.google') }}";
+        }
+
         loginOverlay.classList.add('opacity-0', 'invisible');
         
         const activeModal = loginOverlay.querySelector('.scale-100');
@@ -229,6 +244,15 @@ if (typeof window.loginModalInitialized === 'undefined') {
             loginOverlay.classList.add('hidden');
             hideAllLoginModals();
         }, 300);
+    }
+
+    // Backdrop click to close login modal
+    if (loginOverlay) {
+        loginOverlay.addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeLoginModal();
+            }
+        });
     }
 
     window.hideAllLoginModals = function() {
@@ -309,11 +333,11 @@ if (typeof window.loginModalInitialized === 'undefined') {
                     modalLoginSuccess.classList.add('scale-100');
                 }, 10);
 
-                // After 1.5 seconds, close modal and reload page
+                // After 1.5 seconds, close modal and redirect / reload page
                 setTimeout(() => {
                     const pendingUrl = sessionStorage.getItem('pending_redirect');
+                    sessionStorage.removeItem('pending_redirect');
                     if (pendingUrl) {
-                        sessionStorage.removeItem('pending_redirect');
                         window.location.href = pendingUrl;
                     } else {
                         window.location.reload();

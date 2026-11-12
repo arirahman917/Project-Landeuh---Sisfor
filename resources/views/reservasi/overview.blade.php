@@ -36,7 +36,12 @@
 .ov-form-group label .req{color:#e53e3e}
 .ov-form-group input,.ov-form-group select{width:100%;padding:0.55rem 0.75rem;border:none;border-bottom:2px solid #ccc;background:transparent;font-size:0.9rem;outline:none;transition:border-color 0.2s}
 .ov-form-group input:focus{border-bottom-color:#3a523a}
+.ov-form-group input.is-invalid{border-bottom-color:#dc2626 !important}
+.ov-form-group input.is-valid{border-bottom-color:#16a34a !important}
 .ov-form-group .hint{font-size:0.7rem;color:#999;margin-top:0.2rem}
+.ov-form-group .input-feedback{font-size:0.72rem;margin-top:0.25rem;display:flex;align-items:center;gap:0.35rem;font-weight:500}
+.ov-form-group .input-feedback.error{color:#dc2626}
+.ov-form-group .input-feedback.success{color:#16a34a}
 .ov-form-row{display:grid;grid-template-columns:1fr 1fr;gap:0.75rem}
 .ov-checkbox{display:flex;align-items:center;gap:0.6rem;cursor:pointer;font-size:0.85rem;font-weight:600;margin:0.65rem 0}
 .ov-checkbox input[type=checkbox]{width:18px;height:18px;accent-color:#3a523a;cursor:pointer}
@@ -159,12 +164,16 @@
                     </div>
                     <div class="ov-form-row">
                         <div class="ov-form-group">
-                            <label>Nomor Handphone (WhatsApp)<span class="req">*</span></label>
-                            <input type="text" id="noHp" placeholder="" value="{{ Auth::check() ? Auth::user()->phone : '' }}">
-                            <div class="hint">Contoh: 08xxxxxxxxxx</div>
+                            <label for="noHp">Nomor Handphone (WhatsApp)<span class="req">*</span></label>
+                            <div style="position:relative;display:flex;align-items:center;">
+                                <input type="tel" id="noHp" placeholder="08xxxxxxxxxx atau +62xxxxxxxxxx" value="{{ Auth::check() ? Auth::user()->phone : '' }}" autocomplete="tel">
+                                <span id="noHpIcon" style="position:absolute;right:0.5rem;display:none;pointer-events:none;line-height:1;"></span>
+                            </div>
+                            <div class="hint" id="noHpHint">Contoh: 08123456789 atau +628123456789</div>
+                            <div class="input-feedback error" id="noHpError" style="display:none;"></div>
                         </div>
                         <div class="ov-form-group">
-                            <label>Email<span class="req">*</span></label>
+                            <label for="email">Email<span class="req">*</span></label>
                             <input type="email" id="email" placeholder="" value="{{ Auth::check() ? Auth::user()->email : '' }}" {{ Auth::check() ? 'readonly style=background-color:rgba(0,0,0,0.05);cursor:not-allowed;' : '' }}>
                             <div class="hint">Contoh: email@example.com</div>
                         </div>
@@ -725,6 +734,147 @@ function closeValidationModal() {
     // Render price breakdown immediately on page load
     updateHarga();
 
+    // ==========================================================
+    // Validasi Nomor Handphone (WhatsApp): Awalan 08 / +62 / 62
+    // ==========================================================
+    const noHpInput = document.getElementById('noHp');
+    const noHpHint = document.getElementById('noHpHint');
+    const noHpError = document.getElementById('noHpError');
+    const noHpIcon = document.getElementById('noHpIcon');
+
+    function checkPhoneValidity(rawVal, showUi = false) {
+        const val = (rawVal || '').trim();
+
+        if (!val) {
+            if (showUi) setPhoneUi(false, 'Nomor Handphone (WhatsApp) wajib diisi.');
+            return { valid: false, message: 'Nomor Handphone (WhatsApp) wajib diisi.' };
+        }
+
+        // Hanya karakter angka, +, spasi, dan dash (-) yang diperbolehkan
+        if (!/^[0-9+\s\-]+$/.test(val)) {
+            const msg = 'Nomor handphone hanya boleh berisi angka.';
+            if (showUi) setPhoneUi(false, msg);
+            return { valid: false, message: msg };
+        }
+
+        const clean = val.replace(/[\s\-]/g, '');
+
+        // Cek awalan nomor: wajib 08, +62, atau 62
+        const is08 = clean.startsWith('08');
+        const isPlus62 = clean.startsWith('+62');
+        const is62 = clean.startsWith('62');
+
+        if (!is08 && !isPlus62 && !is62) {
+            const msg = 'Nomor handphone harus diawali dengan 08 atau +62.';
+            if (showUi) setPhoneUi(false, msg);
+            return { valid: false, message: msg };
+        }
+
+        // Hitung total digit angka (tanpa tanda +)
+        const digits = clean.replace(/[^0-9]/g, '');
+
+        if (is08) {
+            if (digits.length < 10) {
+                const msg = 'Nomor handphone terlalu pendek (minimal 10 digit).';
+                if (showUi) setPhoneUi(false, msg);
+                return { valid: false, message: msg };
+            }
+            if (digits.length > 13) {
+                const msg = 'Nomor handphone dengan awalan 08 maksimal 13 digit.';
+                if (showUi) setPhoneUi(false, msg);
+                return { valid: false, message: msg };
+            }
+        } else if (isPlus62 || is62) {
+            if (digits.length < 11) {
+                const msg = 'Nomor handphone terlalu pendek (minimal 11 digit).';
+                if (showUi) setPhoneUi(false, msg);
+                return { valid: false, message: msg };
+            }
+            if (digits.length > 14) {
+                const msg = 'Nomor handphone dengan awalan +62 maksimal 14 digit.';
+                if (showUi) setPhoneUi(false, msg);
+                return { valid: false, message: msg };
+            }
+        }
+
+        if (showUi) setPhoneUi(true);
+        return { valid: true, clean: clean };
+    }
+
+    function setPhoneUi(isValid, errorMsg = '') {
+        if (!noHpInput) return;
+        if (isValid) {
+            noHpInput.classList.remove('is-invalid');
+            noHpInput.classList.add('is-valid');
+            if (noHpError) noHpError.style.display = 'none';
+            if (noHpHint) noHpHint.style.display = 'block';
+            if (noHpIcon) {
+                noHpIcon.innerHTML = '<iconify-icon icon="lucide:check-circle-2" style="color:#16a34a;font-size:1.15rem;"></iconify-icon>';
+                noHpIcon.style.display = 'block';
+            }
+        } else {
+            noHpInput.classList.remove('is-valid');
+            noHpInput.classList.add('is-invalid');
+            if (noHpError) {
+                noHpError.innerHTML = '<iconify-icon icon="lucide:alert-circle" style="font-size:0.95rem;flex-shrink:0;"></iconify-icon><span>' + errorMsg + '</span>';
+                noHpError.style.display = 'flex';
+            }
+            if (noHpHint) noHpHint.style.display = 'none';
+            if (noHpIcon) {
+                noHpIcon.innerHTML = '<iconify-icon icon="lucide:alert-circle" style="color:#dc2626;font-size:1.15rem;"></iconify-icon>';
+                noHpIcon.style.display = 'block';
+            }
+        }
+    }
+
+    function resetPhoneUi() {
+        if (!noHpInput) return;
+        noHpInput.classList.remove('is-valid', 'is-invalid');
+        if (noHpError) noHpError.style.display = 'none';
+        if (noHpHint) noHpHint.style.display = 'block';
+        if (noHpIcon) noHpIcon.style.display = 'none';
+    }
+
+    if (noHpInput) {
+        // Cek awal jika field sudah terisi otomatis dari data auth user
+        if (noHpInput.value.trim().length > 0) {
+            checkPhoneValidity(noHpInput.value, true);
+        }
+
+        // Realtime interaction saat pengguna mengetik
+        noHpInput.addEventListener('input', function() {
+            const raw = this.value;
+            if (!raw.trim()) {
+                resetPhoneUi();
+                return;
+            }
+
+            // Hapus karakter selain angka, +, spasi, dash
+            const sanitized = raw.replace(/[^0-9+\s\-]/g, '');
+            if (sanitized !== raw) {
+                this.value = sanitized;
+            }
+
+            const clean = this.value.replace(/[\s\-]/g, '');
+
+            // Deteksi cepat jika awal karakter jelas bukan awalan nomor seluler Indonesia
+            if (clean.length >= 2 && !clean.startsWith('08') && !clean.startsWith('+62') && !clean.startsWith('62') && !clean.startsWith('+') && !clean.startsWith('0')) {
+                setPhoneUi(false, 'Nomor handphone harus diawali dengan 08 atau +62.');
+            } else if (clean.length >= 10) {
+                checkPhoneValidity(this.value, true);
+            } else {
+                resetPhoneUi();
+            }
+        });
+
+        // Validasi saat kursor meninggalkan input (blur)
+        noHpInput.addEventListener('blur', function() {
+            if (this.value.trim().length > 0) {
+                checkPhoneValidity(this.value, true);
+            }
+        });
+    }
+
     document.getElementById('btnLanjutkan').addEventListener('click',function(){
         const nama = document.getElementById('namaLengkap').value.trim();
         const hp = document.getElementById('noHp').value.trim();
@@ -734,7 +884,15 @@ function closeValidationModal() {
         const kebijakan = document.getElementById('chkKebijakan').checked;
 
         if(!nama){showValidationModal('Data Belum Lengkap','Nama Lengkap wajib diisi.');return;}
-        if(!hp){showValidationModal('Data Belum Lengkap','Nomor Handphone (WhatsApp) wajib diisi.');return;}
+        
+        // Verifikasi nomor Handphone WhatsApp
+        const phoneCheck = checkPhoneValidity(hp, true);
+        if(!phoneCheck.valid){
+            showValidationModal('Format Nomor Tidak Valid', phoneCheck.message);
+            if (noHpInput) noHpInput.focus();
+            return;
+        }
+
         if(!em){showValidationModal('Data Belum Lengkap','Alamat Email wajib diisi.');return;}
         if(!chkSaya && !untukSiapa){showValidationModal('Data Belum Lengkap','Kolom "Untuk Siapa" wajib diisi.');return;}
         if(!kebijakan){showValidationModal('Kebijakan Belum Disetujui','Harap setujui Kebijakan Reservasi terlebih dahulu sebelum melanjutkan.');return;}
@@ -758,7 +916,7 @@ function closeValidationModal() {
         // Siapkan data untuk dikirim ke backend MySQL
         const payload = {
             pemesan_nama: nama,
-            pemesan_telp: hp,
+            pemesan_telp: phoneCheck.clean || hp,
             pemesan_email: em,
             nama_tamu: guestName,
             check_in_date: document.getElementById('dynCheckin').textContent,
@@ -798,7 +956,7 @@ function closeValidationModal() {
                     : akoItem.judul;
                 sessionStorage.setItem('res_judul', finalJudul);
                 sessionStorage.setItem('res_nama', nama);
-                sessionStorage.setItem('res_hp', hp);
+                sessionStorage.setItem('res_hp', phoneCheck.clean || hp);
                 sessionStorage.setItem('res_email', em);
                 sessionStorage.setItem('res_tamu', guestName);
                 sessionStorage.setItem('res_guest', document.getElementById('guestInfoText').textContent);
@@ -825,13 +983,13 @@ function closeValidationModal() {
                     window.location.href = '/reservasi/metode-pembayaran/' + akoId;
                 }, 1000);
             } else {
-                alert('Gagal: ' + data.message);
+                showValidationModal('Perhatian', data.message || 'Gagal menyimpan pesanan.');
                 modal.classList.remove('show');
             }
         })
         .catch(error => {
             console.error('Error:', error);
-            alert('Terjadi kesalahan: ' + (error.message || 'Koneksi gagal'));
+            showValidationModal('Perhatian', error.message || 'Terjadi kesalahan saat memproses pesanan.');
             modal.classList.remove('show');
         });
     });

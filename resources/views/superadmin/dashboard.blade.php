@@ -8,12 +8,46 @@
     x-data="{
         sidebarOpen: false,
         showLogs: false,
+        activeAdminId: null,
         activeAdminName: '',
         activeAdminLogs: [],
-        openLogsModal(name, logs) {
+        loadingLogs: false,
+        justRefreshed: false,
+        async openLogsModal(id, name, initialLogs = []) {
+            this.activeAdminId = id;
             this.activeAdminName = name;
-            this.activeAdminLogs = logs;
+            this.activeAdminLogs = Array.isArray(initialLogs) ? initialLogs : [];
             this.showLogs = true;
+            this.justRefreshed = false;
+            await this.refreshLogs();
+        },
+        async refreshLogs() {
+            if (!this.activeAdminId) return;
+            this.loadingLogs = true;
+            try {
+                const timestamp = Date.now();
+                const res = await fetch(`/superadmin/admins/${this.activeAdminId}/logs?_t=${timestamp}`, {
+                    method: 'GET',
+                    cache: 'no-store',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Cache-Control': 'no-cache, no-store, must-revalidate',
+                        'Pragma': 'no-cache'
+                    }
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    this.activeAdminLogs = Array.isArray(data) ? data : (data.logs || []);
+                    this.justRefreshed = true;
+                    setTimeout(() => { this.justRefreshed = false; }, 2000);
+                } else {
+                    console.error('Fetch error:', res.status);
+                }
+            } catch (err) {
+                console.error('Failed to fetch activity logs:', err);
+            } finally {
+                this.loadingLogs = false;
+            }
         }
     }"
     class="min-h-screen bg-[#f5eed9] text-stone-800 font-sans flex flex-col md:flex-row"
@@ -21,16 +55,19 @@
 
     {{-- ── MOBILE HEADER ──────────────────────────────────────── --}}
     <div class="md:hidden flex items-center justify-between bg-stone-900 text-stone-100 px-6 py-4 border-b border-stone-850 z-20 shadow-md">
-        <div class="flex items-center gap-3">
-            <img src="{{ asset('images/logo-landeuh.png') }}" alt="Logo" class="w-8 h-8 object-contain rounded-full bg-white p-1">
-            <div>
-                <h2 class="font-extrabold text-stone-100 tracking-tight leading-tight text-sm">Landeuh Village</h2>
-                <span class="text-[9px] text-amber-500 uppercase tracking-widest font-bold block">Superadmin</span>
-            </div>
-        </div>
+        <!-- Button Option (Kiri) -->
         <button @click="sidebarOpen = !sidebarOpen" class="w-9 h-9 flex items-center justify-center text-stone-300 hover:text-white bg-stone-800 hover:bg-stone-750 rounded-xl transition duration-200" aria-label="Toggle Sidebar">
             <iconify-icon icon="lucide:menu" class="text-xl"></iconify-icon>
         </button>
+
+        <!-- Brand / Logo (Kanan + Rata Kanan) -->
+        <div class="flex items-center gap-3 text-right">
+            <div>
+                <h2 class="font-extrabold text-stone-100 tracking-tight leading-tight text-sm">Landeuh Village</h2>
+                <span class="text-[9px] text-amber-500 uppercase tracking-widest font-bold block text-right">Superadmin</span>
+            </div>
+            <img src="{{ asset('images/logo-landeuh.png') }}" alt="Logo" class="w-8 h-8 object-contain rounded-full bg-white p-1">
+        </div>
     </div>
 
     {{-- Mobile Sidebar Overlay --}}
@@ -49,9 +86,9 @@
     {{-- ── SIDEBAR ────────────────────────────────────────────── --}}
     <aside
         :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'"
-        class="fixed inset-y-0 left-0 z-40 w-64 bg-stone-900 text-stone-300 flex flex-col justify-between shrink-0 border-r border-stone-800 transition-transform duration-300 md:static md:translate-x-0"
+        class="fixed inset-y-0 left-0 z-40 w-64 h-screen bg-stone-900 text-stone-300 flex flex-col justify-between shrink-0 border-r border-stone-800 transition-transform duration-300 md:translate-x-0"
     >
-        <div>
+        <div class="flex-1 overflow-y-auto">
             {{-- Logo / Brand --}}
             <div class="px-6 py-6 border-b border-stone-800 flex items-center gap-3">
                 <img src="{{ asset('images/logo-landeuh.png') }}" alt="Logo" class="w-10 h-10 object-contain rounded-full bg-white p-1">
@@ -74,7 +111,7 @@
         </div>
 
         {{-- Bottom Profile / Logout --}}
-        <div class="p-4 border-t border-stone-800">
+        <div class="p-4 border-t border-stone-800 shrink-0 mt-auto bg-stone-900">
             <div class="flex items-center gap-3 mb-4 px-2">
                 <div class="w-9 h-9 rounded-full bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-500 font-bold text-sm uppercase">
                     {{ substr(Auth::guard('admin')->user()->name ?? 'S', 0, 1) }}
@@ -89,29 +126,32 @@
                 @csrf
                 <button
                     type="submit"
-                    class="w-full flex items-center justify-center gap-2 py-2.5 bg-stone-950 hover:bg-red-950/20 hover:text-red-400 border border-stone-850 hover:border-red-900/30 text-stone-400 rounded-xl text-xs font-bold transition duration-200"
+                    class="w-full flex items-center justify-center gap-2 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold transition duration-200 shadow-sm border border-red-500/20 active:scale-[0.98]"
                 >
-                    <iconify-icon icon="lucide:log-out"></iconify-icon>
-                    <span>Log Out</span>
+                    <iconify-icon icon="lucide:log-out" class="text-white text-sm"></iconify-icon>
+                    <span class="text-white">Log Out</span>
                 </button>
             </form>
         </div>
     </aside>
 
     {{-- ── MAIN CONTENT ────────────────────────────────────────── --}}
-    <main class="flex-1 overflow-y-auto px-4 md:px-8 py-6 md:py-8">
+    <main class="flex-1 md:ml-64 min-w-0 px-3 sm:px-6 md:px-8 py-5 sm:py-6 md:py-8">
 
         {{-- ── TOP HEADER ──────────────────────────────────────── --}}
-        <header class="flex justify-between items-center mb-8 border-b border-stone-300 pb-4">
+        <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 sm:mb-8 border-b border-stone-300/80 pb-4">
             <div>
-                <h1 class="text-2xl font-extrabold tracking-tight text-stone-850" style="font-family:'Georgia',serif;">
+                <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-stone-850" style="font-family:'Georgia',serif;">
                     Dashboard Superadmin
                 </h1>
-                <p class="text-xs text-stone-500 mt-1">Konfigurasi persetujuan akun pengelola dan pengawasan aktivitas.</p>
+                <p class="text-[11px] sm:text-xs text-stone-500 mt-1">Konfigurasi persetujuan akun pengelola dan pengawasan aktivitas.</p>
             </div>
-            <div class="text-right">
-                <p class="text-xs text-stone-500">Tanggal Hari Ini</p>
-                <p class="text-sm font-bold text-stone-700 mt-0.5">{{ now()->locale('id')->isoFormat('dddd, D MMMM Y') }}</p>
+            <div class="flex items-center gap-2 self-start sm:self-auto sm:text-right bg-amber-50/70 sm:bg-transparent px-3 py-1.5 sm:p-0 rounded-xl border border-amber-200/50 sm:border-0">
+                <iconify-icon icon="lucide:calendar-days" class="text-amber-700 sm:hidden text-sm"></iconify-icon>
+                <div>
+                    <p class="text-[10px] text-stone-400 font-medium uppercase tracking-wider hidden sm:block">Tanggal Hari Ini</p>
+                    <p class="text-xs sm:text-sm font-bold text-stone-700 whitespace-nowrap">{{ now()->locale('id')->isoFormat('dddd, D MMMM Y') }}</p>
+                </div>
             </div>
         </header>
 
@@ -124,36 +164,36 @@
         @endif
 
         {{-- ── STAT CARDS ──────────────────────────────────────── --}}
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8">
-            <div class="bg-[#fdf6e3]/80 backdrop-blur-sm rounded-2xl border border-amber-200/60 shadow-sm p-5 flex items-center gap-4">
-                <div class="w-12 h-12 rounded-xl bg-green-500/10 border border-green-500/20 flex items-center justify-center shrink-0 text-green-700">
-                    <iconify-icon icon="lucide:shield-check" class="text-2xl"></iconify-icon>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-6 mb-6 sm:mb-8">
+            <div class="bg-[#fdf6e3]/80 backdrop-blur-sm rounded-2xl border border-amber-200/60 shadow-sm p-4 sm:p-5 flex items-center gap-3.5 sm:gap-4">
+                <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-green-500/10 border border-green-500/20 flex items-center justify-center shrink-0 text-green-700">
+                    <iconify-icon icon="lucide:shield-check" class="text-xl sm:text-2xl"></iconify-icon>
                 </div>
                 <div>
                     <p class="text-[10px] font-bold text-stone-500 tracking-widest uppercase">Admin Aktif</p>
-                    <p class="text-2xl font-black text-stone-850 mt-0.5 leading-tight">
+                    <p class="text-xl sm:text-2xl font-black text-stone-850 mt-0.5 leading-tight">
                         {{ $admins->where('status', 'approved')->count() }}
                     </p>
                 </div>
             </div>
-            <div class="bg-[#fdf6e3]/80 backdrop-blur-sm rounded-2xl border border-amber-200/60 shadow-sm p-5 flex items-center gap-4">
-                <div class="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center shrink-0 text-amber-700">
-                    <iconify-icon icon="lucide:clock-3" class="text-2xl"></iconify-icon>
+            <div class="bg-[#fdf6e3]/80 backdrop-blur-sm rounded-2xl border border-amber-200/60 shadow-sm p-4 sm:p-5 flex items-center gap-3.5 sm:gap-4">
+                <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center shrink-0 text-amber-700">
+                    <iconify-icon icon="lucide:clock-3" class="text-xl sm:text-2xl"></iconify-icon>
                 </div>
                 <div>
                     <p class="text-[10px] font-bold text-stone-500 tracking-widest uppercase">Menunggu Persetujuan</p>
-                    <p class="text-2xl font-black text-stone-850 mt-0.5 leading-tight">
+                    <p class="text-xl sm:text-2xl font-black text-stone-850 mt-0.5 leading-tight">
                         {{ $admins->where('status', 'pending')->count() }}
                     </p>
                 </div>
             </div>
-            <div class="bg-[#fdf6e3]/80 backdrop-blur-sm rounded-2xl border border-amber-200/60 shadow-sm p-5 flex items-center gap-4">
-                <div class="w-12 h-12 rounded-xl bg-red-500/10 border border-red-500/20 flex items-center justify-center shrink-0 text-red-700">
-                    <iconify-icon icon="lucide:user-x" class="text-2xl"></iconify-icon>
+            <div class="bg-[#fdf6e3]/80 backdrop-blur-sm rounded-2xl border border-amber-200/60 shadow-sm p-4 sm:p-5 flex items-center gap-3.5 sm:gap-4">
+                <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-red-500/10 border border-red-500/20 flex items-center justify-center shrink-0 text-red-700">
+                    <iconify-icon icon="lucide:user-x" class="text-xl sm:text-2xl"></iconify-icon>
                 </div>
                 <div>
                     <p class="text-[10px] font-bold text-stone-500 tracking-widest uppercase">Admin Ditolak</p>
-                    <p class="text-2xl font-black text-stone-850 mt-0.5 leading-tight">
+                    <p class="text-xl sm:text-2xl font-black text-stone-850 mt-0.5 leading-tight">
                         {{ $admins->where('status', 'rejected')->count() }}
                     </p>
                 </div>
@@ -161,30 +201,30 @@
         </div>
 
         {{-- ── SECTION 1: PERMOHONAN REGISTER (PENDING) ─────────── --}}
-        <section class="bg-white rounded-3xl border border-stone-200/80 shadow-sm overflow-hidden mb-8">
-            <div class="px-6 py-5 bg-[#fcf9f2] border-b border-stone-200 flex justify-between items-center">
+        <section class="bg-white rounded-2xl sm:rounded-3xl border border-stone-200/80 shadow-sm overflow-hidden mb-6 sm:mb-8">
+            <div class="px-4 py-3.5 sm:px-6 sm:py-5 bg-[#fcf9f2] border-b border-stone-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <div>
-                    <h3 class="font-extrabold text-stone-850" style="font-family:'Georgia',serif;">Permohonan Persetujuan Admin</h3>
+                    <h3 class="font-extrabold text-stone-850 text-sm sm:text-base" style="font-family:'Georgia',serif;">Permohonan Persetujuan Admin</h3>
                     <p class="text-[11px] text-stone-500 mt-0.5">Akun pendaftar admin baru yang memerlukan verifikasi superadmin.</p>
                 </div>
-                <span class="px-3 py-1 bg-amber-100 text-amber-800 rounded-full text-xs font-bold">
+                <span class="self-start sm:self-auto px-3 py-1 bg-amber-100 text-amber-800 rounded-full text-xs font-bold whitespace-nowrap border border-amber-200/60">
                     {{ $admins->where('status', 'pending')->count() }} Pendaftaran
                 </span>
             </div>
 
             <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
+                <table class="w-full text-left border-collapse min-w-[700px]">
                     <thead>
-                        <tr class="bg-stone-50 border-b border-stone-100 text-[11px] font-bold uppercase tracking-wider text-stone-500">
-                            <th class="px-6 py-4">Nama Lengkap</th>
-                            <th class="px-6 py-4">Jenis Kelamin</th>
-                            <th class="px-6 py-4">No. WhatsApp</th>
-                            <th class="px-6 py-4">Email</th>
-                            <th class="px-6 py-4">Tanggal Daftar</th>
-                            <th class="px-6 py-4 text-right">Aksi</th>
+                        <tr class="bg-stone-50 border-b border-stone-100 text-[11px] font-bold uppercase tracking-wider text-stone-500 whitespace-nowrap">
+                            <th class="px-5 sm:px-6 py-3.5 sm:py-4">Nama Lengkap</th>
+                            <th class="px-5 sm:px-6 py-3.5 sm:py-4">Jenis Kelamin</th>
+                            <th class="px-5 sm:px-6 py-3.5 sm:py-4">No. WhatsApp</th>
+                            <th class="px-5 sm:px-6 py-3.5 sm:py-4">Email</th>
+                            <th class="px-5 sm:px-6 py-3.5 sm:py-4">Tanggal Daftar</th>
+                            <th class="px-5 sm:px-6 py-3.5 sm:py-4 text-right">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-stone-100 text-xs">
+                    <tbody class="divide-y divide-stone-100 text-xs whitespace-nowrap">
                         @forelse($admins->where('status', 'pending') as $pendingAdmin)
                             <tr class="hover:bg-stone-50/50 transition duration-150">
                                 <td class="px-6 py-4 font-bold text-stone-800">{{ $pendingAdmin->name }}</td>
@@ -241,44 +281,55 @@
         </section>
 
         {{-- ── SECTION 2: DAFTAR ADMIN AKTIF (APPROVED) ─────────── --}}
-        <section class="bg-white rounded-3xl border border-stone-200/80 shadow-sm overflow-hidden mb-8">
-            <div class="px-6 py-5 bg-[#fcf9f2] border-b border-stone-200">
-                <h3 class="font-extrabold text-stone-850" style="font-family:'Georgia',serif;">Daftar Admin Aktif</h3>
-                <p class="text-[11px] text-stone-500 mt-0.5">Seluruh administrator pengelola yang saat ini terdaftar aktif.</p>
+        <section class="bg-white rounded-2xl sm:rounded-3xl border border-stone-200/80 shadow-sm overflow-hidden mb-6 sm:mb-8">
+            <div class="px-4 py-3.5 sm:px-6 sm:py-5 bg-[#fcf9f2] border-b border-stone-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div>
+                    <h3 class="font-extrabold text-stone-850 text-sm sm:text-base" style="font-family:'Georgia',serif;">Daftar Admin Aktif</h3>
+                    <p class="text-[11px] text-stone-500 mt-0.5">Seluruh administrator pengelola yang saat ini terdaftar aktif.</p>
+                </div>
+                <button
+                    type="button"
+                    onclick="window.location.reload()"
+                    class="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-stone-100 text-stone-700 border border-stone-200 shadow-2xs transition active:scale-95 cursor-pointer whitespace-nowrap"
+                    title="Segarkan data tabel admin"
+                >
+                    <iconify-icon icon="lucide:refresh-cw" class="text-xs text-stone-600"></iconify-icon>
+                    <span>Segarkan Data</span>
+                </button>
             </div>
 
             <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
+                <table class="w-full text-left border-collapse min-w-[850px]">
                     <thead>
-                        <tr class="bg-stone-50 border-b border-stone-100 text-[11px] font-bold uppercase tracking-wider text-stone-500">
-                            <th class="px-6 py-4">Nama Admin</th>
-                            <th class="px-6 py-4">Jenis Kelamin</th>
-                            <th class="px-6 py-4">Email</th>
-                            <th class="px-6 py-4">Terdaftar</th>
-                            <th class="px-6 py-4">Login Terakhir</th>
-                            <th class="px-6 py-4">Aktivitas Terbaru</th>
-                            <th class="px-6 py-4 text-right font-bold text-amber-800">Tindakan</th>
+                        <tr class="bg-stone-50 border-b border-stone-100 text-[11px] font-bold uppercase tracking-wider text-stone-500 whitespace-nowrap">
+                            <th class="px-5 sm:px-6 py-3.5 sm:py-4">Nama Admin</th>
+                            <th class="px-5 sm:px-6 py-3.5 sm:py-4">Jenis Kelamin</th>
+                            <th class="px-5 sm:px-6 py-3.5 sm:py-4">Email</th>
+                            <th class="px-5 sm:px-6 py-3.5 sm:py-4">Terdaftar</th>
+                            <th class="px-5 sm:px-6 py-3.5 sm:py-4">Login Terakhir</th>
+                            <th class="px-5 sm:px-6 py-3.5 sm:py-4">Aktivitas Terbaru</th>
+                            <th class="px-5 sm:px-6 py-3.5 sm:py-4 text-right font-bold text-amber-800">Tindakan</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-stone-100 text-xs">
                         @forelse($admins->where('status', 'approved') as $admin)
                             <tr class="hover:bg-stone-50/50 transition duration-150">
-                                <td class="px-6 py-4">
+                                <td class="px-5 sm:px-6 py-3.5 sm:py-4 whitespace-nowrap">
                                     <div class="font-bold text-stone-800">{{ $admin->name }}</div>
                                     <div class="text-[10px] text-stone-400 mt-0.5">{{ $admin->phone }}</div>
                                 </td>
-                                <td class="px-6 py-4 text-stone-600">{{ $admin->gender ?? '—' }}</td>
-                                <td class="px-6 py-4 text-stone-600 font-mono">{{ $admin->email }}</td>
-                                <td class="px-6 py-4 text-stone-500">{{ $admin->created_at->format('d M Y') }}</td>
-                                <td class="px-6 py-4 text-stone-600">
+                                <td class="px-5 sm:px-6 py-3.5 sm:py-4 whitespace-nowrap text-stone-600">{{ $admin->gender ?? '—' }}</td>
+                                <td class="px-5 sm:px-6 py-3.5 sm:py-4 whitespace-nowrap text-stone-600 font-mono">{{ $admin->email }}</td>
+                                <td class="px-5 sm:px-6 py-3.5 sm:py-4 whitespace-nowrap text-stone-500">{{ $admin->created_at->format('d M Y') }}</td>
+                                <td class="px-5 sm:px-6 py-3.5 sm:py-4 whitespace-nowrap text-stone-600">
                                     {{ $admin->last_login_at ? $admin->last_login_at->locale('id')->isoFormat('D MMM YYYY, HH:mm') : 'Belum pernah login' }}
                                 </td>
-                                <td class="px-6 py-4">
+                                <td class="px-5 sm:px-6 py-3.5 sm:py-4 min-w-[200px]">
                                     @php
                                         $latestLog = $admin->activityLogs->first();
                                     @endphp
                                     @if($latestLog)
-                                        <div class="truncate max-w-[180px] font-medium text-stone-700" title="{{ $latestLog->activity }}">
+                                        <div class="truncate max-w-[220px] font-medium text-stone-700" title="{{ $latestLog->activity }}">
                                             {{ $latestLog->activity }}
                                         </div>
                                         <span class="text-[9px] text-stone-400 block mt-0.5">{{ $latestLog->created_at->diffForHumans() }}</span>
@@ -286,7 +337,7 @@
                                         <span class="text-stone-400 italic">Tidak ada aktivitas</span>
                                     @endif
                                 </td>
-                                <td class="px-6 py-4 text-right space-x-1.5 whitespace-nowrap">
+                                <td class="px-5 sm:px-6 py-3.5 sm:py-4 text-right space-x-1.5 whitespace-nowrap">
                                     {{-- WhatsApp Button --}}
                                     @php
                                         $adminPhone = preg_replace('/[^0-9]/', '', $admin->phone);
@@ -300,14 +351,17 @@
                                         class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-green-50 hover:bg-green-100 text-green-700 hover:text-green-800 border border-green-200/50 transition"
                                         title="Hubungi WhatsApp"
                                     >
-                                        <iconify-icon icon="lucide:message-square" class="text-base"></iconify-icon>
+                                        <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                                            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/>
+                                            <path d="M12 0C5.373 0 0 5.373 0 12c0 2.118.554 4.107 1.523 5.83L.057 23.5l5.805-1.52A11.945 11.945 0 0 0 12 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.818a9.818 9.818 0 0 1-5.006-1.367l-.36-.214-3.724.976.994-3.624-.235-.373A9.818 9.818 0 1 1 12 21.818z"/>
+                                        </svg>
                                     </a>
 
                                     {{-- Activity Logs Modal Trigger --}}
                                     <button
                                         type="button"
-                                        @click="openLogsModal('{{ addslashes($admin->name) }}', {{ json_encode($admin->activityLogs) }})"
-                                        class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 hover:text-blue-800 border border-blue-200/50 transition"
+                                        @click="openLogsModal({{ $admin->id }}, '{{ addslashes($admin->name) }}', {{ json_encode($admin->activityLogs) }})"
+                                        class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 hover:text-blue-800 border border-blue-200/50 transition cursor-pointer"
                                         title="Lihat Log Aktivitas"
                                     >
                                         <iconify-icon icon="lucide:clipboard-list" class="text-base"></iconify-icon>
@@ -346,30 +400,30 @@
 
         {{-- ── SECTION 3: DAFTAR ADMIN DITOLAK (REJECTED) ─────────── --}}
         @if($admins->where('status', 'rejected')->count() > 0)
-            <section class="bg-white rounded-3xl border border-stone-200/80 shadow-sm overflow-hidden">
-                <div class="px-6 py-4 bg-[#fcf9f2] border-b border-stone-200">
+            <section class="bg-white rounded-2xl sm:rounded-3xl border border-stone-200/80 shadow-sm overflow-hidden mb-6 sm:mb-8">
+                <div class="px-4 py-3.5 sm:px-6 sm:py-4 bg-[#fcf9f2] border-b border-stone-200">
                     <h3 class="font-extrabold text-stone-700 text-sm" style="font-family:'Georgia',serif;">Daftar Pendaftaran Admin Ditolak</h3>
                 </div>
 
                 <div class="overflow-x-auto font-sans text-xs">
-                    <table class="w-full text-left border-collapse">
+                    <table class="w-full text-left border-collapse min-w-[700px]">
                         <thead>
-                            <tr class="bg-stone-50 border-b border-stone-100 text-[10px] font-bold uppercase tracking-wider text-stone-500">
-                                <th class="px-6 py-3">Nama</th>
-                                <th class="px-6 py-3">Email</th>
-                                <th class="px-6 py-3">Jenis Kelamin</th>
-                                <th class="px-6 py-3">No. WA</th>
-                                <th class="px-6 py-3 text-right">Tindakan</th>
+                            <tr class="bg-stone-50 border-b border-stone-100 text-[10px] font-bold uppercase tracking-wider text-stone-500 whitespace-nowrap">
+                                <th class="px-5 sm:px-6 py-3 sm:py-3.5">Nama</th>
+                                <th class="px-5 sm:px-6 py-3 sm:py-3.5">Email</th>
+                                <th class="px-5 sm:px-6 py-3 sm:py-3.5">Jenis Kelamin</th>
+                                <th class="px-5 sm:px-6 py-3 sm:py-3.5">No. WA</th>
+                                <th class="px-5 sm:px-6 py-3 sm:py-3.5 text-right">Tindakan</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-stone-100">
+                        <tbody class="divide-y divide-stone-100 whitespace-nowrap">
                             @foreach($admins->where('status', 'rejected') as $rejectedAdmin)
                                 <tr class="hover:bg-stone-50/50">
-                                    <td class="px-6 py-3 font-semibold text-stone-700">{{ $rejectedAdmin->name }}</td>
-                                    <td class="px-6 py-3 font-mono text-stone-600">{{ $rejectedAdmin->email }}</td>
-                                    <td class="px-6 py-3 text-stone-500">{{ $rejectedAdmin->gender ?? '—' }}</td>
-                                    <td class="px-6 py-3 text-stone-500">{{ $rejectedAdmin->phone }}</td>
-                                    <td class="px-6 py-3 text-right space-x-2">
+                                    <td class="px-5 sm:px-6 py-3 sm:py-3.5 font-semibold text-stone-700">{{ $rejectedAdmin->name }}</td>
+                                    <td class="px-5 sm:px-6 py-3 sm:py-3.5 font-mono text-stone-600">{{ $rejectedAdmin->email }}</td>
+                                    <td class="px-5 sm:px-6 py-3 sm:py-3.5 text-stone-500">{{ $rejectedAdmin->gender ?? '—' }}</td>
+                                    <td class="px-5 sm:px-6 py-3 sm:py-3.5 text-stone-500">{{ $rejectedAdmin->phone }}</td>
+                                    <td class="px-5 sm:px-6 py-3 sm:py-3.5 text-right space-x-2">
                                         <form action="{{ route('superadmin.admins.approve', $rejectedAdmin->id) }}" method="POST" class="inline">
                                             @csrf
                                             <button
@@ -417,55 +471,140 @@
         x-transition:leave="transition duration-200 ease-in"
         x-transition:leave-start="opacity-100"
         x-transition:leave-end="opacity-0"
-        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm px-4"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-3 sm:p-4"
     >
         <div
             @click.outside="showLogs = false"
-            class="w-full max-w-2xl bg-white rounded-3xl shadow-2xl overflow-hidden border border-stone-200"
+            class="w-full max-w-2xl bg-white rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden border border-stone-200 flex flex-col max-h-[90vh]"
         >
             {{-- Header --}}
-            <div class="px-6 py-5 bg-[#fcf9f2] border-b border-stone-200 flex justify-between items-center">
-                <div>
-                    <h3 class="font-extrabold text-stone-850" style="font-family:'Georgia',serif;">
-                        Log Aktivitas Admin
-                    </h3>
-                    <p class="text-[11px] text-stone-500 mt-0.5">
-                        Menampilkan histori tindakan lengkap untuk <span class="font-bold text-stone-800" x-text="activeAdminName"></span>.
+            <div class="px-4 sm:px-6 py-3.5 sm:py-5 bg-[#fcf9f2] border-b border-stone-200 flex items-center justify-between gap-3 shrink-0">
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h3 class="font-extrabold text-stone-850 text-sm sm:text-base whitespace-nowrap" style="font-family:'Georgia',serif;">
+                            Log Aktivitas Admin
+                        </h3>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200/60 whitespace-nowrap" x-text="activeAdminLogs.length + ' aktivitas'"></span>
+                    </div>
+                    <p class="text-[11px] text-stone-500 mt-0.5 truncate">
+                        Histori untuk <span class="font-bold text-stone-800" x-text="activeAdminName"></span>
                     </p>
                 </div>
-                <button
-                    @click="showLogs = false"
-                    class="w-8 h-8 flex items-center justify-center text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded-full transition"
-                >
-                    <iconify-icon icon="lucide:x" class="text-xl"></iconify-icon>
-                </button>
+                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <button
+                        type="button"
+                        @click="refreshLogs()"
+                        :disabled="loadingLogs"
+                        class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-stone-100 text-stone-700 border border-stone-200 shadow-2xs transition disabled:opacity-50 cursor-pointer active:scale-95"
+                        title="Segarkan Log"
+                    >
+                        <iconify-icon icon="lucide:refresh-cw" :class="loadingLogs ? 'animate-spin text-amber-600' : 'text-stone-500'" class="text-sm"></iconify-icon>
+                        <span class="hidden sm:inline" x-text="loadingLogs ? 'Memuat...' : (justRefreshed ? 'Tersinkron!' : 'Segarkan')"></span>
+                        <span x-show="justRefreshed" class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block animate-pulse"></span>
+                    </button>
+                    <button
+                        @click="showLogs = false"
+                        class="w-8 h-8 flex items-center justify-center text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded-full transition cursor-pointer"
+                        title="Tutup Modal"
+                    >
+                        <iconify-icon icon="lucide:x" class="text-xl"></iconify-icon>
+                    </button>
+                </div>
             </div>
 
             {{-- Body --}}
-            <div class="p-6 max-h-[400px] overflow-y-auto font-sans">
-                <template x-if="activeAdminLogs.length > 0">
-                    <div class="border border-stone-100 rounded-2xl overflow-hidden">
-                        <table class="w-full text-left border-collapse text-xs">
-                            <thead>
-                                <tr class="bg-stone-50 border-b border-stone-100 text-[10px] font-bold uppercase tracking-wider text-stone-500">
-                                    <th class="px-4 py-3">Waktu</th>
-                                    <th class="px-4 py-3">Aktivitas / Tindakan</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-stone-100">
-                                <template x-for="log in activeAdminLogs" :key="log.id">
-                                    <tr class="hover:bg-stone-50/50">
-                                        <td class="px-4 py-3 text-stone-500 font-medium whitespace-nowrap">
-                                            <span x-text="new Date(log.created_at).toLocaleString('id-ID', {day: 'numeric', month: 'short', hour: '2-digit', minute:'2-digit'})"></span>
-                                        </td>
-                                        <td class="px-4 py-3 text-stone-700 font-semibold" x-text="log.activity"></td>
-                                    </tr>
-                                </template>
-                            </tbody>
-                        </table>
+            <div class="p-3.5 sm:p-6 overflow-y-auto font-sans flex-1">
+                <template x-if="loadingLogs && activeAdminLogs.length === 0">
+                    <div class="py-12 text-center text-stone-500 flex flex-col items-center justify-center gap-2">
+                        <iconify-icon icon="lucide:loader-2" class="text-3xl animate-spin text-amber-600"></iconify-icon>
+                        <p class="text-xs font-medium">Mengambil riwayat log terbaru...</p>
                     </div>
                 </template>
-                <template x-if="activeAdminLogs.length === 0">
+
+                <template x-if="activeAdminLogs.length > 0">
+                    <div>
+                        {{-- Mobile View: Clean Card / Timeline List (< sm) --}}
+                        <div class="sm:hidden space-y-2.5">
+                            <template x-for="log in activeAdminLogs" :key="log.id">
+                                <div class="p-3 bg-stone-50/70 rounded-xl border border-stone-200/70 hover:bg-white transition-all space-y-1.5">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white font-mono text-[10.5px] text-stone-600 border border-stone-200/60 shadow-2xs">
+                                            <iconify-icon icon="lucide:clock" class="text-xs text-stone-400"></iconify-icon>
+                                            <span x-text="new Date(log.created_at).toLocaleString('id-ID', {day: 'numeric', month: 'short', hour: '2-digit', minute:'2-digit'})"></span>
+                                        </span>
+                                    </div>
+                                    <div class="flex items-start gap-2 pt-0.5">
+                                        <span class="mt-0.5 shrink-0" :class="{
+                                            'text-blue-600': log.activity.includes('Login'),
+                                            'text-stone-500': log.activity.includes('Logout'),
+                                            'text-emerald-600': log.activity.includes('Menambah') || log.activity.includes('Menyetujui'),
+                                            'text-amber-600': log.activity.includes('Mengubah') || log.activity.includes('Meliburkan') || log.activity.includes('Memperbarui'),
+                                            'text-red-600': log.activity.includes('Menghapus') || log.activity.includes('Menolak') || log.activity.includes('failed'),
+                                            'text-purple-600': log.activity.includes('Reschedule')
+                                        }">
+                                            <iconify-icon :icon="
+                                                log.activity.includes('Login') ? 'lucide:log-in' :
+                                                log.activity.includes('Logout') ? 'lucide:log-out' :
+                                                log.activity.includes('Menambah') ? 'lucide:plus-circle' :
+                                                log.activity.includes('Mengubah') ? 'lucide:edit-3' :
+                                                log.activity.includes('Menghapus') ? 'lucide:trash-2' :
+                                                log.activity.includes('Reschedule') ? 'lucide:calendar-clock' :
+                                                log.activity.includes('Meliburkan') ? 'lucide:calendar-off' : 'lucide:activity'
+                                            " class="text-base"></iconify-icon>
+                                        </span>
+                                        <p x-text="log.activity" class="text-xs text-stone-800 font-medium leading-relaxed break-words flex-1"></p>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+
+                        {{-- Desktop View: Elegant Table (>= sm) --}}
+                        <div class="hidden sm:block border border-stone-200/80 rounded-2xl overflow-hidden shadow-2xs">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr class="bg-stone-50/90 border-b border-stone-200/80 text-[10px] font-bold uppercase tracking-wider text-stone-500">
+                                        <th class="px-4 py-3 w-[140px] whitespace-nowrap">Waktu</th>
+                                        <th class="px-4 py-3">Aktivitas / Tindakan</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-stone-100 bg-white">
+                                    <template x-for="log in activeAdminLogs" :key="log.id">
+                                        <tr class="hover:bg-amber-50/30 transition-colors">
+                                            <td class="px-4 py-3 text-stone-500 font-medium whitespace-nowrap align-top">
+                                                <span class="inline-block px-2 py-0.5 rounded-md bg-stone-100 font-mono text-[11px] text-stone-600 border border-stone-200/50" x-text="new Date(log.created_at).toLocaleString('id-ID', {day: 'numeric', month: 'short', hour: '2-digit', minute:'2-digit'})"></span>
+                                            </td>
+                                            <td class="px-4 py-3 text-stone-800 font-semibold leading-relaxed align-top">
+                                                <div class="flex items-start gap-2">
+                                                    <span class="mt-0.5 shrink-0" :class="{
+                                                        'text-blue-600': log.activity.includes('Login'),
+                                                        'text-stone-500': log.activity.includes('Logout'),
+                                                        'text-emerald-600': log.activity.includes('Menambah') || log.activity.includes('Menyetujui'),
+                                                        'text-amber-600': log.activity.includes('Mengubah') || log.activity.includes('Meliburkan') || log.activity.includes('Memperbarui'),
+                                                        'text-red-600': log.activity.includes('Menghapus') || log.activity.includes('Menolak') || log.activity.includes('failed'),
+                                                        'text-purple-600': log.activity.includes('Reschedule')
+                                                    }">
+                                                        <iconify-icon :icon="
+                                                            log.activity.includes('Login') ? 'lucide:log-in' :
+                                                            log.activity.includes('Logout') ? 'lucide:log-out' :
+                                                            log.activity.includes('Menambah') ? 'lucide:plus-circle' :
+                                                            log.activity.includes('Mengubah') ? 'lucide:edit-3' :
+                                                            log.activity.includes('Menghapus') ? 'lucide:trash-2' :
+                                                            log.activity.includes('Reschedule') ? 'lucide:calendar-clock' :
+                                                            log.activity.includes('Meliburkan') ? 'lucide:calendar-off' : 'lucide:activity'
+                                                        " class="text-base"></iconify-icon>
+                                                    </span>
+                                                    <span x-text="log.activity" class="text-xs text-stone-800"></span>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </template>
+
+                <template x-if="!loadingLogs && activeAdminLogs.length === 0">
                     <div class="py-12 text-center text-stone-400 italic">
                         Belum ada riwayat aktivitas yang tercatat untuk admin ini.
                     </div>
@@ -473,10 +612,14 @@
             </div>
 
             {{-- Footer --}}
-            <div class="px-6 py-4 bg-stone-50 border-t border-stone-100 text-right">
+            <div class="px-4 sm:px-6 py-3 sm:py-4 bg-stone-50 border-t border-stone-100 flex items-center justify-between gap-3 shrink-0">
+                <span class="text-[10px] sm:text-[11px] text-stone-500 font-medium leading-tight truncate" x-show="activeAdminLogs.length > 0">
+                    Histori tersinkronisasi otomatis dari database.
+                </span>
+                <span x-show="activeAdminLogs.length === 0"></span>
                 <button
                     @click="showLogs = false"
-                    class="px-4 py-2 bg-stone-900 hover:bg-stone-850 text-white rounded-xl font-bold text-xs transition"
+                    class="px-5 py-2 bg-stone-900 hover:bg-stone-850 text-white rounded-xl font-bold text-xs transition shadow-sm cursor-pointer whitespace-nowrap shrink-0"
                 >
                     Tutup
                 </button>

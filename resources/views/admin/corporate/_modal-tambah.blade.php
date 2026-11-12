@@ -8,7 +8,7 @@
          style="font-family:'Georgia',serif;"
     >
         <div class="h-1 w-full bg-gradient-to-r from-amber-400 via-yellow-500 to-amber-600"></div>
-        <div class="flex items-center justify-between px-8 pt-7 pb-0">
+        <div class="flex items-center justify-between px-5 sm:px-8 pt-6 sm:pt-7 pb-0">
             <div>
                 <div class="flex items-center gap-2 mb-1">
                     <svg width="36" height="16" viewBox="0 0 36 16" fill="none" class="opacity-50"><path d="M1 13 Q5 3 11 7 Q13 1 18 5 Q22 1 27 7 Q32 3 35 11" stroke="#d97706" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>
@@ -25,7 +25,7 @@
             </button>
         </div>
 
-        <div class="px-8 pt-6 pb-7 max-h-[75vh] overflow-y-auto">
+        <div class="px-5 sm:px-8 pt-5 sm:pt-6 pb-6 sm:pb-7 max-h-[75vh] overflow-y-auto">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
                 {{-- Judul --}}
                 <div>
@@ -128,7 +128,7 @@
                                file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold
                                file:bg-amber-50 file:text-amber-700 hover:file:bg-amber-100 transition
                                focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent"/>
-                    <p class="text-[10px] text-stone-400 mt-1">Anda dapat memilih lebih dari 1 gambar (Format: JPG, PNG, JPEG, Webp, HEIC). Maksimal ukuran gambar 2MB/gambar.</p>
+                    <p class="text-[10px] text-stone-400 mt-1">Anda dapat memilih lebih dari 1 gambar (Format: JPG, PNG, JPEG, Webp, HEIC). Tekan dan geser gambar di atas untuk mengubah urutan (gambar pertama menjadi cover depan). Maksimal ukuran gambar 2MB/gambar.</p>
                 </div>
             </div>
 

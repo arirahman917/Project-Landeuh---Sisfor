@@ -24,7 +24,7 @@
         <h2 class="text-2xl font-bold text-center text-gray-800 mb-8 relative z-10">Daftar</h2>
 
         <div class="space-y-4 relative z-10">
-            <a href="{{ route('auth.google') }}" class="w-full flex items-center justify-center gap-3 bg-white hover:bg-gray-50 text-gray-700 py-3 rounded-full font-semibold shadow-sm border border-gray-200 transition">
+            <a href="{{ route('auth.google') }}" id="btnGoogleRegister" class="w-full flex items-center justify-center gap-3 bg-white hover:bg-gray-50 text-gray-700 py-3 rounded-full font-semibold shadow-sm border border-gray-200 transition">
                 <svg class="w-5 h-5" viewBox="0 0 24 24">
                     <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
                     <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
@@ -40,7 +40,7 @@
         </div>
 
         <div class="text-center mt-4 relative z-10">
-            <p class="text-sm text-gray-600">Sudah punya akun? <button type="button" onclick="closeRegisterModal(); setTimeout(() => openLoginModal(), 300)" class="text-blue-500 font-bold hover:text-blue-700 transition">Klik Log In</button></p>
+            <p class="text-sm text-gray-600">Sudah punya akun? <button type="button" onclick="closeRegisterModal(true); setTimeout(() => openLoginModal('preserve'), 300)" class="text-blue-500 font-bold hover:text-blue-700 transition">Klik Log In</button></p>
         </div>
 
         <p class="text-center text-xs text-gray-500 mt-4 relative z-10">
@@ -121,7 +121,7 @@
         </form>
 
         <div class="text-center mt-3 relative z-10">
-            <p class="text-sm text-gray-600">Sudah punya akun? <button type="button" onclick="closeRegisterModal(); setTimeout(() => openLoginModal(), 300)" class="text-blue-500 font-bold hover:text-blue-700 transition">Klik Log In</button></p>
+            <p class="text-sm text-gray-600">Sudah punya akun? <button type="button" onclick="closeRegisterModal(true); setTimeout(() => openLoginModal('preserve'), 300)" class="text-blue-500 font-bold hover:text-blue-700 transition">Klik Log In</button></p>
         </div>
 
         <p class="text-center text-xs text-gray-500 mt-4 relative z-10">
@@ -217,7 +217,28 @@ if (typeof window.registerModalInitialized === 'undefined') {
     let resendSeconds = 60;
 
     // Opens the main register modal
-    window.openRegisterModal = function() {
+    window.openRegisterModal = function(redirectUrl) {
+        if (redirectUrl === 'preserve') {
+            // Keep pending_redirect as is (e.g. switched from login modal)
+        } else if (typeof redirectUrl === 'string' && redirectUrl.startsWith('/reservasi/overview')) {
+            sessionStorage.setItem('pending_redirect', redirectUrl);
+        } else {
+            // Normal registration (not selecting room/package)
+            sessionStorage.removeItem('pending_redirect');
+        }
+
+        // Setup Google register link with pending redirect if any
+        const pendingUrl = sessionStorage.getItem('pending_redirect');
+        const btnGoogleReg = document.getElementById('btnGoogleRegister');
+        if (btnGoogleReg) {
+            let baseGoogleUrl = "{{ route('auth.google') }}";
+            if (pendingUrl) {
+                btnGoogleReg.href = baseGoogleUrl + '?redirect=' + encodeURIComponent(pendingUrl);
+            } else {
+                btnGoogleReg.href = baseGoogleUrl;
+            }
+        }
+
         overlay.classList.remove('hidden');
         // small delay to allow display:block to apply before animating opacity
         setTimeout(() => {
@@ -232,7 +253,13 @@ if (typeof window.registerModalInitialized === 'undefined') {
         }, 10);
     }
 
-    window.closeRegisterModal = function() {
+    window.closeRegisterModal = function(preservePending = false) {
+        if (!preservePending) {
+            sessionStorage.removeItem('pending_redirect');
+            const btnGoogleReg = document.getElementById('btnGoogleRegister');
+            if (btnGoogleReg) btnGoogleReg.href = "{{ route('auth.google') }}";
+        }
+
         overlay.classList.add('opacity-0', 'invisible');
         
         // Scale down the active modal
@@ -246,6 +273,15 @@ if (typeof window.registerModalInitialized === 'undefined') {
             overlay.classList.add('hidden');
             window.hideAllModals();
         }, 300);
+    }
+
+    // Backdrop click to close register modal
+    if (overlay) {
+        overlay.addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeRegisterModal();
+            }
+        });
     }
 
     window.hideAllModals = function() {
@@ -319,7 +355,13 @@ if (typeof window.registerModalInitialized === 'undefined') {
                     modalSuccess.classList.add('scale-100');
                 }, 10);
                 setTimeout(() => {
-                    window.location.reload();
+                    const pendingUrl = sessionStorage.getItem('pending_redirect');
+                    if (pendingUrl) {
+                        sessionStorage.removeItem('pending_redirect');
+                        window.location.href = pendingUrl;
+                    } else {
+                        window.location.reload();
+                    }
                 }, 1500);
             } else {
                 window.showFailedModal();
@@ -411,7 +453,13 @@ if (typeof window.registerModalInitialized === 'undefined') {
             modalSuccess.classList.add('scale-100');
         }, 10);
         setTimeout(() => {
-            window.location.reload();
+            const pendingUrl = sessionStorage.getItem('pending_redirect');
+            if (pendingUrl) {
+                sessionStorage.removeItem('pending_redirect');
+                window.location.href = pendingUrl;
+            } else {
+                window.location.reload();
+            }
         }, 1500);
     }
 

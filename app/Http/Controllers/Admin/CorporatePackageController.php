@@ -12,9 +12,64 @@ class CorporatePackageController extends Controller
 {
     public function index()
     {
-        $packages = CorporatePackage::all();
-        $accommodations = Accommodation::orderBy('jenis')->orderBy('judul')->get(['id', 'judul', 'jenis', 'slot']);
+        // Pastikan 6 paket corporate tersedia di database jika belum ada
+        if (CorporatePackage::count() < 6) {
+            try {
+                \Artisan::call('db:seed', ['--class' => 'CorporatePackageSeeder', '--force' => true]);
+            } catch (\Throwable $e) {
+                \Log::info('Auto-seed corporate package notice: ' . $e->getMessage());
+            }
+        }
+
+        $packages = CorporatePackage::with(['bookings' => function($query) {
+            $query->whereNotIn('status', ['failed', 'refunded']);
+        }])->get();
+
+        $accommodations = Accommodation::with(['bookings' => function($query) {
+            $query->whereNotIn('status', ['failed', 'refunded']);
+        }])->orderBy('jenis')->orderBy('judul')->get();
+
         $dateSettings = \App\Models\DateSetting::all();
+
+        // Transformasi paket agar memiliki daftar booking gabungan dari kategori & unit terkait
+        $packages->transform(function ($pkg) use ($accommodations, $packages) {
+            $accIds = (array) ($pkg->accommodation_ids ?? []);
+            $accIds = array_map('intval', $accIds);
+
+            $allBookings = collect($pkg->bookings);
+
+            // Tambahkan booking dari paket corporate lain dalam jenis_akomodasi yang sama
+            $sameCategoryPackages = $packages->filter(function($p) use ($pkg) {
+                return $p->id !== $pkg->id && $p->jenis_akomodasi === $pkg->jenis_akomodasi;
+            });
+
+            foreach ($sameCategoryPackages as $otherPkg) {
+                foreach ($otherPkg->bookings as $ob) {
+                    $cloned = clone $ob;
+                    $cloned->is_other_corp = true;
+                    $cloned->other_corp_label = $otherPkg->judul;
+                    $allBookings->push($cloned);
+                }
+            }
+
+            // Tambahkan booking dari unit reguler terkait
+            $relatedAccommodations = $accommodations->filter(function($a) use ($accIds) {
+                return in_array((int)$a->id, $accIds);
+            });
+
+            foreach ($relatedAccommodations as $acc) {
+                foreach ($acc->bookings as $ab) {
+                    $clonedAb = clone $ab;
+                    $clonedAb->is_regular = true;
+                    $clonedAb->unit_name = $acc->judul;
+                    $allBookings->push($clonedAb);
+                }
+            }
+
+            $pkg->setRelation('bookings', $allBookings);
+            return $pkg;
+        });
+
         return view('admin.corporate.index', compact('packages', 'accommodations', 'dateSettings'));
     }
 
@@ -33,6 +88,8 @@ class CorporatePackageController extends Controller
             'harga_weekday'     => 'required|numeric|min:0',
             'harga_weekend'     => 'required|numeric|min:0',
             'harga_highseason'  => 'required|numeric|min:0',
+            'images_order'      => 'nullable|array',
+            'existing_gambar'   => 'nullable|array',
         ]);
 
         $validated['slot'] = \App\Models\Accommodation::whereIn('id', $validated['accommodation_ids'])->sum('slot');
@@ -88,18 +145,22 @@ class CorporatePackageController extends Controller
             'harga_weekday'     => 'required|numeric|min:0',
             'harga_weekend'     => 'required|numeric|min:0',
             'harga_highseason'  => 'required|numeric|min:0',
+            'images_order'      => 'nullable|array',
+            'existing_gambar'   => 'nullable|array',
         ]);
 
         $validated['slot'] = \App\Models\Accommodation::whereIn('id', $validated['accommodation_ids'])->sum('slot');
 
         $gambarArray = [];
+        $existing = [];
         if ($request->has('existing_gambar')) {
-            $existing = is_array($request->existing_gambar) ? $request->existing_gambar : [$request->existing_gambar];
-            $gambarArray = array_map(function($url) {
+            $rawExisting = is_array($request->existing_gambar) ? $request->existing_gambar : [$request->existing_gambar];
+            $existing = array_map(function($url) {
                 return ltrim($url, '/');
-            }, $existing);
+            }, $rawExisting);
         }
 
+        $newUploads = [];
         if ($request->hasFile('gambar')) {
             $files = is_array($request->file('gambar')) ? $request->file('gambar') : [$request->file('gambar')];
             foreach ($files as $file) {
@@ -112,13 +173,30 @@ class CorporatePackageController extends Controller
                         'width' => 1200,
                         'crop' => 'limit'
                     ]);
-                    $gambarArray[] = $result['secure_url'];
+                    $newUploads[] = $result['secure_url'];
                 } catch (\Throwable $e) {
                     \Log::error('Cloudinary upload failed: ' . $e->getMessage());
                     $path = $file->store('images/corporate', 'public');
-                    $gambarArray[] = 'storage/' . $path;
+                    $newUploads[] = 'storage/' . $path;
                 }
             }
+        }
+
+        if ($request->has('images_order')) {
+            $orders = is_array($request->images_order) ? $request->images_order : [$request->images_order];
+            foreach ($orders as $spec) {
+                if (str_starts_with($spec, 'existing:')) {
+                    $val = ltrim(substr($spec, 9), '/');
+                    $gambarArray[] = $val;
+                } elseif (str_starts_with($spec, 'new:')) {
+                    $nIdx = (int) substr($spec, 4);
+                    if (isset($newUploads[$nIdx])) {
+                        $gambarArray[] = $newUploads[$nIdx];
+                    }
+                }
+            }
+        } else {
+            $gambarArray = array_merge($existing, $newUploads);
         }
 
         $validated['gambar'] = $gambarArray;

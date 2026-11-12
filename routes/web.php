@@ -219,7 +219,10 @@ Route::get('/reservasi/overview/{id}', function (Illuminate\Http\Request $reques
             });
             
         if ($isCorporate) {
-            $query->where('corporate_package_id', $id);
+            $targetJenis = $accommodation->jenis_akomodasi;
+            $query->whereHas('corporatePackage', function($q) use ($targetJenis) {
+                if ($targetJenis) $q->where('jenis_akomodasi', $targetJenis);
+            });
         } else {
             $query->where('accommodation_id', $id);
         }
@@ -470,6 +473,8 @@ Route::prefix('admin')->group(function () {
     Route::post('/tanggal', [App\Http\Controllers\Admin\TanggalController::class, 'updateAll'])->name('admin.tanggal.updateAll');
     Route::post('/tanggal/check-conflicts', [App\Http\Controllers\Admin\TanggalController::class, 'checkConflicts'])->name('admin.tanggal.checkConflicts');
     Route::post('/pesanan/force-reschedule', [App\Http\Controllers\Admin\PesananController::class, 'forceReschedule'])->name('admin.pesanan.force-reschedule');
+    Route::delete('/pesanan/{id}', [PesananController::class, 'destroy'])->name('admin.pesanan.destroy');
+    Route::post('/pesanan/log-cetak', [PesananController::class, 'logPrintPdf'])->name('admin.pesanan.logPrintPdf');
     Route::post('/unit/blocked-dates', [App\Http\Controllers\Admin\UnitController::class, 'updateBlockedDates'])->name('admin.unit.blocked-dates');
     Route::post('/corporate/blocked-dates', [App\Http\Controllers\Admin\CorporatePackageController::class, 'updateBlockedDates'])->name('admin.corporate.blocked-dates');
 
@@ -533,6 +538,7 @@ Route::prefix('superadmin')->group(function () {
 
     Route::middleware('superadmin')->group(function () {
         Route::get('/dashboard', [\App\Http\Controllers\Superadmin\SuperadminController::class, 'dashboard'])->name('superadmin.dashboard');
+        Route::get('/admins/{id}/logs', [\App\Http\Controllers\Superadmin\SuperadminController::class, 'logs'])->name('superadmin.admins.logs');
         Route::post('/admins/{id}/approve', [\App\Http\Controllers\Superadmin\SuperadminController::class, 'approve'])->name('superadmin.admins.approve');
         Route::post('/admins/{id}/reject', [\App\Http\Controllers\Superadmin\SuperadminController::class, 'reject'])->name('superadmin.admins.reject');
         Route::delete('/admins/{id}', [\App\Http\Controllers\Superadmin\SuperadminController::class, 'destroy'])->name('superadmin.admins.destroy');

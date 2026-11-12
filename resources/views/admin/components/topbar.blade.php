@@ -209,17 +209,24 @@
         if (el('dropdownEmail'))el('dropdownEmail').textContent = email;
     })();
 
-    // ── Logout (POST ke Laravel) ────────────────────────────────
+    // ── Logout (Form POST ke Laravel) ───────────────────────────
     function adminLogout() {
-        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-        fetch('/admin/logout', {
-            method: 'POST',
-            headers: { 'X-CSRF-TOKEN': csrfToken, 'Content-Type': 'application/json' }
-        }).then(() => {
-            window.location.href = '/admin/login';
-        }).catch(() => {
-            window.location.href = '/admin/login';
-        });
+        const form = document.getElementById('adminLogoutForm');
+        if (form) {
+            form.submit();
+        } else {
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const f = document.createElement('form');
+            f.method = 'POST';
+            f.action = '/admin/logout';
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = '_token';
+            input.value = csrfToken;
+            f.appendChild(input);
+            document.body.appendChild(f);
+            f.submit();
+        }
     }
 
     // ── User menu dropdown ─────────────────────────────────────

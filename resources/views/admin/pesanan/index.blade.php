@@ -117,6 +117,7 @@
                     <th class="px-3 py-3.5 text-left font-bold text-stone-700 text-xs uppercase tracking-wider min-w-[120px]">Tanggal Booking</th>
                     <th class="px-3 py-3.5 text-right font-bold text-stone-700 text-xs uppercase tracking-wider">Pembayaran</th>
                     <th class="px-3 py-3.5 text-center font-bold text-stone-700 text-xs uppercase tracking-wider w-[130px]">Status</th>
+                    <th class="px-3 py-3.5 text-center font-bold text-stone-700 text-xs uppercase tracking-wider w-[70px]">Aksi</th>
                 </tr>
             </thead>
             <tbody id="pesananBody"></tbody>
@@ -277,6 +278,13 @@
                     ${fmt(p.total)}<br><span class="text-stone-400 font-normal">(${p.metode})</span>
                 </td>
                 <td class="px-3 py-3 text-center">${statusBadge(p.status)}</td>
+                <td class="px-3 py-3 text-center">
+                    <button onclick="hapusPesanan(${p.id}, '${p.noPesanan}')"
+                        class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-red-500 hover:text-white hover:bg-red-500 bg-red-50 transition border border-red-200 shadow-2xs cursor-pointer"
+                        title="Hapus Pesanan">
+                        <iconify-icon icon="lucide:trash-2" class="text-sm"></iconify-icon>
+                    </button>
+                </td>
             </tr>
         `).join('');
 
@@ -515,7 +523,54 @@
         </body></html>`);
         w.document.close();
         
+        // Log activity cetak PDF
+        fetch('/admin/pesanan/log-cetak', {
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({
+                bulan: bulan !== 'semua' ? monthNames[parseInt(bulan)] : 'Semua Bulan',
+                tahun: tahun !== 'semua' ? tahun : 'Semua Tahun'
+            })
+        }).catch(e => console.error(e));
+
         closeModalCetakPdfPesanan();
+    };
+
+    // ── Hapus Pesanan ──────────────────────────────────────────
+    window.hapusPesanan = async function(id, noPesanan) {
+        if (!confirm(`Apakah Anda yakin ingin menghapus pesanan #${noPesanan}? Tindakan ini akan tercatat dalam log aktivitas admin.`)) {
+            return;
+        }
+
+        try {
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const res = await fetch(`/admin/pesanan/${id}`, {
+                method: 'DELETE',
+                headers: {
+                    'X-CSRF-TOKEN': csrf,
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                }
+            });
+            const data = await res.json();
+            if (res.ok && data.success) {
+                const idxA = PESANAN_DATA.findIndex(p => p.id === id);
+                if (idxA !== -1) PESANAN_DATA.splice(idxA, 1);
+                const idxB = filteredData.findIndex(p => p.id === id);
+                if (idxB !== -1) filteredData.splice(idxB, 1);
+                render();
+                alert(data.message || 'Pesanan berhasil dihapus.');
+            } else {
+                alert(data.message || 'Gagal menghapus pesanan.');
+            }
+        } catch (e) {
+            console.error(e);
+            alert('Terjadi kesalahan jaringan.');
+        }
     };
 
     render();

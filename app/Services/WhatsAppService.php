@@ -57,11 +57,13 @@ class WhatsAppService
                 ->withHeaders([
                     'Authorization' => $token,
                 ])
-                ->timeout(15)
+                ->timeout(20)
                 ->post('https://api.fonnte.com/send', [
                     'target' => $cleanTarget,
                     'message' => $message,
                     'countryCode' => '62',
+                    'delay' => '2-5',   // Jeda acak 2-5 detik agar natural & aman dari deteksi bot Meta
+                    'typing' => true,   // Simulasi efek sedang mengetik sebelum pesan dikirim
                 ]);
 
             Log::info("[Fonnte] Response status={$response->status()} target={$cleanTarget} body={$response->body()}");
@@ -103,10 +105,12 @@ class WhatsAppService
         
         $adminNumber = config('services.whatsapp.admin') ?: env('WA_ADMIN_NUMBER', '085779012797');
         $adminWaLink = 'https://wa.me/' . (str_starts_with($adminNumber, '0') ? '62' . substr($adminNumber, 1) : $adminNumber);
+        $timestampStr = Carbon::now('Asia/Jakarta')->locale('id')->isoFormat('D MMM Y, HH:mm') . ' WIB';
 
-        $message = "Halo, {$booking->pemesan_nama}!\n\n"
-                 . "Terima kasih telah melakukan pemesanan di *Landeuh Village Riverside*.\n\n"
-                 . "Pembayaran Anda untuk pesanan *{$booking->no_pesanan}* telah BERHASIL diverifikasi.\n\n"
+        $message = "🔔 *[NOTIFIKASI OTOMATIS — NO-REPLY]*\n\n"
+                 . "Halo, *{$booking->pemesan_nama}*!\n\n"
+                 . "Terima kasih telah melakukan pemesanan di *Landeuh Village Riverside*.\n"
+                 . "Pembayaran Anda untuk pesanan *{$booking->no_pesanan}* telah *BERHASIL* diverifikasi.\n\n"
                  . "*DETAIL PESANAN*\n"
                  . "🏠 Akomodasi: {$akomodasiJudul}\n"
                  . "📅 Check-in: {$checkIn}\n"
@@ -120,12 +124,15 @@ class WhatsAppService
                  . "Silakan unduh E-Ticket/Invoice melalui tautan berikut:\n"
                  . "👉 {$invoiceUrl}\n\n"
                  . "Tunjukkan invoice tersebut atau sebutkan nomor pesanan saat proses check-in.\n\n"
-                 . "Pesan ini dibuat otomatis oleh sistem (noreply).\n"
-                 . "⚠️ Harap jangan membalas pesan ini karena balasan tidak akan dijawab.\n\n"
-                 . "Jika ada pertanyaan, silakan hubungi Admin Customer Service:\n"
-                 . "👉 {$adminWaLink}\n\n"
+                 . "────────────────────────\n"
+                 . "⚠️ *PENTING — HARAP TIDAK MEMBALAS PESAN INI*\n"
+                 . "Nomor ini adalah sistem pengirim notifikasi otomatis satu arah (*No-Reply*) dan *tidak dipantau*.\n\n"
+                 . "Apabila Anda memiliki pertanyaan, kendala, atau kebutuhan terkait reservasi, silakan langsung menghubungi *Admin Landeuh Village Riverside* melalui WhatsApp resmi kami di:\n"
+                 . "👉 {$adminWaLink} (Admin Landeuh)\n"
+                 . "────────────────────────\n\n"
                  . "Salam hangat,\n"
-                 . "Tim Landeuh Village Riverside";
+                 . "*Tim Landeuh Village Riverside*\n"
+                 . "_Waktu kirim: {$timestampStr}_";
 
         Log::info("Mengirim konfirmasi WhatsApp pemesanan #{$booking->no_pesanan} ke {$booking->pemesan_telp}");
         return self::sendMessage($booking->pemesan_telp, $message);
@@ -149,9 +156,11 @@ class WhatsAppService
         
         $adminNumber = config('services.whatsapp.admin') ?: env('WA_ADMIN_NUMBER', '085779012797');
         $adminWaLink = 'https://wa.me/' . (str_starts_with($adminNumber, '0') ? '62' . substr($adminNumber, 1) : $adminNumber);
+        $timestampStr = Carbon::now('Asia/Jakarta')->locale('id')->isoFormat('D MMM Y, HH:mm') . ' WIB';
 
-        $message = "Halo, {$booking->pemesan_nama}!\n\n"
-                 . "Pengajuan reschedule untuk pesanan *{$booking->no_pesanan}* di *Landeuh Village Riverside* telah DISETUJUI dan berhasil diperbarui.\n\n"
+        $message = "🔔 *[NOTIFIKASI OTOMATIS — NO-REPLY]*\n\n"
+                 . "Halo, *{$booking->pemesan_nama}*!\n\n"
+                 . "Pengajuan reschedule untuk pesanan *{$booking->no_pesanan}* di *Landeuh Village Riverside* telah *DISETUJUI* dan berhasil diperbarui.\n\n"
                  . "*JADWAL PEMESANAN TERBARU*\n"
                  . "🏠 Akomodasi: {$akomodasiJudul}\n"
                  . "📅 Check-in baru: {$checkInBaru}\n"
@@ -160,12 +169,15 @@ class WhatsAppService
                  . "Mohon gunakan jadwal terbaru di atas sebagai acuan saat kedatangan.\n\n"
                  . "Invoice/E-Ticket terbaru dapat diunduh melalui tautan berikut:\n"
                  . "👉 {$invoiceUrl}\n\n"
-                 . "Pesan ini dibuat otomatis oleh sistem (noreply).\n"
-                 . "⚠️ Harap jangan membalas pesan ini karena balasan tidak akan dijawab.\n\n"
-                 . "Jika ada pertanyaan, silakan hubungi Admin Customer Service:\n"
-                 . "👉 {$adminWaLink}\n\n"
+                 . "────────────────────────\n"
+                 . "⚠️ *PENTING — HARAP TIDAK MEMBALAS PESAN INI*\n"
+                 . "Nomor ini adalah sistem pengirim notifikasi otomatis satu arah (*No-Reply*) dan *tidak dipantau*.\n\n"
+                 . "Apabila Anda memiliki pertanyaan, kendala, atau kebutuhan lebih lanjut, silakan langsung menghubungi *Admin Landeuh Village Riverside* melalui WhatsApp resmi kami di:\n"
+                 . "👉 {$adminWaLink} (Admin Landeuh)\n"
+                 . "────────────────────────\n\n"
                  . "Salam hangat,\n"
-                 . "Tim Landeuh Village Riverside";
+                 . "*Tim Landeuh Village Riverside*\n"
+                 . "_Waktu kirim: {$timestampStr}_";
 
         Log::info("Mengirim notifikasi WhatsApp reschedule disetujui #{$booking->no_pesanan} ke {$booking->pemesan_telp}");
         return self::sendMessage($booking->pemesan_telp, $message);

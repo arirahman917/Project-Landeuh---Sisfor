@@ -7,7 +7,7 @@
 
 <div
     x-data="superLoginApp()"
-    class="relative min-h-screen w-full flex items-center justify-center overflow-hidden font-sans"
+    class="relative min-h-screen w-full flex items-center justify-center overflow-hidden font-sans py-4 sm:py-6 px-4"
 >
 
     {{-- ── BACKGROUND ──────────────────────────────────────────── --}}
@@ -33,7 +33,7 @@
          ══════════════════════════════════════════════════════════ --}}
     <div
         x-cloak
-        class="relative z-10 w-full max-w-md mx-4"
+        class="relative z-10 w-full max-w-[400px] mx-auto"
         x-show="view === 'form'"
         x-transition:enter="transition duration-500 ease-out"
         x-transition:enter-start="opacity-0 translate-y-6"
@@ -42,34 +42,43 @@
         x-transition:leave-start="opacity-100"
         x-transition:leave-end="opacity-0"
     >
-        <div class="bg-stone-900/80 backdrop-blur-2xl rounded-3xl shadow-2xl border border-stone-800/80 overflow-hidden">
+        {{-- ── BACKLIGHT GLOW (Efek Disinari Lampu Oranye dari Belakang) ── --}}
+        <!-- Outer diffuse amber glow -->
+        <div class="absolute -inset-4 sm:-inset-6 bg-gradient-to-r from-amber-600/35 via-orange-500/40 to-amber-500/35 rounded-[36px] blur-2xl opacity-75 pointer-events-none -z-10"></div>
+        <!-- Wide radial spotlight behind form -->
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[125%] h-[125%] bg-gradient-to-tr from-amber-600/25 via-orange-500/35 to-amber-400/25 rounded-full blur-[85px] pointer-events-none -z-10"></div>
+        <!-- Upper soft backlight -->
+        <div class="absolute -top-10 left-1/2 -translate-x-1/2 w-4/5 h-36 bg-amber-500/35 rounded-full blur-3xl pointer-events-none -z-10"></div>
 
-            {{-- gold accent line --}}
-            <div class="h-1 w-full bg-gradient-to-r from-amber-600 via-yellow-500 to-amber-600"></div>
+        <div class="bg-stone-900/85 backdrop-blur-2xl rounded-3xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85)] border border-amber-500/20 overflow-hidden">
 
-            <div class="px-10 py-12">
+            <div class="px-7 sm:px-8 py-6 sm:py-7">
 
                 {{-- ── HEADER ──────────────────────────────────── --}}
-                <div class="text-center mb-8">
-                    <div class="flex justify-center mb-4">
-                        <div class="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-500">
-                            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
-                            </svg>
+                <div class="text-center mb-4 sm:mb-5">
+                    <div class="flex justify-center mb-2.5">
+                        <div class="relative flex items-center justify-center">
+                            <!-- Ambient glow behind icon -->
+                            <div class="absolute inset-0 bg-amber-500/25 rounded-full blur-xl scale-125 pointer-events-none"></div>
+                            <img
+                                src="{{ asset('images/icon-superadmin.png') }}"
+                                alt="Superadmin Icon"
+                                class="relative w-12 h-12 sm:w-14 sm:h-14 object-contain drop-shadow-[0_4px_16px_rgba(245,158,11,0.35)] transition-transform duration-300 hover:scale-105"
+                            />
                         </div>
                     </div>
-                    <h1 class="text-2xl font-bold tracking-tight text-stone-100" style="font-family:'Georgia',serif;">
+                    <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-stone-100" style="font-family:'Georgia',serif;">
                         Superadmin Login
                     </h1>
-                    <p class="text-stone-400 text-sm mt-1">Sistem Informasi Landeuh Village</p>
+                    <p class="text-stone-400 text-xs mt-0.5">Sistem Informasi Landeuh Village</p>
                 </div>
 
                 {{-- ── FORM FIELDS ──────────────────────────────── --}}
-                <div class="space-y-5">
+                <div class="space-y-3.5">
 
                     {{-- Email --}}
                     <div>
-                        <label class="block text-xs font-semibold text-stone-300 mb-1.5 tracking-widest uppercase">Email Superadmin</label>
+                        <label class="block text-[11px] font-semibold text-stone-300 mb-1 tracking-wider uppercase">Email Superadmin</label>
                         <div class="relative">
                             <span class="absolute inset-y-0 left-3.5 flex items-center text-amber-500 pointer-events-none">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -81,14 +90,14 @@
                                 type="email"
                                 placeholder="superadmin@landeuh.com"
                                 @keydown.enter="doLogin"
-                                class="w-full pl-10 pr-4 py-3 rounded-xl border border-stone-800 bg-stone-950/70 text-stone-200 placeholder-stone-600 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent transition"
+                                class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-stone-800 bg-stone-950/70 text-stone-200 placeholder-stone-600 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent transition"
                             />
                         </div>
                     </div>
 
                     {{-- Password --}}
                     <div>
-                        <label class="block text-xs font-semibold text-stone-300 mb-1.5 tracking-widest uppercase">Password</label>
+                        <label class="block text-[11px] font-semibold text-stone-300 mb-1 tracking-wider uppercase">Password</label>
                         <div class="relative">
                             <span class="absolute inset-y-0 left-3.5 flex items-center text-amber-500 pointer-events-none">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -97,11 +106,28 @@
                             </span>
                             <input
                                 x-model="password"
-                                type="password"
+                                :type="showPass ? 'text' : 'password'"
                                 placeholder="••••••••"
                                 @keydown.enter="doLogin"
-                                class="w-full pl-10 pr-4 py-3 rounded-xl border border-stone-800 bg-stone-950/70 text-stone-200 placeholder-stone-600 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent transition"
+                                class="w-full pl-10 pr-10 py-2.5 rounded-xl border border-stone-800 bg-stone-950/70 text-stone-200 placeholder-stone-600 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent transition"
                             />
+                            <button
+                                type="button"
+                                @click="showPass = !showPass"
+                                class="absolute inset-y-0 right-3.5 flex items-center text-stone-500 hover:text-amber-400 transition cursor-pointer"
+                                tabindex="-1"
+                                :aria-label="showPass ? 'Sembunyikan password' : 'Tampilkan password'"
+                            >
+                                {{-- eye open --}}
+                                <svg x-cloak x-show="!showPass" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                </svg>
+                                {{-- eye closed --}}
+                                <svg x-cloak x-show="showPass" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>
+                                </svg>
+                            </button>
                         </div>
                     </div>
 
@@ -110,9 +136,9 @@
                         type="button"
                         @click="doLogin"
                         :disabled="loading"
-                        class="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-stone-950 font-bold text-base tracking-wide shadow-lg shadow-amber-950/40 transition-all duration-200 active:scale-[0.98] disabled:opacity-60 flex items-center justify-center gap-2"
+                        class="w-full py-2.5 sm:py-3 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-stone-950 font-bold text-sm tracking-wide shadow-md shadow-amber-950/40 transition-all duration-200 active:scale-[0.98] disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
                     >
-                        <svg x-cloak x-show="loading" class="animate-spin w-5 h-5 shrink-0 text-stone-950" fill="none" viewBox="0 0 24 24">
+                        <svg x-cloak x-show="loading" class="animate-spin w-4 h-4 shrink-0 text-stone-950" fill="none" viewBox="0 0 24 24">
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/>
                         </svg>
@@ -121,9 +147,20 @@
 
                 </div>
 
-                {{-- back to website --}}
-                <div class="text-center mt-6">
-                    <a href="/" class="text-xs text-stone-500 hover:text-stone-300 transition">← Kembali ke Website</a>
+                {{-- ── NAVIGATION LINKS ─────────────────────────── --}}
+                <div class="text-center mt-4 sm:mt-5 space-y-1.5">
+                    <div>
+                        <a href="/" class="text-[11px] text-stone-400 hover:text-stone-200 transition inline-flex items-center gap-1.5 group">
+                            <span class="transition-transform group-hover:-translate-x-0.5">&larr;</span>
+                            <span>Kembali ke Website</span>
+                        </a>
+                    </div>
+                    <div>
+                        <a href="{{ route('admin.login') }}" class="text-[11px] text-amber-500/90 hover:text-amber-400 font-medium transition inline-flex items-center gap-1.5 group">
+                            <span class="transition-transform group-hover:-translate-x-0.5">&larr;</span>
+                            <span>Kembali ke Halaman Admin</span>
+                        </a>
+                    </div>
                 </div>
 
             </div>
@@ -208,6 +245,7 @@
         return {
             email: '',
             password: '',
+            showPass: false,
             loading: false,
             view: 'form',
             errorMessage: 'Email atau password salah.',

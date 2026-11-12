@@ -18,11 +18,21 @@ class ReservasiController extends Controller
     public function store(Request $request)
     {
         try {
+            // Normalisasi nomor telepon: hapus karakter spasi, tanda strip (-), dan kurung
+            if ($request->has('pemesan_telp')) {
+                $cleanedPhone = preg_replace('/[\s\-\(\)]/', '', (string) $request->input('pemesan_telp'));
+                $request->merge(['pemesan_telp' => $cleanedPhone]);
+            }
+
             $validated = $request->validate([
                 'accommodation_id' => 'nullable|exists:accommodations,id',
                 'corporate_package_id' => 'nullable|exists:corporate_packages,id',
                 'pemesan_nama' => 'required|string|max:255',
-                'pemesan_telp' => 'required|string|max:20',
+                'pemesan_telp' => [
+                    'required',
+                    'string',
+                    'regex:/^(08[0-9]{8,11}|(\+62|62)[0-9]{9,12})$/',
+                ],
                 'pemesan_email' => 'required|email|max:255',
                 'nama_tamu' => 'required|string|max:255',
                 'check_in_date' => 'required|string',
@@ -32,6 +42,9 @@ class ReservasiController extends Controller
                 'jumlah_pax' => 'nullable|integer|min:25|max:150',
                 'total' => 'required',
                 'metode_pembayaran' => 'nullable|string|max:255',
+            ], [
+                'pemesan_telp.required' => 'Nomor Handphone (WhatsApp) wajib diisi.',
+                'pemesan_telp.regex' => 'Nomor Handphone (WhatsApp) harus diawali 08 atau +62 dengan 10-15 digit angka yang valid.',
             ]);
 
             if (empty($validated['accommodation_id']) && empty($validated['corporate_package_id'])) {
@@ -64,8 +77,11 @@ class ReservasiController extends Controller
                 $isAvailable = true;
                 
                 if ($isCorporate) {
-                    // Cek ketersediaan untuk paket corporate
-                    $corpBookingsCount = Booking::where('corporate_package_id', $target->id)
+                    // Cek ketersediaan untuk paket corporate: saling memblokir antar paket dengan jenis_akomodasi yang sama
+                    $targetJenis = $target->jenis_akomodasi;
+                    $corpBookingsCount = Booking::whereHas('corporatePackage', function($q) use ($targetJenis) {
+                            $q->where('jenis_akomodasi', $targetJenis);
+                        })
                         ->whereNotIn('status', ['failed', 'refunded'])
                         ->where(function($query) use ($currentDate) {
                             $query->where('check_in_date', '<=', $currentDate)
@@ -147,6 +163,11 @@ class ReservasiController extends Controller
                 ]
             ]);
 
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->validator->errors()->first()
+            ], 422);
         } catch (Exception $e) {
             return response()->json([
                 'success' => false,
@@ -271,6 +292,11 @@ class ReservasiController extends Controller
                 'booking' => $booking
             ]);
 
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->validator->errors()->first()
+            ], 422);
         } catch (Exception $e) {
             return response()->json([
                 'success' => false,
@@ -445,6 +471,7 @@ class ReservasiController extends Controller
                 curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
                 curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 15);
                 curl_setopt($ch, CURLOPT_TIMEOUT, 30);
+                curl_setopt($ch, CURLOPT_IPRESOLVE, CURL_IPRESOLVE_V4); // Paksa IPv4 untuk mencegah DNS timeout di Windows localhost
                 curl_setopt($ch, CURLOPT_HTTP_VERSION, CURL_HTTP_VERSION_1_1);
                 curl_setopt($ch, CURLOPT_HTTPAUTH, CURLAUTH_BASIC);
                 curl_setopt($ch, CURLOPT_USERPWD, $cleanKey . ':');
@@ -505,12 +532,22 @@ class ReservasiController extends Controller
                 }
             }
 
-            // Jika semua kombinasi gagal, tampilkan detail log
+            // Jika semua kombinasi gagal, analisis jenis error
+            $isDnsOrNetworkErr = false;
+            foreach ($attemptLogs as $log) {
+                if (stripos($log, 'Could not resolve host') !== false || stripos($log, 'Failed to connect') !== false) {
+                    $isDnsOrNetworkErr = true;
+                    break;
+                }
+            }
+
+            $prefixMsg = $isDnsOrNetworkErr
+                ? "Gagal menghubungi server Midtrans karena kendala DNS/koneksi internet pada local server. Log percobaan:\n"
+                : "Midtrans menolak otentikasi API Snap. Log percobaan:\n";
+
             return response()->json([
                 'success' => false,
-                'message' => "Midtrans menolak otentikasi API Snap. Log percobaan:
-" . implode("
-", $attemptLogs)
+                'message' => $prefixMsg . implode("\n", $attemptLogs)
             ], 400);
 
         } catch (\Exception $e) {
@@ -682,7 +719,10 @@ class ReservasiController extends Controller
                 $isAvailable = true;
 
                 if ($isCorporate) {
-                    $corpBookingsCount = Booking::where('corporate_package_id', $target->id)
+                    $targetJenis = $target->jenis_akomodasi ?? '';
+                    $corpBookingsCount = Booking::whereHas('corporatePackage', function($q) use ($targetJenis) {
+                            if ($targetJenis) $q->where('jenis_akomodasi', $targetJenis);
+                        })
                         ->whereNotIn('status', ['failed', 'refunded'])
                         ->where('id', '!=', $booking->id)
                         ->where(function($query) use ($currentDate) {
@@ -753,6 +793,11 @@ class ReservasiController extends Controller
                 'booking' => $booking
             ]);
 
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->validator->errors()->first()
+            ], 422);
         } catch (Exception $e) {
             return response()->json([
                 'success' => false,
@@ -777,9 +822,12 @@ class ReservasiController extends Controller
         $totalSlots = $accommodation->slot;
 
         // Ambil semua booking aktif untuk akomodasi/paket ini
-        $bookings = Booking::where(function($q) use ($isCorporate, $id) {
+        $bookings = Booking::where(function($q) use ($isCorporate, $id, $accommodation) {
             if ($isCorporate) {
-                $q->where('corporate_package_id', $id);
+                $targetJenis = $accommodation->jenis_akomodasi;
+                $q->whereHas('corporatePackage', function($sq) use ($targetJenis) {
+                    if ($targetJenis) $sq->where('jenis_akomodasi', $targetJenis);
+                });
             } else {
                 $q->where('accommodation_id', $id);
             }

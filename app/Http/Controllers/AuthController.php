@@ -75,43 +75,56 @@ class AuthController extends Controller
         if (Auth::guard('admin')->attempt($credentials)) {
             $user = Auth::guard('admin')->user();
 
-            // Cek jika superadmin
+            // Tolak jika akun Superadmin mencoba login di form login admin
             if ($user->role === 'superadmin') {
-                $user->update(['last_login_at' => now()]);
-                \App\Models\ActivityLog::log("Login ke Dashboard (sebagai Superadmin)", $user->id);
+                Auth::guard('admin')->logout();
                 return response()->json([
-                    'message' => 'Superadmin login successful',
-                    'redirect' => route('superadmin.dashboard')
-                ], 200);
+                    'message' => 'Akses ditolak: Akun Superadmin harus login melalui portal Superadmin.'
+                ], 403);
             }
 
             // Pastikan user memiliki role admin
             if ($user->role === 'admin') {
                 if ($user->status === 'pending') {
                     Auth::guard('admin')->logout();
-                    return response()->json(['message' => 'Akun Anda masih dalam antrean persetujuan Superadmin.'], 403);
+                    if ($request->wantsJson() || $request->ajax()) {
+                        return response()->json(['message' => 'Akun Anda masih dalam antrean persetujuan Superadmin.'], 403);
+                    }
+                    return redirect()->back()->with('error', 'Akun Anda masih dalam antrean persetujuan Superadmin.');
                 }
                 if ($user->status === 'rejected') {
                     Auth::guard('admin')->logout();
-                    return response()->json(['message' => 'Pendaftaran akun Anda ditolak oleh Superadmin.'], 403);
+                    if ($request->wantsJson() || $request->ajax()) {
+                        return response()->json(['message' => 'Pendaftaran akun Anda ditolak oleh Superadmin.'], 403);
+                    }
+                    return redirect()->back()->with('error', 'Pendaftaran akun Anda ditolak oleh Superadmin.');
                 }
 
                 // Update last login & log activity
                 $user->update(['last_login_at' => now()]);
                 \App\Models\ActivityLog::log("Login ke Dashboard", $user->id);
 
-                return response()->json([
-                    'message' => 'Admin login successful',
-                    'redirect' => route('admin.dashboard')
-                ], 200);
+                if ($request->wantsJson() || $request->ajax()) {
+                    return response()->json([
+                        'message' => 'Admin login successful',
+                        'redirect' => route('admin.dashboard')
+                    ], 200);
+                }
+                return redirect()->route('admin.dashboard');
             }
 
-            // Bukan admin/superadmin — logout dan tolak
+            // Bukan admin — logout dan tolak
             Auth::guard('admin')->logout();
-            return response()->json(['message' => 'Akses ditolak: bukan admin.'], 403);
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json(['message' => 'Akses ditolak: bukan akun admin.'], 403);
+            }
+            return redirect()->back()->with('error', 'Akses ditolak: bukan akun admin.');
         }
 
-        return response()->json(['message' => 'Email atau password salah.'], 401);
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['message' => 'Email atau password salah.'], 401);
+        }
+        return redirect()->back()->with('error', 'Email atau password salah.');
     }
 
     public function adminRegister(Request $request)
@@ -147,17 +160,25 @@ class AuthController extends Controller
             \App\Models\ActivityLog::log("Logout dari Dashboard", $user->id);
         }
         Auth::guard('admin')->logout();
-        return response()->json(['message' => 'Admin logout successful'], 200);
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['message' => 'Admin logout successful'], 200);
+        }
+        return redirect()->route('admin.login')->with('info', 'Anda telah logout.');
     }
 
     public function redirectToGoogle(Request $request)
     {
-        if ($request->has('redirect')) {
+        if ($request->filled('redirect')) {
             session()->put('url.intended', $request->query('redirect'));
         } else {
-            // Only set intended to previous if we don't already have one
-            if (!session()->has('url.intended')) {
-                session()->put('url.intended', url()->previous());
+            $previous = url()->previous();
+            if ($previous && !str_contains($previous, '/auth/') && !str_contains($previous, '/login')) {
+                session()->put('url.intended', $previous);
+            } else {
+                session()->put('url.intended', url('/'));
             }
         }
         return Socialite::driver('google')->redirect();
@@ -192,7 +213,8 @@ class AuthController extends Controller
 
             Auth::login($user);
 
-            return redirect()->intended('/');
+            $intended = session()->pull('url.intended', '/');
+            return redirect()->to($intended);
         } catch (\Exception $e) {
             \Log::error('Google OAuth error: ' . $e->getMessage() . ' | Trace: ' . $e->getTraceAsString());
             return redirect('/')->with('error', 'Google login failed: ' . $e->getMessage());

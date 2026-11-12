@@ -350,7 +350,7 @@ function openFooterModal(type) {
                     <p class="text-sm text-stone-800">Kami mengumpulkan informasi yang Anda berikan saat melakukan pemesanan atau mendaftarkan akun, meliputi:</p>
                     <ul class="list-disc list-inside pl-2 space-y-1 text-sm text-stone-800">
                         <li><strong>Data Identitas & Kontak:</strong> Nama lengkap pemesan, nama tamu yang menginap, nomor telepon / WhatsApp aktif, dan alamat email.</li>
-                        <li><strong>Data Akun & Autentikasi:</strong> Kredensial akun terdaftar atau data profil dasar (Nama & Email) apabila Anda masuk menggunakan Akun Google (Google OAuth).</li>
+                        <li><strong>Data Akun & Autentikasi:</strong> Kredensial akun terdaftar (Nama, Email, No.Telfon, & Password) atau data profil dasar (Nama & Email) apabila Anda masuk menggunakan Akun Google (Google OAuth).</li>
                         <li><strong>Rincian Reservasi:</strong> Pilihan akomodasi atau paket corporate, tanggal check-in & check-out, jumlah tamu, durasi menginap, serta pilihan metode pembayaran.</li>
                     </ul>
                 </div>

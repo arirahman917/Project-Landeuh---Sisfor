@@ -95,17 +95,51 @@ class LandingController extends Controller
 
     public function corporate()
     {
+        // Pastikan 6 paket corporate tersedia di database
+        if (\App\Models\CorporatePackage::count() < 6) {
+            try {
+                \Artisan::call('db:seed', ['--class' => 'CorporatePackageSeeder', '--force' => true]);
+            } catch (\Throwable $e) {
+                \Log::info('Auto-seed corporate package notice: ' . $e->getMessage());
+            }
+        }
+
         $accommodations = \App\Models\CorporatePackage::with(['bookings' => function($query) {
                 $query->whereNotIn('status', ['failed', 'refunded']);
             }])->get();
             
         $dateSettings = \App\Models\DateSetting::all();
         
-        $accommodations->transform(function ($item) {
-            $bookedDates = $item->bookings->map(function ($booking) {
-                return $booking->check_in_date->format('Y-m-d') . ' -> ' . $booking->check_out_date->format('Y-m-d');
+        // Ambil semua corporate booking aktif dan kelompokkan berdasarkan jenis_akomodasi
+        // agar saling memblokir antar paket dalam 1 jenis akomodasi (Cabin vs Glamping)
+        $allCorporateBookings = \App\Models\Booking::whereNotNull('corporate_package_id')
+            ->whereNotIn('status', ['failed', 'refunded'])
+            ->with('corporatePackage:id,jenis_akomodasi')
+            ->get(['id', 'corporate_package_id', 'check_in_date', 'check_out_date', 'status']);
+
+        $corpBookingsByJenis = [];
+        foreach ($allCorporateBookings as $cb) {
+            $pkg = $cb->corporatePackage;
+            if (!$pkg || !$pkg->jenis_akomodasi) continue;
+            $j = $pkg->jenis_akomodasi;
+            if (!isset($corpBookingsByJenis[$j])) $corpBookingsByJenis[$j] = [];
+            $corpBookingsByJenis[$j][] = $cb;
+        }
+
+        $accommodations->transform(function ($item) use ($corpBookingsByJenis) {
+            $j = $item->jenis_akomodasi;
+            $relatedBookings = collect($corpBookingsByJenis[$j] ?? []);
+
+            $bookedDates = $relatedBookings->map(function ($booking) {
+                $cin  = is_object($booking->check_in_date) ? $booking->check_in_date->format('Y-m-d') : substr($booking->check_in_date, 0, 10);
+                $cout = is_object($booking->check_out_date) ? $booking->check_out_date->format('Y-m-d') : substr($booking->check_out_date, 0, 10);
+                return $cin . ' -> ' . $cout;
             });
             $item->bookedDates = $bookedDates;
+            
+            // Relasikan seluruh booking dalam jenis akomodasi yang sama ke item ini untuk kalender JS
+            $item->setRelation('bookings', $relatedBookings);
+
             // Map keys for JS compatibility
             $item->hargaWeekday = $item->harga_weekday;
             $item->hargaWeekend = $item->harga_weekend;

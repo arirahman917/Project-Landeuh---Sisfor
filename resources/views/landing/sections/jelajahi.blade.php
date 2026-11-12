@@ -51,7 +51,7 @@
                             ],
                             [
                                 'label' => 'Paket Corporate',
-                                'image' => asset('images/akomodasi/paket_corporate/b.webp'),
+                                'image' => asset('images/paket_corporate/offroad2.jpg'),
                                 'href'  => '/paket-corporate',
                             ],
                         ];

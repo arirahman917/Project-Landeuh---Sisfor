@@ -77,6 +77,23 @@ class SuperadminController extends Controller
     }
 
     /**
+     * Get live activity logs for a specific admin (fresh from DB, no-cache).
+     */
+    public function logs($id)
+    {
+        $admin = User::where('role', 'admin')->findOrFail($id);
+        
+        $logs = ActivityLog::where('user_id', $admin->id)
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        return response()->json($logs)
+            ->header('Cache-Control', 'no-cache, no-store, must-revalidate, max-age=0, post-check=0, pre-check=0')
+            ->header('Pragma', 'no-cache')
+            ->header('Expires', 'Sat, 01 Jan 2000 00:00:00 GMT');
+    }
+
+    /**
      * Approve admin registration.
      */
     public function approve($id)

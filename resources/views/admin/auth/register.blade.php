@@ -7,7 +7,7 @@
 
 <div
     x-data="registerApp()"
-    class="relative min-h-screen w-full flex items-center justify-center overflow-hidden font-sans py-12"
+    class="relative min-h-screen w-full flex items-center justify-center overflow-hidden font-sans py-4 sm:py-6 px-4"
 >
 
     {{-- ── BACKGROUND ──────────────────────────────────────────── --}}
@@ -38,7 +38,7 @@
          ══════════════════════════════════════════════════════════ --}}
     <div
         x-cloak
-        class="relative z-10 w-full max-w-md mx-4"
+        class="relative z-10 w-full max-w-lg sm:max-w-xl mx-auto"
         x-show="view === 'form'"
         x-transition:enter="transition duration-500 ease-out"
         x-transition:enter-start="opacity-0 translate-y-6"
@@ -52,30 +52,30 @@
             {{-- accent bar --}}
             <div class="h-1 w-full bg-gradient-to-r from-amber-400 via-yellow-500 to-amber-600"></div>
 
-            <div class="px-10 py-10">
+            <div class="px-6 sm:px-8 py-5 sm:py-6">
 
                 {{-- ── HEADER ──────────────────────────────────── --}}
-                <div class="text-center mb-6">
-                    <div class="flex justify-center gap-2 mb-3 opacity-60">
-                        <svg width="52" height="24" viewBox="0 0 52 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <div class="text-center mb-4 sm:mb-5">
+                    <div class="flex justify-center gap-2 mb-2 opacity-60">
+                        <svg width="44" height="20" viewBox="0 0 52 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <path d="M2 20 Q8 6 18 12 Q20 2 28 8 Q34 2 42 10 Q46 4 52 16" stroke="#d97706" stroke-width="2.5" fill="none" stroke-linecap="round"/>
                         </svg>
-                        <svg width="52" height="24" viewBox="0 0 52 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="transform:scaleX(-1)">
+                        <svg width="44" height="20" viewBox="0 0 52 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="transform:scaleX(-1)">
                             <path d="M2 20 Q8 6 18 12 Q20 2 28 8 Q34 2 42 10 Q46 4 52 16" stroke="#d97706" stroke-width="2.5" fill="none" stroke-linecap="round"/>
                         </svg>
                     </div>
-                    <h1 class="text-3xl font-bold tracking-tight text-stone-800" style="font-family:'Georgia',serif;">
+                    <h1 class="text-2xl sm:text-[26px] font-bold tracking-tight text-stone-800" style="font-family:'Georgia',serif;">
                         Daftar Admin Baru
                     </h1>
-                    <p class="text-stone-500 text-sm mt-1 tracking-wide">Pendaftaran Akun Pengelola Akomodasi</p>
+                    <p class="text-stone-500 text-xs sm:text-sm mt-0.5 tracking-wide">Pendaftaran Akun Pengelola Akomodasi</p>
                 </div>
 
-                {{-- ── FORM FIELDS ──────────────────────────────── --}}
-                <div class="space-y-4">
+                {{-- ── FORM FIELDS (Responsive Grid Layout) ───────────────── --}}
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 sm:gap-x-4 sm:gap-y-3.5">
 
-                    {{-- Nama Lengkap --}}
-                    <div>
-                        <label class="block text-xs font-semibold text-stone-600 mb-1 tracking-widest uppercase">Nama Lengkap</label>
+                    {{-- Nama Lengkap (7 of 12 cols) --}}
+                    <div class="sm:col-span-7">
+                        <label class="block text-[11px] font-semibold text-stone-600 mb-1 tracking-wider uppercase">Nama Lengkap</label>
                         <div class="relative">
                             <span class="absolute inset-y-0 left-3.5 flex items-center text-amber-600 pointer-events-none">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -86,34 +86,121 @@
                                 x-model="name"
                                 type="text"
                                 placeholder="Nama Lengkap Anda"
-                                class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-stone-200 bg-white/80 text-stone-800 placeholder-stone-400 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition"
+                                class="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-stone-200 bg-white/80 text-stone-800 placeholder-stone-400 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition"
                             />
                         </div>
                     </div>
 
-                    {{-- Jenis Kelamin --}}
-                    <div>
-                        <label class="block text-xs font-semibold text-stone-600 mb-1 tracking-widest uppercase">Jenis Kelamin</label>
+                    {{-- Jenis Kelamin (5 of 12 cols) --}}
+                    <div class="sm:col-span-5">
+                        <label class="block text-[11px] font-semibold text-stone-600 mb-1 tracking-wider uppercase">Jenis Kelamin</label>
                         <div class="relative">
-                            <span class="absolute inset-y-0 left-3.5 flex items-center text-amber-600 pointer-events-none">
+                            {{-- Icon Prefix --}}
+                            <span class="absolute inset-y-0 left-3 flex items-center text-amber-600 pointer-events-none z-10">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
                                 </svg>
                             </span>
-                            <select
-                                x-model="gender"
-                                class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-stone-200 bg-white/80 text-stone-800 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition"
+
+                            {{-- Custom Dropdown Trigger Button --}}
+                            <button
+                                type="button"
+                                @click="genderOpen = !genderOpen"
+                                @keydown.escape="genderOpen = false"
+                                class="w-full pl-9 pr-8 py-2.5 rounded-xl border bg-white/80 text-left text-xs sm:text-sm transition-all duration-200 flex items-center justify-between shadow-2xs cursor-pointer select-none"
+                                :class="genderOpen ? 'border-amber-400 ring-2 ring-amber-400/30 bg-white' : 'border-stone-200 hover:border-amber-300 hover:bg-white'"
+                                aria-haspopup="listbox"
+                                :aria-expanded="genderOpen"
                             >
-                                <option value="" disabled selected>Pilih Jenis Kelamin</option>
-                                <option value="Laki-laki">Laki-laki</option>
-                                <option value="Perempuan">Perempuan</option>
-                            </select>
+                                <span
+                                    x-text="gender ? gender : 'Pilih Gender'"
+                                    :class="gender ? 'text-stone-800 font-medium' : 'text-stone-400'"
+                                    class="truncate"
+                                ></span>
+                            </button>
+
+                            {{-- Chevron Indicator --}}
+                            <span
+                                class="absolute inset-y-0 right-2.5 flex items-center pointer-events-none transition-transform duration-200 z-10"
+                                :class="genderOpen ? 'rotate-180 text-amber-600' : 'text-stone-400'"
+                            >
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                                </svg>
+                            </span>
+
+                            {{-- Modern Floating Dropdown Menu --}}
+                            <div
+                                x-cloak
+                                x-show="genderOpen"
+                                @click.outside="genderOpen = false"
+                                x-transition:enter="transition ease-out duration-150"
+                                x-transition:enter-start="opacity-0 translate-y-1 scale-95"
+                                x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+                                x-transition:leave="transition ease-in duration-100"
+                                x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+                                x-transition:leave-end="opacity-0 translate-y-1 scale-95"
+                                class="absolute left-0 right-0 mt-1.5 z-30 bg-white/95 backdrop-blur-md rounded-2xl shadow-xl shadow-stone-900/10 border border-amber-200/80 p-1.5 space-y-1 min-w-[150px]"
+                                role="listbox"
+                            >
+                                {{-- Option: Laki-laki --}}
+                                <button
+                                    type="button"
+                                    @click="gender = 'Laki-laki'; genderOpen = false"
+                                    class="w-full px-3 py-2 rounded-xl text-left text-xs flex items-center justify-between transition-colors duration-150 group cursor-pointer"
+                                    :class="gender === 'Laki-laki' ? 'bg-amber-100/70 text-amber-900 font-semibold' : 'text-stone-700 hover:bg-amber-50/60 hover:text-stone-900'"
+                                    role="option"
+                                    :aria-selected="gender === 'Laki-laki'"
+                                >
+                                    <div class="flex items-center gap-2">
+                                        <span
+                                            class="w-5 h-5 rounded-md flex items-center justify-center transition-colors shrink-0"
+                                            :class="gender === 'Laki-laki' ? 'bg-amber-200/80 text-amber-800' : 'bg-stone-100 text-stone-500 group-hover:bg-amber-100 group-hover:text-amber-700'"
+                                        >
+                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                                <circle cx="10" cy="14" r="5"/>
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 5l-5.4 5.4M19 5h-4M19 5v4"/>
+                                            </svg>
+                                        </span>
+                                        <span>Laki-laki</span>
+                                    </div>
+                                    <svg x-show="gender === 'Laki-laki'" class="w-3.5 h-3.5 text-amber-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                                    </svg>
+                                </button>
+
+                                {{-- Option: Perempuan --}}
+                                <button
+                                    type="button"
+                                    @click="gender = 'Perempuan'; genderOpen = false"
+                                    class="w-full px-3 py-2 rounded-xl text-left text-xs flex items-center justify-between transition-colors duration-150 group cursor-pointer"
+                                    :class="gender === 'Perempuan' ? 'bg-amber-100/70 text-amber-900 font-semibold' : 'text-stone-700 hover:bg-amber-50/60 hover:text-stone-900'"
+                                    role="option"
+                                    :aria-selected="gender === 'Perempuan'"
+                                >
+                                    <div class="flex items-center gap-2">
+                                        <span
+                                            class="w-5 h-5 rounded-md flex items-center justify-center transition-colors shrink-0"
+                                            :class="gender === 'Perempuan' ? 'bg-amber-200/80 text-amber-800' : 'bg-stone-100 text-stone-500 group-hover:bg-amber-100 group-hover:text-amber-700'"
+                                        >
+                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                                <circle cx="12" cy="9" r="5"/>
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 14v7M9 18h6"/>
+                                            </svg>
+                                        </span>
+                                        <span>Perempuan</span>
+                                    </div>
+                                    <svg x-show="gender === 'Perempuan'" class="w-3.5 h-3.5 text-amber-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                                    </svg>
+                                </button>
+                            </div>
                         </div>
                     </div>
 
-                    {{-- No. WhatsApp --}}
-                    <div>
-                        <label class="block text-xs font-semibold text-stone-600 mb-1 tracking-widest uppercase">No. WhatsApp</label>
+                    {{-- No. WhatsApp (6 of 12 cols) --}}
+                    <div class="sm:col-span-6">
+                        <label class="block text-[11px] font-semibold text-stone-600 mb-1 tracking-wider uppercase">No. WhatsApp</label>
                         <div class="relative">
                             <span class="absolute inset-y-0 left-3.5 flex items-center text-amber-600 pointer-events-none">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -124,14 +211,14 @@
                                 x-model="phone"
                                 type="text"
                                 placeholder="Contoh: 08123456789"
-                                class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-stone-200 bg-white/80 text-stone-800 placeholder-stone-400 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition"
+                                class="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-stone-200 bg-white/80 text-stone-800 placeholder-stone-400 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition"
                             />
                         </div>
                     </div>
 
-                    {{-- Email --}}
-                    <div>
-                        <label class="block text-xs font-semibold text-stone-600 mb-1 tracking-widest uppercase">Email</label>
+                    {{-- Email (6 of 12 cols) --}}
+                    <div class="sm:col-span-6">
+                        <label class="block text-[11px] font-semibold text-stone-600 mb-1 tracking-wider uppercase">Email</label>
                         <div class="relative">
                             <span class="absolute inset-y-0 left-3.5 flex items-center text-amber-600 pointer-events-none">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -141,15 +228,15 @@
                             <input
                                 x-model="email"
                                 type="email"
-                                placeholder="Masukkan Email"
-                                class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-stone-200 bg-white/80 text-stone-800 placeholder-stone-400 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition"
+                                placeholder="admin@contoh.com"
+                                class="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-stone-200 bg-white/80 text-stone-800 placeholder-stone-400 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition"
                             />
                         </div>
                     </div>
 
-                    {{-- Password --}}
-                    <div>
-                        <label class="block text-xs font-semibold text-stone-600 mb-1 tracking-widest uppercase">Password</label>
+                    {{-- Password (12 of 12 cols with Eye Icon) --}}
+                    <div class="sm:col-span-12">
+                        <label class="block text-[11px] font-semibold text-stone-600 mb-1 tracking-wider uppercase">Password</label>
                         <div class="relative">
                             <span class="absolute inset-y-0 left-3.5 flex items-center text-amber-600 pointer-events-none">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -158,34 +245,53 @@
                             </span>
                             <input
                                 x-model="password"
-                                type="password"
-                                placeholder="Masukkan Password (min 6 karakter)"
-                                class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-stone-200 bg-white/80 text-stone-800 placeholder-stone-400 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition"
+                                :type="showPass ? 'text' : 'password'"
+                                placeholder="Masukkan Password (min. 6 karakter)"
+                                class="w-full pl-10 pr-10 py-2.5 rounded-xl border border-stone-200 bg-white/80 text-stone-800 placeholder-stone-400 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition"
                             />
+                            <button
+                                type="button"
+                                @click="showPass = !showPass"
+                                class="absolute inset-y-0 right-3.5 flex items-center text-stone-400 hover:text-amber-600 transition cursor-pointer"
+                                tabindex="-1"
+                                :aria-label="showPass ? 'Sembunyikan password' : 'Tampilkan password'"
+                            >
+                                {{-- eye open --}}
+                                <svg x-cloak x-show="!showPass" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                </svg>
+                                {{-- eye closed --}}
+                                <svg x-cloak x-show="showPass" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>
+                                </svg>
+                            </button>
                         </div>
                     </div>
 
-                    {{-- Submit button --}}
-                    <button
-                        type="button"
-                        @click="doRegister"
-                        :disabled="loading"
-                        class="w-full py-3 rounded-xl bg-gradient-to-r from-[#2d4a2d] to-[#3d6b3d] hover:from-[#3d6b3d] hover:to-[#4a824a] text-[#fdf6e3] font-bold text-base tracking-wide shadow-lg shadow-green-900/30 transition-all duration-200 active:scale-[0.98] disabled:opacity-60 flex items-center justify-center gap-2 mt-2"
-                    >
-                        <svg x-cloak x-show="loading" class="animate-spin w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24">
-                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/>
-                        </svg>
-                        <span x-text="loading ? 'Memproses...' : 'Daftar Sekarang'"></span>
-                    </button>
+                    {{-- Submit button (12 of 12 cols) --}}
+                    <div class="sm:col-span-12 pt-1">
+                        <button
+                            type="button"
+                            @click="doRegister"
+                            :disabled="loading"
+                            class="w-full py-2.5 sm:py-3 rounded-xl bg-gradient-to-r from-[#2d4a2d] to-[#3d6b3d] hover:from-[#3d6b3d] hover:to-[#4a824a] text-[#fdf6e3] font-bold text-sm sm:text-base tracking-wide shadow-md shadow-green-900/25 transition-all duration-200 active:scale-[0.98] disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
+                        >
+                            <svg x-cloak x-show="loading" class="animate-spin w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/>
+                            </svg>
+                            <span x-text="loading ? 'Memproses...' : 'Daftar Sekarang'"></span>
+                        </button>
+                    </div>
 
-                </div>
+                </div>{{-- /grid --}}
 
                 {{-- back to login --}}
-                <div class="text-center mt-6">
+                <div class="text-center mt-3 sm:mt-4">
                     <p class="text-xs text-stone-500">
                         Sudah punya akun? 
-                        <a href="{{ route('admin.login') }}" class="font-bold text-amber-700 hover:text-amber-900 hover:underline transition">Masuk di sini</a>
+                        <a href="{{ route('admin.login') }}" class="font-bold text-amber-700 hover:text-amber-900 hover:underline transition">Login di sini</a>
                     </p>
                 </div>
 
@@ -267,9 +373,11 @@
         return {
             name: '',
             gender: '',
+            genderOpen: false,
             phone: '',
             email: '',
             password: '',
+            showPass: false,
             loading: false,
             view: 'form',
             errorMessage: '',

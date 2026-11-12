@@ -203,12 +203,78 @@
     }
 }
 
-/* ── Cards ────────────────────────────────────────── */
-.corp-grid {
-    max-width:860px; margin:2rem auto 0; padding:0 1rem;
-    display:grid; grid-template-columns:1fr 1fr; gap:1.5rem;
+/* ── Category Filter Tabs ─────────────────────────── */
+.corp-tabs-wrap {
+    max-width: 1200px;
+    margin: 2.5rem auto 0;
+    padding: 0 1rem;
+    display: flex;
+    justify-content: center;
 }
-@media(max-width:660px) { .corp-grid { grid-template-columns:1fr; } }
+.corp-tabs {
+    display: inline-flex;
+    background: rgba(255, 255, 255, 0.75);
+    border: 1px solid rgba(220, 215, 200, 0.9);
+    padding: 0.35rem;
+    border-radius: 9999px;
+    gap: 0.35rem;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.04);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+.corp-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.55rem 1.25rem;
+    border-radius: 9999px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #4b5563;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.corp-tab:hover {
+    color: #2c3e2d;
+    background: rgba(255, 255, 255, 0.5);
+}
+.corp-tab.active {
+    background: #2c3e2d;
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(44, 62, 45, 0.25);
+}
+.corp-tab .tab-count {
+    font-size: 0.7rem;
+    padding: 0.1rem 0.5rem;
+    border-radius: 9999px;
+    background: rgba(0,0,0,0.08);
+}
+.corp-tab.active .tab-count {
+    background: rgba(255,255,255,0.25);
+    color: #ffffff;
+}
+
+/* ── Cards Grid ───────────────────────────────────── */
+.corp-grid-container {
+    max-width: 1200px;
+    margin: 1.75rem auto 0;
+    padding: 0 1rem;
+}
+.corp-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.5rem;
+}
+@media (max-width: 1024px) {
+    .corp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 660px) {
+    .corp-grid { grid-template-columns: 1fr; }
+    .corp-tabs { width: 100%; justify-content: space-between; overflow-x: auto; border-radius: 1rem; }
+    .corp-tab { padding: 0.5rem 0.75rem; font-size: 0.75rem; white-space: nowrap; }
+}
 
 /* ── Card ─────────────────────────────────────────── */
 .corp-card {
@@ -216,7 +282,7 @@
     box-shadow:0 4px 24px rgba(0,0,0,.08);
     display:flex; flex-direction:column;
     transition:transform .25s,box-shadow .25s;
-    border:2px solid transparent;
+    border:1px solid rgba(0,0,0,0.05);
 }
 .corp-card:hover { transform:translateY(-4px); box-shadow:0 16px 48px rgba(0,0,0,.14); }
 
@@ -224,32 +290,46 @@
 .corp-photo { position:relative; width:100%; aspect-ratio:16/10; overflow:hidden; cursor:pointer; background:#eee; }
 .corp-photo img { width:100%; height:100%; object-fit:cover; transition:transform .4s ease; display:block; }
 .corp-card:hover .corp-photo img { transform:scale(1.05); }
-.corp-photo-badge {
+
+.corp-photo-badge-left {
     position:absolute; top:.75rem; left:.75rem;
     background:linear-gradient(135deg,#3a523a,#4a6741);
     color:#fff; font-size:.62rem; font-weight:800;
-    letter-spacing:.08em; text-transform:uppercase;
-    padding:.28rem .65rem; border-radius:99px;
+    letter-spacing:.06em; text-transform:uppercase;
+    padding:.3rem .7rem; border-radius:99px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+    z-index: 2;
+}
+.corp-photo-badge-right {
+    position:absolute; top:.75rem; right:.75rem;
+    background:rgba(255,255,255,0.92);
+    color:#2c3e2d; font-size:.62rem; font-weight:800;
+    letter-spacing:.05em; text-transform:uppercase;
+    padding:.3rem .65rem; border-radius:99px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    backdrop-filter: blur(4px);
+    z-index: 2;
 }
 .corp-photo-overlay {
     position:absolute; bottom:0; left:0; right:0;
-    background:linear-gradient(to top,rgba(0,0,0,.5),transparent);
-    padding:.75rem; display:flex; justify-content:flex-end;
-    opacity:0; transition:opacity .3s;
+    background:linear-gradient(to top,rgba(0,0,0,.65),transparent);
+    padding:.75rem; display:flex; justify-content:space-between; align-items:flex-end;
+    opacity:0.9; transition:opacity .3s;
 }
-.corp-card:hover .corp-photo-overlay { opacity:1; }
 .corp-gallery-btn {
-    background:rgba(255,255,255,.9); border:none; border-radius:.5rem;
-    font-size:.68rem; font-weight:700; color:#333; padding:.3rem .65rem; cursor:pointer;
+    background:rgba(255,255,255,.95); border:none; border-radius:.5rem;
+    font-size:.68rem; font-weight:700; color:#2c3e2d; padding:.3rem .65rem; cursor:pointer;
+    display: inline-flex; align-items: center; gap: 0.35rem;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
 }
 
 /* Body */
-.corp-body { padding:1.1rem; display:flex; flex-direction:column; gap:.8rem; flex:1; }
-.corp-title { font-size:1.05rem; font-weight:900; color:#1a1a1a; line-height:1.2; }
-.corp-sub { font-size:.68rem; color:#999; font-weight:600; margin-top:.1rem; }
+.corp-body { padding:1.15rem; display:flex; flex-direction:column; gap:.8rem; flex:1; }
+.corp-title { font-size:1.05rem; font-weight:900; color:#1a1a1a; line-height:1.25; min-height: 2.5rem; }
+.corp-sub { font-size:.68rem; color:#78716c; font-weight:600; margin-top:.1rem; display: flex; align-items: center; gap: 0.35rem; }
 
 /* Features */
-.corp-feats { list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:.3rem; }
+.corp-feats { list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:.35rem; }
 .corp-feats li { display:flex; align-items:flex-start; gap:.45rem; font-size:.72rem; color:#444; line-height:1.35; }
 .corp-feats .chk { color:#3a523a; flex-shrink:0; margin-top:.1rem; }
 
@@ -358,7 +438,7 @@
     {{-- Hero --}}
     <div class="corp-hero">
         <h1>Paket Corporate<br>Landeuh Village Riverside</h1>
-        <p>Dirancang khusus untuk perusahaan, instansi, dan komunitas. Nikmati pengalaman alam eksklusif bersama seluruh tim.</p>
+        <p>Dirancang khusus untuk rombongan keluarga besar, tim perusahaan, instansi, dan komunitas. Nikmati pengalaman alam privat tepi sungai bersama seluruh tim.</p>
         <div class="corp-pills">
             <div class="corp-pill"><iconify-icon icon="lucide:users"></iconify-icon> 25 – 150 Peserta</div>
             <div class="corp-pill"><iconify-icon icon="lucide:tag"></iconify-icon> Harga per Pax</div>
@@ -388,78 +468,127 @@
         </div>
     </div>
 
-    {{-- Cards --}}
-    <div class="corp-grid">
-        @forelse($accommodations as $pkg)
-        @php
-            $k = 'pkg_' . $pkg->id;
-            $imgs = is_array($pkg->gambar) ? $pkg->gambar : (json_decode($pkg->gambar ?? '[]', true) ?: []);
-            $fas  = is_array($pkg->fasilitas) ? $pkg->fasilitas : (json_decode($pkg->fasilitas ?? '[]', true) ?: []);
-            $mak  = is_array($pkg->makanan) ? $pkg->makanan : (json_decode($pkg->makanan ?? '[]', true) ?: []);
-            $cat  = is_array($pkg->catatan) ? $pkg->catatan : (json_decode($pkg->catatan ?? '[]', true) ?: []);
-            $jenisName = $pkg->jenis_akomodasi ?: 'Unit';
-            $jenisSlug = strtolower(str_replace(' ', '', $jenisName));
-            $maxUnits = $pkg->slot;
-        @endphp
-        <div class="corp-card">
-            <div class="corp-photo" onclick="window.location.href='/akomodasi?jenis={{ urlencode($jenisName) }}'">
-                <img src="{{ $imgs[0] ?? 'https://placehold.co/600x400/3a523a/fff?text='.urlencode($pkg->judul) }}" alt="{{ $pkg->judul }}">
-                <div class="corp-photo-badge">{{ $jenisName }}</div>
-                <div class="corp-photo-overlay">
-                    <button class="corp-gallery-btn"><iconify-icon icon="lucide:layout-list" style="font-size:.9rem"></iconify-icon> Lihat Detail Unit</button>
-                </div>
-            </div>
-            <div class="corp-body">
-                <div>
-                    <div class="corp-title">{{ $pkg->judul }}</div>
-                    <div class="corp-sub">{{ $pkg->jenis }}</div>
-                </div>
-                <ul class="corp-feats">
-                    @foreach(array_merge($fas, $mak) as $f)
-                    <li><iconify-icon icon="lucide:check-circle-2" class="chk" style="font-size:.85rem"></iconify-icon> {{ $f }}</li>
-                    @endforeach
-                </ul>
-                <div>
-                    <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:.35rem;">
-                        <div style="font-size:.67rem;font-weight:700;color:#555;">Pilih Tanggal</div>
-                        <div id="avail-{{ $k }}" style="font-size:.6rem;font-weight:800;color:#2c7a2c;background:#e8f5e9;padding:.15rem .4rem;border-radius:.25rem;border:1px solid #c8dfc8;">Tersedia: {{ $maxUnits }} unit {{ $jenisName }}</div>
-                    </div>
-                    <div class="corp-date-row">
-                        <div style="position:absolute;visibility:hidden;width:0;height:0;"><input type="text" id="fp-{{ $k }}"></div>
-                        <button type="button" class="corp-date-btn" id="btn-date-{{ $k }}">
-                            <iconify-icon icon="lucide:calendar-days" style="font-size:.95rem;flex-shrink:0"></iconify-icon>
-                            <span id="date-text-{{ $k }}">Sesuaikan Tanggal</span>
+    {{-- Category Filter Tabs --}}
+    <div class="corp-tabs-wrap">
+        <div class="corp-tabs">
+            <button type="button" class="corp-tab active" data-filter="all" onclick="filterCategory('all')">
+                <iconify-icon icon="lucide:layout-grid" class="text-sm"></iconify-icon>
+                Semua Paket <span class="tab-count">{{ $accommodations->count() }}</span>
+            </button>
+            <button type="button" class="corp-tab" data-filter="Cabin" onclick="filterCategory('Cabin')">
+                <iconify-icon icon="lucide:home" class="text-sm"></iconify-icon>
+                Fullboard Cabin <span class="tab-count">{{ $accommodations->where('jenis_akomodasi', 'Cabin')->count() }}</span>
+            </button>
+            <button type="button" class="corp-tab" data-filter="Glamping" onclick="filterCategory('Glamping')">
+                <iconify-icon icon="lucide:tent" class="text-sm"></iconify-icon>
+                Fullboard Glamping <span class="tab-count">{{ $accommodations->where('jenis_akomodasi', 'Glamping')->count() }}</span>
+            </button>
+        </div>
+    </div>
+
+    {{-- Cards Grid --}}
+    <div class="corp-grid-container">
+        <div class="corp-grid">
+            @forelse($accommodations as $pkg)
+            @php
+                $k = 'pkg_' . $pkg->id;
+                $imgs = is_array($pkg->gambar) ? $pkg->gambar : (json_decode($pkg->gambar ?? '[]', true) ?: []);
+                $fas  = is_array($pkg->fasilitas) ? $pkg->fasilitas : (json_decode($pkg->fasilitas ?? '[]', true) ?: []);
+                $mak  = is_array($pkg->makanan) ? $pkg->makanan : (json_decode($pkg->makanan ?? '[]', true) ?: []);
+                $cat  = is_array($pkg->catatan) ? $pkg->catatan : (json_decode($pkg->catatan ?? '[]', true) ?: []);
+                $jenisName = $pkg->jenis_akomodasi ?: 'Unit';
+                $maxUnits = $pkg->slot;
+
+                // Activity badge determination
+                $activityBadge = 'Fullboard Stay';
+                if (stripos($pkg->judul, 'Offroad') !== false) {
+                    $activityBadge = 'Offroad Jeep 4x4';
+                } elseif (stripos($pkg->judul, 'Trekking') !== false) {
+                    $activityBadge = 'Curug Leuwi Asih';
+                }
+            @endphp
+            <div class="corp-card" data-category="{{ $jenisName }}">
+                {{-- Dual-context photo --}}
+                <div class="corp-photo" onclick="openLb('{{ $k }}')">
+                    <img src="{{ $imgs[0] ?? 'https://placehold.co/600x400/3a523a/fff?text='.urlencode($pkg->judul) }}" alt="{{ $pkg->judul }}" loading="lazy">
+                    <div class="corp-photo-badge-left">{{ $activityBadge }}</div>
+                    <div class="corp-photo-badge-right">Area {{ $jenisName }}</div>
+                    <div class="corp-photo-overlay">
+                        <span class="text-[11px] font-semibold text-white/90 drop-shadow">Kapasitas 25–150 Pax</span>
+                        <button class="corp-gallery-btn" type="button" onclick="event.stopPropagation(); openLb('{{ $k }}')">
+                            <iconify-icon icon="lucide:images" style="font-size:.85rem"></iconify-icon>
+                            <span>Lihat {{ count($imgs) }} Foto</span>
                         </button>
-                        <div class="nights-badge" id="nights-{{ $k }}"><iconify-icon icon="lucide:moon" style="font-size:.8rem"></iconify-icon> 1 Malam</div>
                     </div>
                 </div>
-                <div class="corp-price-box">
-                    <div class="corp-per-pax" style="margin-bottom: 0.1rem;">Rp {{ number_format($pkg->harga_weekday,0,',','.') }}/pax/malam</div>
-                    <div style="display: flex; align-items: center; gap: 0.5rem;">
-                        <div class="corp-total-price" id="price-{{ $k }}">Rp {{ number_format(($pkg->harga_weekday ?? 0) * 25, 0, ',', '.') }}</div>
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-gray-400 cursor-pointer hover:text-[#3a523a] transition" fill="currentColor" viewBox="0 0 24 24" onclick="openCorpPriceInfo('{{ addslashes($pkg->judul) }}', {{ $pkg->harga_weekday ?? 0 }}, {{ $pkg->harga_weekend ?? 0 }}, {{ $pkg->harga_highseason ?? 0 }})"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+
+                {{-- Card Body --}}
+                <div class="corp-body">
+                    <div>
+                        <div class="corp-title">{{ $pkg->judul }}</div>
+                        <div class="corp-sub">
+                            <iconify-icon icon="lucide:building-2" class="text-xs text-[#3a523a]"></iconify-icon>
+                            <span>{{ $pkg->jenis }} ({{ $maxUnits }} Unit {{ $jenisName }})</span>
+                        </div>
                     </div>
-                    <div class="corp-est">Estimasi total</div>
-                    <div class="corp-formula" id="formula-{{ $k }}">25 pax × 1 malam × Rp {{ number_format($pkg->harga_weekday,0,',','.') }}</div>
+
+                    {{-- Features List --}}
+                    <ul class="corp-feats">
+                        @foreach(array_merge($fas, $mak) as $f)
+                        <li><iconify-icon icon="lucide:check-circle-2" class="chk" style="font-size:.85rem"></iconify-icon> {{ $f }}</li>
+                        @endforeach
+                    </ul>
+
+                    {{-- Date & Availability Row --}}
+                    <div>
+                        <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:.35rem;">
+                            <div style="font-size:.67rem;font-weight:700;color:#555;">Pilih Tanggal Menginap</div>
+                            <div id="avail-{{ $k }}" style="font-size:.6rem;font-weight:800;color:#2c7a2c;background:#e8f5e9;padding:.15rem .45rem;border-radius:.25rem;border:1px solid #c8dfc8;">
+                                Tersedia: {{ $maxUnits }} unit {{ $jenisName }}
+                            </div>
+                        </div>
+                        <div class="corp-date-row">
+                            <div style="position:absolute;visibility:hidden;width:0;height:0;"><input type="text" id="fp-{{ $k }}"></div>
+                            <button type="button" class="corp-date-btn" id="btn-date-{{ $k }}">
+                                <iconify-icon icon="lucide:calendar-days" style="font-size:.95rem;flex-shrink:0"></iconify-icon>
+                                <span id="date-text-{{ $k }}">Sesuaikan Tanggal</span>
+                            </button>
+                            <div class="nights-badge" id="nights-{{ $k }}"><iconify-icon icon="lucide:moon" style="font-size:.8rem"></iconify-icon> 1 Malam</div>
+                        </div>
+                    </div>
+
+                    {{-- Price Box --}}
+                    <div class="corp-price-box">
+                        <div class="corp-per-pax" style="margin-bottom: 0.1rem;">Rp {{ number_format($pkg->harga_weekday,0,',','.') }}/pax/malam</div>
+                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                            <div class="corp-total-price" id="price-{{ $k }}">Rp {{ number_format(($pkg->harga_weekday ?? 0) * 25, 0, ',', '.') }}</div>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-gray-400 cursor-pointer hover:text-[#3a523a] transition" fill="currentColor" viewBox="0 0 24 24" onclick="openCorpPriceInfo('{{ addslashes($pkg->judul) }}', {{ $pkg->harga_weekday ?? 0 }}, {{ $pkg->harga_weekend ?? 0 }}, {{ $pkg->harga_highseason ?? 0 }})"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+                        </div>
+                        <div class="corp-est">Estimasi total pemesanan</div>
+                        <div class="corp-formula" id="formula-{{ $k }}">25 pax × 1 malam × Rp {{ number_format($pkg->harga_weekday,0,',','.') }}</div>
+                    </div>
+
+                    @if(count($cat))
+                    <div class="corp-notes">
+                        @foreach($cat as $c)
+                        <p><iconify-icon icon="ph:hand-pointing-bold" style="font-size:.85rem;flex-shrink:0;margin-top:1px"></iconify-icon> {{ $c }}</p>
+                        @endforeach
+                    </div>
+                    @endif
+
+                    <div id="booked-{{ $k }}" style="display:none" class="booked-banner"><iconify-icon icon="lucide:alert-circle"></iconify-icon> Tanggal ini sudah penuh — silakan pilih tanggal lain</div>
+
+                    <button class="corp-btn green" id="btn-pilih-{{ $k }}" onclick="pilihPaket({{ $pkg->id }}, '{{ $k }}')">
+                        Pilih Paket
+                    </button>
                 </div>
-                @if(count($cat))
-                <div class="corp-notes">
-                    @foreach($cat as $c)
-                    <p><iconify-icon icon="ph:hand-pointing-bold" style="font-size:.85rem;flex-shrink:0;margin-top:1px"></iconify-icon> {{ $c }}</p>
-                    @endforeach
-                </div>
-                @endif
-                <div id="booked-{{ $k }}" style="display:none" class="booked-banner"><iconify-icon icon="lucide:alert-circle"></iconify-icon> Tanggal ini sudah penuh — pilih tanggal lain</div>
-                <button class="corp-btn green" id="btn-pilih-{{ $k }}" onclick="pilihPaket({{ $pkg->id }}, '{{ $k }}')">
-                    Pilih Paket
-                </button>
             </div>
+            @empty
+            <div style="grid-column:1/-1;text-align:center;padding:4rem 2rem;color:#888;">
+                <p style="font-size:.9rem;font-weight:600">Data paket corporate belum tersedia.</p>
+            </div>
+            @endforelse
         </div>
-        @empty
-        <div style="grid-column:1/-1;text-align:center;padding:4rem 2rem;color:#888;">
-            <p style="font-size:.9rem;font-weight:600">Data paket corporate belum tersedia.</p>
-        </div>
-        @endforelse
     </div>
 </div>
 
@@ -990,13 +1119,6 @@
                 var btn = document.getElementById('btn-date-' + t);
                 if (btn) btn.click();
             }
-            openCustomModal({
-                type: 'info',
-                isAlert: true,
-                title: 'Pilih Tanggal',
-                badge: 'Tanggal Belum Dipilih',
-                message: 'Silakan tentukan tanggal Check-in dan Check-out pada kalender terlebih dahulu untuk melanjutkan pemesanan.'
-            });
             return;
         }
 
@@ -1052,9 +1174,9 @@
         if (loggedIn) {
             window.location.href = url;
         } else {
-            sessionStorage.setItem('pending_redirect', url);
+            // Pass url to openLoginModal so redirect to overview only happens when selecting a corporate package
             if (typeof openLoginModal === 'function') {
-                openLoginModal();
+                openLoginModal(url);
             } else {
                 openCustomModal({
                     type: 'info',
@@ -1287,6 +1409,24 @@
         document.getElementById('lbImg').src=lbImgs[lbIdx];
         document.getElementById('lbCount').textContent=(lbIdx+1)+' / '+lbImgs.length;
     }
+    /* ── Category Filter Tab Switching ──────────── */
+    window.filterCategory = function(cat) {
+        var tabs = document.querySelectorAll('.corp-tab');
+        tabs.forEach(function(t) {
+            if (t.dataset.filter === cat) t.classList.add('active');
+            else t.classList.remove('active');
+        });
+
+        var cards = document.querySelectorAll('.corp-card');
+        cards.forEach(function(card) {
+            if (cat === 'all' || card.dataset.category === cat) {
+                card.style.display = 'flex';
+            } else {
+                card.style.display = 'none';
+            }
+        });
+    };
+
     document.getElementById('corpLb').addEventListener('click',function(e){
         if(e.target===this) closeLb();
     });

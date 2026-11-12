@@ -624,23 +624,21 @@ function ajukanReschedule(bookingNo, accommodationId, bookingId, malam, checkInD
                     const h3Date = new Date(today);
                     h3Date.setDate(today.getDate() + 3);
                     
-                    const currentType = getDateTypeFrontend(date, dateSettings);
-                    
                     if (date < today) return; // Skip styling for past dates (keeps default flatpickr disabled style)
 
-                    // Add background color for date types
+                    const currentType = getDateTypeFrontend(date, dateSettings);
                     dayElem.classList.add('date-' + currentType);
 
-                    if (date >= today && date < h3Date) {
-                        dayElem.classList.add('h3-blocked');
-                        dayElem.innerHTML = `<span style="text-decoration: line-through; font-size: 0.75em; font-weight: bold; line-height: 2.6;">H-3</span>`;
-                    } else if (date >= today) {
-                        // Check if mismatch type
-                        if (!data.is_same_price && currentType !== originalType) {
-                            dayElem.classList.add('date-mismatch');
-                            return;
-                        }
+                    let isUnpickable = false;
 
+                    if (date >= today && date < h3Date) {
+                        isUnpickable = true;
+                        dayElem.classList.add('h3-blocked');
+                        dayElem.innerHTML = `<span style="text-decoration: line-through; font-size: 0.72em; font-weight: bold; line-height: 1;">H-3</span>`;
+                    } else if (!data.is_same_price && currentType !== originalType) {
+                        isUnpickable = true;
+                        dayElem.classList.add('date-mismatch');
+                    } else {
                         // Check if it's booked
                         let isBooked = false;
                         for (let i = 0; i < malam; i++) {
@@ -653,8 +651,15 @@ function ajukanReschedule(bookingNo, accommodationId, bookingId, malam, checkInD
                             }
                         }
                         if (isBooked) {
+                            isUnpickable = true;
                             dayElem.classList.add('booked-date');
                         }
+                    }
+
+                    if (isUnpickable) {
+                        dayElem.classList.add('date-unpickable');
+                    } else {
+                        dayElem.classList.add('date-pickable');
                     }
                 },
                 onChange: function(selectedDates) {
@@ -838,62 +843,214 @@ document.addEventListener('click', function(e) {
 .flatpickr-calendar.inline {
     margin: 0 auto !important; /* Center the calendar to remove empty space */
     width: 100% !important; 
-    padding: 12px 10px !important; 
+    padding: 12px 8px !important; 
     box-sizing: border-box !important;
 }
-.flatpickr-days, .dayContainer { width: 100% !important; min-width: 0 !important; max-width: 100% !important; }
-.flatpickr-day { max-width: none !important; flex-basis: 14.28% !important; height: 38px !important; line-height: 38px !important; }
-.flatpickr-weekdaycontainer { display: flex; width: 100%; padding: 0 10px !important; box-sizing: border-box !important; }
-.flatpickr-weekday { flex: 1; }
-.flatpickr-day.h3-blocked {
-    background-color: #fee2e2 !important; /* Red background for H-3 */
-    color: #ef4444 !important;
-    border-color: transparent !important;
+.flatpickr-days { width: 100% !important; }
+.dayContainer { 
+    width: 100% !important; 
+    min-width: 0 !important; 
+    max-width: 100% !important; 
+    display: grid !important;
+    grid-template-columns: repeat(7, 1fr) !important;
+    gap: 5px !important;
+    box-sizing: border-box !important;
 }
-.flatpickr-day.booked-date {
-    background-color: #f3f4f6 !important; /* Gray background */
-    color: #9ca3af !important; /* Gray text */
-    text-decoration: line-through !important;
-    border-color: transparent !important;
+.flatpickr-weekdaycontainer { 
+    display: grid !important; 
+    grid-template-columns: repeat(7, 1fr) !important; 
+    gap: 5px !important;
+    width: 100% !important; 
+    padding: 0 !important; 
+    box-sizing: border-box !important; 
+}
+.flatpickr-weekday { 
+    width: 100% !important;
+    text-align: center !important;
+    font-size: 0.82rem !important;
+    font-weight: 600 !important;
+}
+.flatpickr-day {
+    max-width: none !important;
+    width: 100% !important;
+    height: 38px !important;
+    line-height: 1 !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 8px !important; /* Kotak rounded dikit, tidak lonjong */
+    font-size: 0.88rem !important;
+    transition: all 0.15s ease !important;
 }
 
-/* Custom Flatpickr colors for date types */
-.flatpickr-day.date-weekday {
-    background-color: #d1fae5 !important;
-    color: #065f46 !important;
-    border-color: #d1fae5 !important;
+/* ── 1. Tanggal BISA DIPICK (Available) - Kontras, Tegas & Jelas ── */
+.flatpickr-day.date-pickable {
+    cursor: pointer !important;
+    font-weight: 700 !important;
+    border-width: 1px !important;
+    border-style: solid !important;
+    opacity: 1 !important;
 }
-.flatpickr-day.date-weekday.selected { background-color: #10b981 !important; color: #fff !important; border-color: #10b981 !important; }
-.flatpickr-day.date-weekend {
+
+/* Weekday Pickable (Hijau Kontras) */
+.flatpickr-day.date-pickable.date-weekday {
+    background-color: #10b981 !important;
+    border-color: #059669 !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 4px rgba(16, 185, 129, 0.25) !important;
+}
+.flatpickr-day.date-pickable.date-weekday:hover {
+    background-color: #059669 !important;
+    border-color: #047857 !important;
+    color: #ffffff !important;
+    transform: scale(1.04) !important;
+    z-index: 2 !important;
+}
+
+/* Weekend Pickable (Oranye Kontras) */
+.flatpickr-day.date-pickable.date-weekend {
+    background-color: #f59e0b !important;
+    border-color: #d97706 !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 4px rgba(245, 158, 11, 0.25) !important;
+}
+.flatpickr-day.date-pickable.date-weekend:hover {
+    background-color: #d97706 !important;
+    border-color: #b45309 !important;
+    color: #ffffff !important;
+    transform: scale(1.04) !important;
+    z-index: 2 !important;
+}
+
+/* Highseason Pickable (Merah Kontras) */
+.flatpickr-day.date-pickable.date-highseason {
+    background-color: #ef4444 !important;
+    border-color: #dc2626 !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 4px rgba(239, 68, 68, 0.25) !important;
+}
+.flatpickr-day.date-pickable.date-highseason:hover {
+    background-color: #dc2626 !important;
+    border-color: #b91c1c !important;
+    color: #ffffff !important;
+    transform: scale(1.04) !important;
+    z-index: 2 !important;
+}
+
+/* Selected Date */
+.flatpickr-day.selected,
+.flatpickr-day.date-pickable.selected {
+    color: #ffffff !important;
+    font-weight: 800 !important;
+    transform: scale(1.04) !important;
+    z-index: 2 !important;
+}
+.flatpickr-day.date-weekday.selected,
+.flatpickr-day.date-pickable.date-weekday.selected {
+    background-color: #047857 !important;
+    border-color: #064e3b !important;
+    box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #047857 !important;
+}
+.flatpickr-day.date-weekend.selected,
+.flatpickr-day.date-pickable.date-weekend.selected {
+    background-color: #b45309 !important;
+    border-color: #78350f !important;
+    box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #b45309 !important;
+}
+.flatpickr-day.date-highseason.selected,
+.flatpickr-day.date-pickable.date-highseason.selected {
+    background-color: #b91c1c !important;
+    border-color: #7f1d1d !important;
+    box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #b91c1c !important;
+}
+
+/* ── 2. Tanggal GABISA DIPICK (Disabled) - Agak Pucat (Disable) ── */
+.flatpickr-day.date-unpickable,
+.flatpickr-day.date-mismatch,
+.flatpickr-day.booked-date,
+.flatpickr-day.h3-blocked,
+.flatpickr-day.flatpickr-disabled {
+    cursor: not-allowed !important;
+    transform: none !important;
+    box-shadow: none !important;
+}
+
+/* Weekday Disabled (Hijau Pucat) */
+.flatpickr-day.date-unpickable.date-weekday,
+.flatpickr-day.date-weekday.date-mismatch,
+.flatpickr-day.date-weekday.booked-date,
+.flatpickr-day.date-weekday.h3-blocked,
+.flatpickr-day.date-weekday.flatpickr-disabled {
+    background-color: #e6f9f0 !important;
+    color: #047857 !important;
+    border-color: transparent !important;
+    opacity: 0.55 !important;
+}
+
+/* Weekend Disabled (Oranye Pucat) */
+.flatpickr-day.date-unpickable.date-weekend,
+.flatpickr-day.date-weekend.date-mismatch,
+.flatpickr-day.date-weekend.booked-date,
+.flatpickr-day.date-weekend.h3-blocked,
+.flatpickr-day.date-weekend.flatpickr-disabled {
     background-color: #fef3c7 !important;
-    color: #92400e !important;
-    border-color: #fef3c7 !important;
+    color: #b45309 !important;
+    border-color: transparent !important;
+    opacity: 0.55 !important;
 }
-.flatpickr-day.date-weekend.selected { background-color: #f59e0b !important; color: #fff !important; border-color: #f59e0b !important; }
-.flatpickr-day.date-highseason {
+
+/* Highseason Disabled (Merah Pucat) */
+.flatpickr-day.date-unpickable.date-highseason,
+.flatpickr-day.date-highseason.date-mismatch,
+.flatpickr-day.date-highseason.booked-date,
+.flatpickr-day.date-highseason.h3-blocked,
+.flatpickr-day.date-highseason.flatpickr-disabled {
     background-color: #fee2e2 !important;
     color: #b91c1c !important;
-    border-color: #fee2e2 !important;
-}
-.flatpickr-day.date-highseason.selected { background-color: #ef4444 !important; color: #fff !important; border-color: #ef4444 !important; }
-
-/* Blocked mismatches */
-.flatpickr-day.date-mismatch {
-    opacity: 0.6 !important;
-    cursor: not-allowed !important;
-}
-
-/* Adjacent month days */
-.flatpickr-day.prevMonthDay, .flatpickr-day.nextMonthDay {
-    opacity: 0.3 !important;
-}
-
-/* Original block */
-.flatpickr-day.h3-blocked {
-    background-color: #f3f4f6 !important;
-    color: #9ca3af !important;
     border-color: transparent !important;
+    opacity: 0.55 !important;
+}
+
+/* Khusus Booked Date (coret teks) */
+.flatpickr-day.booked-date {
+    text-decoration: line-through !important;
+}
+
+/* Khusus H-3 Blocked */
+.flatpickr-day.h3-blocked {
     cursor: not-allowed !important;
+}
+
+/* Past & Adjacent Month Days */
+.flatpickr-day.prevMonthDay, .flatpickr-day.nextMonthDay {
+    opacity: 0.25 !important;
+    cursor: not-allowed !important;
+    background: transparent !important;
+    border-color: transparent !important;
+    color: #cbd5e1 !important;
+}
+.flatpickr-day.today {
+    border-color: transparent;
+}
+
+/* Responsive Mobile & Desktop */
+@media (max-width: 480px) {
+    .flatpickr-calendar.inline {
+        padding: 8px 4px !important;
+    }
+    .dayContainer, .flatpickr-weekdaycontainer {
+        gap: 3px !important;
+    }
+    .flatpickr-day {
+        height: 34px !important;
+        border-radius: 6px !important;
+        font-size: 0.8rem !important;
+    }
+    .flatpickr-weekday {
+        font-size: 0.75rem !important;
+    }
 }
 </style>
 @endpush

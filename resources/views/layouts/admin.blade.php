@@ -128,6 +128,11 @@
         <script>window.location.href = '/admin/login';</script>
     @endif
 
+    {{-- Hidden Logout Form --}}
+    <form id="adminLogoutForm" action="{{ route('admin.logout.post') }}" method="POST" style="display: none;">
+        @csrf
+    </form>
+
     {{-- Sidebar --}}
     @include('admin.components.sidebar')
 

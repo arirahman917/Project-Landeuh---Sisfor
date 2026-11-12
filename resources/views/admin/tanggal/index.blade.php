@@ -11,18 +11,18 @@
     <div class="relative w-full max-w-xl mx-4 bg-[#fdf6e3] rounded-3xl shadow-2xl border border-amber-200/60
                 animate-[modalIn_0.25s_ease-out_forwards]" style="font-family:'Georgia',serif;">
         <div class="h-1 w-full rounded-t-3xl bg-gradient-to-r from-amber-400 via-yellow-500 to-amber-600"></div>
-        <div class="flex items-center justify-between px-8 pt-7 pb-0">
+        <div class="flex items-center justify-between px-5 sm:px-8 pt-6 sm:pt-7 pb-0">
             <div>
-                <h2 class="text-xl font-bold text-stone-800 tracking-tight" id="modalTglTitle">Edit Tanggal</h2>
+                <h2 class="text-lg sm:text-xl font-bold text-stone-800 tracking-tight" id="modalTglTitle">Edit Tanggal</h2>
                 <p class="text-xs text-stone-400 mt-0.5" id="modalTglSubtitle">Perbarui daftar tanggal</p>
             </div>
-            <button onclick="closeModalTanggal()" class="p-2 rounded-xl text-stone-400 hover:bg-stone-200/60 hover:text-stone-600 transition">
+            <button onclick="closeModalTanggal()" class="p-2 rounded-xl text-stone-400 hover:bg-stone-200/60 hover:text-stone-600 transition" aria-label="Tutup Modal">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
         <input type="hidden" id="editTgl_key">
         <input type="hidden" id="editTgl_idx">
-        <div class="px-8 pt-5 pb-3">
+        <div class="px-5 sm:px-8 pt-5 pb-3">
             <div id="editTgl_nameWrap" class="mb-4 hidden">
                 <label class="block text-xs font-semibold text-stone-600 mb-1.5 tracking-wider uppercase">Nama Periode</label>
                 <input type="text" id="editTgl_name"
@@ -51,11 +51,11 @@
                 <!-- Preview formatDatesGrouped -->
             </div>
         </div>
-        <div class="flex items-center justify-end gap-3 px-8 pb-7 pt-2">
+        <div class="flex items-center justify-end gap-3 px-5 sm:px-8 pb-6 sm:pb-7 pt-2">
             <button onclick="closeModalTanggal()"
-                class="px-6 py-2.5 rounded-full text-sm font-semibold text-stone-600 bg-stone-100 hover:bg-stone-200 transition">Batal</button>
+                class="px-5 sm:px-6 py-2.5 rounded-full text-sm font-semibold text-stone-600 bg-stone-100 hover:bg-stone-200 transition">Batal</button>
             <button onclick="saveModalTanggal()"
-                class="px-8 py-2.5 rounded-full text-sm font-bold text-[#fdf6e3] bg-gradient-to-r from-amber-500 to-amber-600
+                class="px-6 sm:px-8 py-2.5 rounded-full text-sm font-bold text-[#fdf6e3] bg-gradient-to-r from-amber-500 to-amber-600
                        hover:from-amber-600 hover:to-amber-700 shadow-lg shadow-amber-900/20 transition-all active:scale-[0.98] flex items-center gap-2">
                 <iconify-icon icon="lucide:check" class="text-base"></iconify-icon> Selesai
             </button>
@@ -70,17 +70,17 @@
     <div class="relative w-full max-w-2xl mx-4 bg-white rounded-3xl shadow-2xl border border-stone-200
                 animate-[modalIn_0.25s_ease-out_forwards]" style="font-family:'Georgia',serif;">
         <div class="h-1.5 w-full rounded-t-3xl bg-red-500"></div>
-        <div class="flex items-center justify-between px-8 pt-6 pb-0">
+        <div class="flex items-center justify-between px-5 sm:px-8 pt-6 pb-0">
             <div>
-                <h2 class="text-xl font-bold text-stone-800 tracking-tight">Tabrakan Pesanan Ditemukan</h2>
+                <h2 class="text-lg sm:text-xl font-bold text-stone-800 tracking-tight">Tabrakan Pesanan Ditemukan</h2>
                 <p class="text-xs text-stone-400 mt-0.5">Selesaikan konflik pesanan di bawah ini sebelum melanjutkan.</p>
             </div>
-            <button onclick="closeConflictModal()" class="p-2 rounded-xl text-stone-400 hover:bg-stone-100 hover:text-stone-600 transition">
+            <button onclick="closeConflictModal()" class="p-2 rounded-xl text-stone-400 hover:bg-stone-100 hover:text-stone-600 transition" aria-label="Tutup Modal">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
         
-        <div class="px-8 py-5 max-h-[60vh] overflow-y-auto">
+        <div class="px-5 sm:px-8 py-5 max-h-[60vh] overflow-y-auto">
             <div class="p-3 bg-red-50 text-red-700 rounded-xl border border-red-200 text-xs font-semibold mb-4 flex items-start gap-2">
                 <iconify-icon icon="lucide:triangle-alert" class="text-base shrink-0 mt-0.5"></iconify-icon>
                 <p class="leading-relaxed">Tanggal yang dipilih memiliki pesanan aktif. Silakan reschedule/hubungi tamu terlebih dahulu.</p>
@@ -90,13 +90,13 @@
             </div>
         </div>
 
-        <div class="flex items-center justify-between gap-3 px-8 pb-7 pt-4 border-t border-stone-100 bg-stone-50 rounded-b-3xl">
-            <span class="text-xs text-stone-500 font-medium" id="conflictCountLabel">Tersisa 0 bentrokan</span>
-            <div class="flex items-center gap-3">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 px-5 sm:px-8 pb-6 sm:pb-7 pt-4 border-t border-stone-100 bg-stone-50 rounded-b-3xl">
+            <span class="text-xs text-stone-500 font-medium text-center sm:text-left" id="conflictCountLabel">Tersisa 0 bentrokan</span>
+            <div class="flex items-center justify-end gap-3">
                 <button onclick="closeConflictModal()"
-                    class="px-6 py-2.5 rounded-full text-sm font-semibold text-stone-600 bg-white border border-stone-200 hover:bg-stone-50 transition">Batal</button>
+                    class="px-5 sm:px-6 py-2.5 rounded-full text-sm font-semibold text-stone-600 bg-white border border-stone-200 hover:bg-stone-50 transition">Batal</button>
                 <button id="btnForceProceedConflict" disabled onclick="saveAfterConflictsCleared()"
-                    class="px-8 py-2.5 rounded-full text-sm font-bold text-white bg-stone-400 cursor-not-allowed transition-all shadow-sm">
+                    class="px-6 sm:px-8 py-2.5 rounded-full text-sm font-bold text-white bg-stone-400 cursor-not-allowed transition-all shadow-sm">
                     Simpan & Terapkan
                 </button>
             </div>
@@ -108,64 +108,70 @@
 <div class="bg-[#fdf6e3]/80 backdrop-blur-sm rounded-2xl border border-amber-200/60 shadow-sm overflow-hidden">
 
     {{-- ── WEEKDAY ─────────────────────────────────────────── --}}
-    <div class="flex flex-col gap-3 px-5 sm:px-8 py-5 border-b border-amber-200/40" id="rowWeekday">
-        <div class="flex justify-between items-center">
-            <span class="inline-flex items-center px-4 py-2 rounded-lg text-sm font-bold text-white bg-[#3a523a] shadow-sm">
+    <div class="flex flex-col gap-3 px-4 sm:px-8 py-5 border-b border-amber-200/40" id="rowWeekday">
+        <div class="flex items-center justify-between gap-3">
+            <span class="inline-flex items-center px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-bold text-white bg-[#3a523a] shadow-sm whitespace-nowrap">
                 Weekday
             </span>
             <button onclick="openEditTanggal('weekday')"
-                class="w-9 h-9 rounded-lg bg-amber-400 hover:bg-amber-500 text-white flex items-center justify-center transition shadow-sm active:scale-95">
+                class="w-9 h-9 rounded-lg bg-amber-400 hover:bg-amber-500 text-white flex items-center justify-center transition shadow-sm active:scale-95 shrink-0"
+                title="Edit Weekday"
+                aria-label="Edit Weekday">
                 <iconify-icon icon="lucide:pencil" class="text-base"></iconify-icon>
             </button>
         </div>
-        <div class="bg-white rounded-xl border border-stone-200 px-5 py-4 text-sm text-stone-700 leading-relaxed min-h-[60px]" id="weekdayContent">
+        <div class="bg-white rounded-xl border border-stone-200 px-4 sm:px-5 py-3.5 sm:py-4 text-sm text-stone-700 leading-relaxed min-h-[60px]" id="weekdayContent">
             Minggu, Senin, Selasa, Rabu, Kamis
         </div>
     </div>
 
     {{-- ── WEEKEND ─────────────────────────────────────────── --}}
-    <div class="flex flex-col gap-3 px-5 sm:px-8 py-5 border-b border-amber-200/40" id="rowWeekend">
-        <div class="flex justify-between items-center">
-            <span class="inline-flex items-center px-4 py-2 rounded-lg text-sm font-bold text-white bg-amber-500 shadow-sm">
+    <div class="flex flex-col gap-3 px-4 sm:px-8 py-5 border-b border-amber-200/40" id="rowWeekend">
+        <div class="flex items-center justify-between gap-3">
+            <span class="inline-flex items-center px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-bold text-white bg-amber-500 shadow-sm whitespace-nowrap">
                 Weekend
             </span>
             <button onclick="openEditTanggal('weekend')"
-                class="w-9 h-9 rounded-lg bg-amber-400 hover:bg-amber-500 text-white flex items-center justify-center transition shadow-sm active:scale-95">
+                class="w-9 h-9 rounded-lg bg-amber-400 hover:bg-amber-500 text-white flex items-center justify-center transition shadow-sm active:scale-95 shrink-0"
+                title="Edit Weekend"
+                aria-label="Edit Weekend">
                 <iconify-icon icon="lucide:pencil" class="text-base"></iconify-icon>
             </button>
         </div>
-        <div class="bg-white rounded-xl border border-stone-200 px-5 py-4 text-sm text-stone-700 leading-relaxed min-h-[60px]" id="weekendContent">
+        <div class="bg-white rounded-xl border border-stone-200 px-4 sm:px-5 py-3.5 sm:py-4 text-sm text-stone-700 leading-relaxed min-h-[60px]" id="weekendContent">
             —
         </div>
     </div>
 
     {{-- ── HIGHSEASON ──────────────────────────────────────── --}}
-    <div class="px-5 sm:px-8 py-6">
-        <div class="flex justify-between items-center mb-5">
-            <span class="inline-flex items-center px-4 py-2 rounded-lg text-sm font-bold text-white bg-red-500 shadow-sm">
+    <div class="px-4 sm:px-8 py-5 sm:py-6">
+        <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 mb-5">
+            <span class="inline-flex items-center px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-bold text-white bg-red-500 shadow-sm whitespace-nowrap">
                 Highseason
             </span>
             <button onclick="addHighseason()"
-                class="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold text-[#fdf6e3]
+                class="inline-flex items-center gap-1.5 px-3.5 py-2 sm:px-4 sm:py-2 rounded-lg text-xs font-bold text-[#fdf6e3]
                        bg-gradient-to-r from-[#2d4a2d] to-[#3d6b3d] hover:from-[#3d6b3d] hover:to-[#4a824a]
-                       shadow-md transition-all active:scale-[0.98]">
-                <iconify-icon icon="lucide:plus" class="text-sm"></iconify-icon> Tambah Periode
+                       shadow-md transition-all active:scale-[0.98] whitespace-nowrap shrink-0">
+                <iconify-icon icon="lucide:plus" class="text-sm shrink-0"></iconify-icon>
+                <span>Tambah Periode</span>
             </button>
         </div>
         <div id="highseasonList" class="flex flex-col gap-6"></div>
     </div>
 
-    {{-- ── LIBUR LANDEUH ───────────────────────────────────── --}}
-    <div class="px-5 sm:px-8 py-6 border-t border-amber-200/40">
-        <div class="flex justify-between items-center mb-5">
-            <span class="inline-flex items-center px-4 py-2 rounded-lg text-sm font-bold text-white bg-stone-600 shadow-sm">
+    {{-- ── LIBUR GLOBAL ────────────────────────────────────── --}}
+    <div class="px-4 sm:px-8 py-5 sm:py-6 border-t border-amber-200/40">
+        <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 mb-5">
+            <span class="inline-flex items-center px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-bold text-white bg-stone-600 shadow-sm whitespace-nowrap">
                 Libur Global
             </span>
             <button onclick="addLiburLandeuh()"
-                class="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold text-[#fdf6e3]
+                class="inline-flex items-center gap-1.5 px-3.5 py-2 sm:px-4 sm:py-2 rounded-lg text-xs font-bold text-[#fdf6e3]
                        bg-gradient-to-r from-[#2d4a2d] to-[#3d6b3d] hover:from-[#3d6b3d] hover:to-[#4a824a]
-                       shadow-md transition-all active:scale-[0.98]">
-                <iconify-icon icon="lucide:plus" class="text-sm"></iconify-icon> Tambah Periode Libur
+                       shadow-md transition-all active:scale-[0.98] whitespace-nowrap shrink-0">
+                <iconify-icon icon="lucide:plus" class="text-sm shrink-0"></iconify-icon>
+                <span>Tambah Periode<span class="hidden sm:inline"> Libur</span></span>
             </button>
         </div>
         <div id="liburLandeuhList" class="flex flex-col gap-6"></div>
@@ -308,22 +314,24 @@
         const list = document.getElementById('highseasonList');
         list.innerHTML = TANGGAL_DATA.highseason.map((h, i) => `
             <div class="flex flex-col gap-3">
-                <div class="flex items-center justify-between">
-                    <div class="text-sm font-extrabold text-stone-700 tracking-wide">
+                <div class="flex items-center justify-between gap-3">
+                    <div class="text-sm font-extrabold text-stone-700 tracking-wide min-w-0 pr-1 break-words">
                         ${i+1}. ${h.name}
                     </div>
-                    <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-2 shrink-0">
                         <button onclick="openEditTanggal('highseason', ${i})"
-                            class="w-9 h-9 rounded-lg bg-amber-400 hover:bg-amber-500 text-white flex items-center justify-center transition shadow-sm active:scale-95">
+                            class="w-9 h-9 rounded-lg bg-amber-400 hover:bg-amber-500 text-white flex items-center justify-center transition shadow-sm active:scale-95"
+                            title="Edit" aria-label="Edit">
                             <iconify-icon icon="lucide:pencil" class="text-base"></iconify-icon>
                         </button>
                         <button onclick="deleteHighseason(${i})"
-                            class="w-9 h-9 rounded-lg bg-red-500 hover:bg-red-600 text-white flex items-center justify-center transition shadow-sm active:scale-95">
+                            class="w-9 h-9 rounded-lg bg-red-500 hover:bg-red-600 text-white flex items-center justify-center transition shadow-sm active:scale-95"
+                            title="Hapus" aria-label="Hapus">
                             <iconify-icon icon="lucide:trash-2" class="text-base"></iconify-icon>
                         </button>
                     </div>
                 </div>
-                <div class="bg-white rounded-xl border border-stone-200 px-5 py-4 text-sm text-stone-700 leading-relaxed border-l-4 border-l-red-500 min-h-[60px]">
+                <div class="bg-white rounded-xl border border-stone-200 px-4 sm:px-5 py-3.5 sm:py-4 text-sm text-stone-700 leading-relaxed border-l-4 border-l-red-500 min-h-[60px]">
                     ${formatDatesGrouped(h.dates)}
                 </div>
             </div>
@@ -335,22 +343,24 @@
         if (!list) return;
         list.innerHTML = (TANGGAL_DATA.libur_landeuh || []).map((ll, i) => `
             <div class="flex flex-col gap-3">
-                <div class="flex items-center justify-between">
-                    <div class="text-sm font-extrabold text-stone-700 tracking-wide">
+                <div class="flex items-center justify-between gap-3">
+                    <div class="text-sm font-extrabold text-stone-700 tracking-wide min-w-0 pr-1 break-words">
                         ${i+1}. ${ll.name}
                     </div>
-                    <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-2 shrink-0">
                         <button onclick="openEditTanggal('libur_landeuh', ${i})"
-                            class="w-9 h-9 rounded-lg bg-amber-400 hover:bg-amber-500 text-white flex items-center justify-center transition shadow-sm active:scale-95">
+                            class="w-9 h-9 rounded-lg bg-amber-400 hover:bg-amber-500 text-white flex items-center justify-center transition shadow-sm active:scale-95"
+                            title="Edit" aria-label="Edit">
                             <iconify-icon icon="lucide:pencil" class="text-base"></iconify-icon>
                         </button>
                         <button onclick="deleteLiburLandeuh(${i})"
-                            class="w-9 h-9 rounded-lg bg-red-500 hover:bg-red-600 text-white flex items-center justify-center transition shadow-sm active:scale-95">
+                            class="w-9 h-9 rounded-lg bg-red-500 hover:bg-red-600 text-white flex items-center justify-center transition shadow-sm active:scale-95"
+                            title="Hapus" aria-label="Hapus">
                             <iconify-icon icon="lucide:trash-2" class="text-base"></iconify-icon>
                         </button>
                     </div>
                 </div>
-                <div class="bg-white rounded-xl border border-stone-200 px-5 py-4 text-sm text-stone-700 leading-relaxed border-l-4 border-l-stone-500 min-h-[60px]">
+                <div class="bg-white rounded-xl border border-stone-200 px-4 sm:px-5 py-3.5 sm:py-4 text-sm text-stone-700 leading-relaxed border-l-4 border-l-stone-500 min-h-[60px]">
                     ${formatDatesGrouped(ll.dates)}
                 </div>
             </div>
@@ -573,13 +583,13 @@
 
             return `
                 <div class="p-4 rounded-2xl border border-stone-200 bg-stone-50 flex flex-col gap-3">
-                    <div class="flex justify-between items-start">
-                        <div>
+                    <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                        <div class="min-w-0 pr-1">
                             <span class="text-[10px] font-bold text-white bg-red-500 px-2 py-0.5 rounded shadow-sm uppercase">${p.noPesanan}</span>
-                            <h4 class="text-sm font-bold text-stone-800 mt-1.5">${p.pemesanNama} <span class="font-normal text-xs text-stone-500">(${p.pemesanTelp})</span></h4>
+                            <h4 class="text-sm font-bold text-stone-800 mt-1.5 break-words">${p.pemesanNama} <span class="font-normal text-xs text-stone-500">(${p.pemesanTelp})</span></h4>
                             <p class="text-xs text-stone-600 mt-1">Unit: <strong>${p.akomodasi}</strong> · Jadwal: <strong>${fmtDate(p.checkin)} &rarr; ${fmtDate(p.checkout)}</strong></p>
                         </div>
-                        <div class="flex gap-2">
+                        <div class="flex gap-2 shrink-0 self-end sm:self-start">
                             <a href="${waUrl}" target="_blank" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs flex items-center gap-1 transition shadow-sm">
                                 <iconify-icon icon="lucide:message-square"></iconify-icon> WA
                             </a>

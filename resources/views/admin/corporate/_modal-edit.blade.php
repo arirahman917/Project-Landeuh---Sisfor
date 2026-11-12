@@ -8,7 +8,7 @@
          style="font-family:'Georgia',serif;"
     >
         <div class="h-1 w-full bg-gradient-to-r from-blue-400 via-blue-500 to-blue-600"></div>
-        <div class="flex items-center justify-between px-8 pt-7 pb-0">
+        <div class="flex items-center justify-between px-5 sm:px-8 pt-6 sm:pt-7 pb-0">
             <div>
                 <div class="flex items-center gap-2 mb-1">
                     <h2 class="text-xl font-bold text-stone-800 tracking-tight">Edit Paket Corporate</h2>
@@ -23,7 +23,7 @@
             </button>
         </div>
 
-        <div class="px-8 pt-6 pb-7 max-h-[75vh] overflow-y-auto">
+        <div class="px-5 sm:px-8 pt-5 sm:pt-6 pb-6 sm:pb-7 max-h-[75vh] overflow-y-auto">
             <input type="hidden" id="edit_corp_id">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
                 {{-- Judul --}}

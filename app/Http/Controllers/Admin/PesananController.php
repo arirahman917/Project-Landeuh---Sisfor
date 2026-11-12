@@ -215,4 +215,35 @@ class PesananController extends Controller
             ], 400);
         }
     }
+
+    public function destroy($id)
+    {
+        try {
+            $booking = Booking::findOrFail($id);
+            $noPesanan = $booking->no_pesanan;
+            $namaPemesan = $booking->pemesan_nama;
+
+            $booking->delete();
+
+            \App\Models\ActivityLog::log("Menghapus pesanan #" . $noPesanan . " (" . $namaPemesan . ")");
+
+            return response()->json([
+                'success' => true,
+                'message' => "Pesanan #{$noPesanan} berhasil dihapus."
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal menghapus pesanan: ' . $e->getMessage()
+            ], 400);
+        }
+    }
+
+    public function logPrintPdf(Request $request)
+    {
+        $bulan = $request->input('bulan', 'Semua Bulan');
+        $tahun = $request->input('tahun', 'Semua Tahun');
+        \App\Models\ActivityLog::log("Mencetak laporan PDF data pesanan (Bulan: {$bulan}, Tahun: {$tahun})");
+        return response()->json(['success' => true]);
+    }
 }
