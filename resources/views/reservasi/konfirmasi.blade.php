@@ -6,6 +6,10 @@
 @endpush
 
 @section('content')
+@php
+    $rawAdminWa = preg_replace('/[^0-9]/', '', (string) config('services.whatsapp.admin', '085779012797'));
+    $adminWaNumber = str_starts_with($rawAdminWa, '0') ? '62' . substr($rawAdminWa, 1) : ($rawAdminWa ?: '6285779012797');
+@endphp
 
 <style>
 /* ── Reset & Base ───────────────────────────────────────── */
@@ -301,7 +305,7 @@
     border-radius:.55rem;font-size:.88rem;font-weight:700;cursor:pointer;
     transition:all .2s;
 }
-.kf-btn-reschedule:hover{background:#faeed9}
+.kf-btn-reschedule:not(:disabled):hover{background:#faeed9}
 .kf-btn-reschedule:disabled{opacity:.45;cursor:not-allowed}
 
 /* ── Fade entrance ───────────────────────────────────────── */
@@ -674,7 +678,7 @@
         </div>
         <h3 class="modal-title">Pengajuan Reschedule Terkirim</h3>
         <p class="modal-desc">Permintaan reschedule Anda telah dikirim ke admin Landeuh Village Riverside. Silakan hubungi admin untuk konfirmasi lebih lanjut.</p>
-        <button class="modal-btn-wa" onclick="window.open('https://wa.me/6281234567890?text=Halo%20Admin%2C%20saya%20ingin%20mengonfirmasi%20pengajuan%20reschedule.%20No.%20Pesanan%3A%20' + encodeURIComponent(document.getElementById('dynBookingNo').textContent), '_blank')">
+        <button class="modal-btn-wa" onclick="window.open('https://wa.me/{{ $adminWaNumber }}?text=Halo%20Admin%2C%20saya%20ingin%20mengonfirmasi%20pengajuan%20reschedule.%20No.%20Pesanan%3A%20' + encodeURIComponent(document.getElementById('dynBookingNo').textContent), '_blank')">
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
             Hubungi Admin via WhatsApp
         </button>
@@ -749,7 +753,10 @@
         @endif
     @endif
 
-    // ── Resolve status ─────────────────────────────────────────────────────
+    // ── Resolve status (DB locked status takes priority over stale URL params) ─
+    const dbStatus = @json(isset($booking) ? $booking->status : null);
+    const lockedStatuses = ['reschedule_pending', 'rescheduled', 'reschedule_rejected', 'refund_pending', 'refunded', 'refund_rejected', 'failed'];
+
     const urlParams = new URLSearchParams(window.location.search);
     const urlStatus      = urlParams.get('status');
     const fromPesanan    = urlParams.get('from') === 'pesanan';
@@ -757,11 +764,15 @@
     const midtransStatus = urlParams.get('transaction_status');
 
     let status = 'success';
-    if (urlStatus) {
+    if (dbStatus && lockedStatuses.includes(dbStatus)) {
+        status = dbStatus;
+    } else if (urlStatus) {
         status = urlStatus;
     } else if (midtransStatus) {
         status = (midtransStatus === 'settlement' || midtransStatus === 'capture') ? 'success'
                : (midtransStatus === 'pending' ? 'pending' : 'failed');
+    } else if (dbStatus) {
+        status = dbStatus;
     } else {
         status = sessionStorage.getItem('res_payment_status') || 'success';
     }
@@ -844,10 +855,9 @@
         if (btnResched) {
             btnResched.style.display = 'flex';
             if (status === 'reschedule_pending') {
-                btnResched.disabled = true;
-                btnResched.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" width="15" height="15"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> Menunggu Konfirmasi`;
-                noteEl.innerHTML = `Pemesanan ini sedang dalam pengajuan reschedule. Silakan tunggu konfirmasi admin.`;
+                applyReschedulePendingUi();
             } else if (status === 'rescheduled') {
+                btnResched.disabled = true;
                 btnResched.style.display = 'none';
                 noteEl.innerHTML = `Jadwal baru Anda telah disetujui oleh admin.`;
             } else if (status === 'reschedule_rejected') {
@@ -1014,6 +1024,12 @@ function getDateTypeFrontend(dateObj, settings) {
 }
 
 function ajukanReschedule() {
+    const currentStatus = sessionStorage.getItem('res_payment_status');
+    const reschedBtn = document.getElementById('btnAjukanReschedule');
+    if (reschedBtn?.disabled || currentStatus === 'reschedule_pending' || currentStatus === 'rescheduled') {
+        return;
+    }
+
     const bookingNo = document.getElementById('dynBookingNo').textContent;
     if (!bookingNo || bookingNo === 'XXXXXXXXXX') { alert('Gagal mendapatkan nomor pesanan.'); return; }
 
@@ -1166,6 +1182,16 @@ function ajukanReschedule() {
         });
 }
 
+function applyReschedulePendingUi() {
+    const btn = document.getElementById('btnAjukanReschedule');
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" width="15" height="15"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> Menunggu Konfirmasi`;
+    }
+    const note = document.getElementById('dynInvoiceNote');
+    if (note) note.innerHTML = 'Pemesanan ini sedang dalam pengajuan reschedule. Silakan tunggu konfirmasi admin.';
+}
+
 function submitReschedule() {
     if (!selectedNewCheckin) return;
     const bookingNo = document.getElementById('dynBookingNo').textContent;
@@ -1176,7 +1202,19 @@ function submitReschedule() {
     fetch('/reservasi/reschedule',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-TOKEN':document.querySelector('meta[name="csrf-token"]').getAttribute('content')},body:JSON.stringify({no_pesanan:bookingNo,new_check_in:ci})})
         .then(r=>r.json()).then(data=>{
             closeModalReschedule();
-            if(data.success){sessionStorage.setItem('res_payment_status','reschedule_pending');document.getElementById('modalRescheduleSuccess').classList.add('active');}
+            if(data.success){
+                sessionStorage.setItem('res_payment_status','reschedule_pending');
+                applyReschedulePendingUi();
+                const curUrl = new URL(window.location.href);
+                if (bookingNo && bookingNo !== 'XXXXXXXXXX') {
+                    curUrl.searchParams.set('booking_no', bookingNo);
+                }
+                if (curUrl.searchParams.has('status')) {
+                    curUrl.searchParams.set('status', 'reschedule_pending');
+                }
+                window.history.replaceState({}, '', curUrl.toString());
+                document.getElementById('modalRescheduleSuccess').classList.add('active');
+            }
             else{submitBtn.textContent=origText;submitBtn.disabled=false;alert('Gagal mengajukan reschedule: '+data.message);}
         }).catch(err=>{console.error(err);alert('Terjadi kesalahan koneksi.');submitBtn.textContent=origText;submitBtn.disabled=false;});
 }
@@ -1184,10 +1222,7 @@ function submitReschedule() {
 function closeModalReschedule(){document.getElementById('modalReschedule').classList.remove('active')}
 function closeModalRescheduleSuccess(){
     document.getElementById('modalRescheduleSuccess').classList.remove('active');
-    const btn=document.getElementById('btnAjukanReschedule');
-    if(btn){btn.disabled=true;btn.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" width="15" height="15"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> Menunggu Konfirmasi`;}
-    const note=document.getElementById('dynInvoiceNote');
-    if(note) note.innerHTML='Pemesanan ini sedang dalam pengajuan reschedule. Silakan tunggu konfirmasi admin.';
+    applyReschedulePendingUi();
 }
 function closeModalRescheduleError(){document.getElementById('modalRescheduleError').classList.remove('active')}
 

@@ -1,6 +1,10 @@
 @extends('layouts.app')
 @section('title', 'Daftar Pesanan Saya — Landeuh Village')
 @section('content')
+@php
+    $rawAdminWa = preg_replace('/[^0-9]/', '', (string) config('services.whatsapp.admin', '085779012797'));
+    $adminWaNumber = str_starts_with($rawAdminWa, '0') ? '62' . substr($rawAdminWa, 1) : ($rawAdminWa ?: '6285779012797');
+@endphp
 
 {{-- Hero Section for Pesanan --}}
 <section class="relative w-full pt-[120px] pb-12 overflow-hidden bg-[#F8EDD8]">
@@ -365,7 +369,7 @@ function renderOrders(container, bookings) {
             } else {
                 if (canReschedule) {
                     const targetId = isCorp ? b.corporate_package_id : b.accommodation_id;
-                    actionHtml += `<button onclick="ajukanReschedule('${b.no_pesanan}', ${targetId}, ${b.id}, ${b.malam}, '${b.check_in_date}', ${isCorp})" class="bg-white text-amber-600 hover:bg-amber-50 border border-amber-300 font-bold py-2 px-5 rounded-lg transition text-sm text-center flex items-center justify-center gap-1.5"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg> Ajukan Re-schedule</button>`;
+                    actionHtml += `<button data-reschedule-btn="${b.no_pesanan}" onclick="ajukanReschedule('${b.no_pesanan}', ${targetId}, ${b.id}, ${b.malam}, '${b.check_in_date}', ${isCorp})" class="bg-white text-amber-600 hover:bg-amber-50 border border-amber-300 font-bold py-2 px-5 rounded-lg transition text-sm text-center flex items-center justify-center gap-1.5"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg> Ajukan Re-schedule</button>`;
                 } else {
                     actionHtml += `<div class="text-xs text-stone-500 font-semibold bg-stone-50 border border-stone-200 rounded-lg px-4 py-2 text-center leading-relaxed">Reschedule sudah tidak tersedia (minimal H-3)</div>`;
                 }
@@ -700,6 +704,7 @@ let reschedFlatpickr = null;
 let selectedNewCheckin = null;
 let currentReschedBookingNo = '';
 let currentReschedMalam = 1;
+let reloadAfterReschedSuccess = false;
 
 function submitReschedule() {
     if (!selectedNewCheckin) return;
@@ -727,26 +732,28 @@ function submitReschedule() {
     .then(data => {
         closeModalReschedule();
         if (data.success) {
+            reloadAfterReschedSuccess = true;
+            const targetBtn = document.querySelector(`[data-reschedule-btn="${currentReschedBookingNo}"]`);
+            if (targetBtn) {
+                targetBtn.disabled = true;
+                targetBtn.className = 'bg-amber-50 text-amber-700 border border-amber-200 font-bold py-2 px-5 rounded-lg text-sm text-center flex items-center justify-center gap-1.5 opacity-70 cursor-not-allowed';
+                targetBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> Menunggu Konfirmasi';
+            }
+
             const modal = document.getElementById('modalRescheduleSuccess');
             const waBtn = document.getElementById('btnContactWa');
             if (waBtn) {
                 waBtn.onclick = () => {
                     const text = `Halo Admin, saya ingin mengonfirmasi pengajuan reschedule pesanan saya. No. Pemesanan: ${currentReschedBookingNo}`;
-                    window.open(`https://wa.me/6281234567890?text=${encodeURIComponent(text)}`, '_blank');
+                    window.open(`https://wa.me/{{ $adminWaNumber }}?text=${encodeURIComponent(text)}`, '_blank');
                 };
             }
             modal.classList.add('active');
-            
-            const closeBtn = modal.querySelector('button[onclick="closeModalRescheduleSuccess()"]');
-            if (closeBtn) {
-                closeBtn.onclick = () => {
-                    closeModalRescheduleSuccess();
-                    sessionStorage.setItem('forceScrollTop', '1');
-                    location.reload();
-                };
-            }
         } else {
             alert('Gagal mengajukan reschedule: ' + data.message);
+            submitBtn.textContent = origText;
+            submitBtn.disabled = false;
+            submitBtn.style.opacity = '1';
         }
     })
     .catch(err => {
@@ -766,6 +773,10 @@ function closeModalReschedule() {
 function closeModalRescheduleSuccess() {
     const modal = document.getElementById('modalRescheduleSuccess');
     modal.classList.remove('active');
+    if (reloadAfterReschedSuccess) {
+        sessionStorage.setItem('forceScrollTop', '1');
+        location.reload();
+    }
 }
 
 // Close modal on overlay click
