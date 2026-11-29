@@ -1,6 +1,14 @@
 {
+  "_shared-shell-CkN1p5FD.js": {
+    "file": "assets/shared-shell-CkN1p5FD.js",
+    "name": "shared-shell",
+    "dynamicImports": [
+      "resources/js/modules/auth-modals.js",
+      "resources/js/modules/footer-legal-modal.js"
+    ]
+  },
   "resources/css/app.css": {
-    "file": "assets/app-C-08G_v7.css",
+    "file": "assets/app-BmNqMzbV.css",
     "name": "app",
     "names": [
       "app.css"
@@ -8,10 +16,55 @@
     "src": "resources/css/app.css",
     "isEntry": true
   },
+  "resources/css/landing.css": {
+    "file": "assets/landing-DyvllTAH.css",
+    "name": "landing",
+    "names": [
+      "landing.css"
+    ],
+    "src": "resources/css/landing.css",
+    "isEntry": true
+  },
   "resources/js/app.js": {
-    "file": "assets/app-C3VLSZ-R.js",
+    "file": "assets/app-DXOuJJlS.js",
     "name": "app",
     "src": "resources/js/app.js",
-    "isEntry": true
+    "isEntry": true,
+    "imports": [
+      "_shared-shell-CkN1p5FD.js"
+    ]
+  },
+  "resources/js/landing.js": {
+    "file": "assets/landing-eVhFFuFu.js",
+    "name": "landing",
+    "src": "resources/js/landing.js",
+    "isEntry": true,
+    "imports": [
+      "_shared-shell-CkN1p5FD.js"
+    ],
+    "dynamicImports": [
+      "resources/js/modules/hero-datepicker.js"
+    ]
+  },
+  "resources/js/modules/auth-modals.js": {
+    "file": "assets/auth-modals-XocB7Xbj.js",
+    "name": "auth-modals",
+    "src": "resources/js/modules/auth-modals.js",
+    "isDynamicEntry": true
+  },
+  "resources/js/modules/footer-legal-modal.js": {
+    "file": "assets/footer-legal-modal-DxYoSdeh.js",
+    "name": "footer-legal-modal",
+    "src": "resources/js/modules/footer-legal-modal.js",
+    "isDynamicEntry": true
+  },
+  "resources/js/modules/hero-datepicker.js": {
+    "file": "assets/hero-datepicker-Cc9gI3Es.js",
+    "name": "hero-datepicker",
+    "src": "resources/js/modules/hero-datepicker.js",
+    "isDynamicEntry": true,
+    "css": [
+      "assets/hero-datepicker-CNvGvpmD.css"
+    ]
   }
 }

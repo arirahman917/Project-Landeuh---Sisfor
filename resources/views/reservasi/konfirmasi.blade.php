@@ -1,5 +1,10 @@
 @extends('layouts.booking')
 @section('title', 'Status Pembayaran - Landeuh Village Riverside')
+
+@push('styles')
+<link rel="stylesheet" href="{{ asset('vendor/flatpickr/flatpickr.min.css') }}">
+@endpush
+
 @section('content')
 
 <style>
@@ -305,50 +310,99 @@
 .kf-sidebar{animation:kfFadeUp .4s .08s ease both}
 
 /* ── Flatpickr & Modal ───────────────────────────────────── */
-.flatpickr-calendar.inline{margin:0 auto!important;width:100%!important;padding:12px 8px!important;box-sizing:border-box!important}
-.flatpickr-days{width:100%!important}
-.dayContainer{width:100%!important;min-width:0!important;max-width:100%!important;display:grid!important;grid-template-columns:repeat(7,1fr)!important;gap:5px!important;box-sizing:border-box!important}
-.flatpickr-weekdaycontainer{display:grid!important;grid-template-columns:repeat(7,1fr)!important;gap:5px!important;width:100%!important;padding:0!important;box-sizing:border-box!important}
-.flatpickr-weekday{width:100%!important;text-align:center!important;font-size:.82rem!important;font-weight:600!important}
-.flatpickr-day{max-width:none!important;width:100%!important;height:38px!important;line-height:1!important;margin:0!important;box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;border-radius:8px!important;font-size:.88rem!important;transition:all .15s ease!important}
+#modalReschedule .flatpickr-calendar,
+#modalReschedule .flatpickr-calendar.inline{margin:6px auto 2px!important;width:100%!important;min-width:0!important;max-width:100%!important;padding:10px 12px!important;box-sizing:border-box!important;border:1px solid #e7e5e4!important;border-radius:.9rem!important;box-shadow:0 4px 16px rgba(0,0,0,.06)!important;top:0!important;left:auto!important;right:auto!important;animation:none!important}
+#modalReschedule .flatpickr-months{width:100%!important;display:flex!important;align-items:center!important;position:relative!important;margin-bottom:6px!important}
+#modalReschedule .flatpickr-months .flatpickr-month{width:100%!important;flex:1!important;height:36px!important}
+#modalReschedule .flatpickr-months .flatpickr-prev-month,
+#modalReschedule .flatpickr-months .flatpickr-next-month{height:36px!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:0 10px!important}
+#modalReschedule .flatpickr-current-month{width:76%!important;left:12%!important;height:36px!important;padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;font-size:1.05rem!important;font-weight:700!important;color:#1c1917!important}
+#modalReschedule .flatpickr-innerContainer{width:100%!important;display:block!important;box-sizing:border-box!important;overflow:visible!important}
+#modalReschedule .flatpickr-rContainer{width:100%!important;min-width:0!important;max-width:100%!important;display:block!important;box-sizing:border-box!important}
+#modalReschedule .flatpickr-weekdays{width:100%!important;min-width:0!important;max-width:100%!important;height:auto!important;padding:2px 0 4px!important;display:block!important;box-sizing:border-box!important}
+#modalReschedule .flatpickr-weekdaycontainer{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:6px!important;width:100%!important;min-width:0!important;max-width:100%!important;padding:0 2px!important;margin:0!important;box-sizing:border-box!important}
+#modalReschedule .flatpickr-weekday{width:100%!important;max-width:none!important;height:auto!important;line-height:1.4!important;margin:0!important;padding:0!important;text-align:center!important;font-size:.8rem!important;font-weight:700!important;color:#57534e!important;display:block!important;flex:none!important}
+#modalReschedule .flatpickr-days{width:100%!important;min-width:0!important;max-width:100%!important;display:block!important;border:none!important;box-sizing:border-box!important;overflow:visible!important}
+#modalReschedule .dayContainer{width:100%!important;min-width:0!important;max-width:100%!important;display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:5px!important;padding:2px!important;margin:0!important;box-sizing:border-box!important;flex:none!important;justify-content:stretch!important}
+#modalReschedule .flatpickr-day{max-width:none!important;min-width:0!important;width:100%!important;flex-basis:auto!important;height:36px!important;line-height:1!important;margin:0!important;padding:0!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;border-radius:8px!important;font-size:.85rem!important;transition:all .15s ease!important}
 
 /* ── 1. Tanggal BISA DIPICK (Available) - Kontras, Tegas & Jelas ── */
-.flatpickr-day.date-pickable{cursor:pointer!important;font-weight:700!important;border-width:1px!important;border-style:solid!important;opacity:1!important}
+#modalReschedule .flatpickr-day.date-pickable{cursor:pointer!important;font-weight:700!important;border-width:1px!important;border-style:solid!important;opacity:1!important}
 /* Weekday Pickable (Hijau Kontras) */
-.flatpickr-day.date-pickable.date-weekday{background-color:#10b981!important;border-color:#059669!important;color:#fff!important;box-shadow:0 2px 4px rgba(16,185,129,.25)!important}
-.flatpickr-day.date-pickable.date-weekday:hover{background-color:#059669!important;border-color:#047857!important;color:#fff!important;transform:scale(1.04)!important;z-index:2!important}
+#modalReschedule .flatpickr-day.date-pickable.date-weekday{background-color:#10b981!important;border-color:#059669!important;color:#fff!important;box-shadow:0 2px 4px rgba(16,185,129,.25)!important}
+#modalReschedule .flatpickr-day.date-pickable.date-weekday:hover{background-color:#059669!important;border-color:#047857!important;color:#fff!important;transform:scale(1.04)!important;z-index:2!important}
 /* Weekend Pickable (Oranye Kontras) */
-.flatpickr-day.date-pickable.date-weekend{background-color:#f59e0b!important;border-color:#d97706!important;color:#fff!important;box-shadow:0 2px 4px rgba(245,158,11,.25)!important}
-.flatpickr-day.date-pickable.date-weekend:hover{background-color:#d97706!important;border-color:#b45309!important;color:#fff!important;transform:scale(1.04)!important;z-index:2!important}
+#modalReschedule .flatpickr-day.date-pickable.date-weekend{background-color:#f59e0b!important;border-color:#d97706!important;color:#fff!important;box-shadow:0 2px 4px rgba(245,158,11,.25)!important}
+#modalReschedule .flatpickr-day.date-pickable.date-weekend:hover{background-color:#d97706!important;border-color:#b45309!important;color:#fff!important;transform:scale(1.04)!important;z-index:2!important}
 /* Highseason Pickable (Merah Kontras) */
-.flatpickr-day.date-pickable.date-highseason{background-color:#ef4444!important;border-color:#dc2626!important;color:#fff!important;box-shadow:0 2px 4px rgba(239,68,68,.25)!important}
-.flatpickr-day.date-pickable.date-highseason:hover{background-color:#dc2626!important;border-color:#b91c1c!important;color:#fff!important;transform:scale(1.04)!important;z-index:2!important}
+#modalReschedule .flatpickr-day.date-pickable.date-highseason{background-color:#ef4444!important;border-color:#dc2626!important;color:#fff!important;box-shadow:0 2px 4px rgba(239,68,68,.25)!important}
+#modalReschedule .flatpickr-day.date-pickable.date-highseason:hover{background-color:#dc2626!important;border-color:#b91c1c!important;color:#fff!important;transform:scale(1.04)!important;z-index:2!important}
 /* Selected Date */
-.flatpickr-day.selected,.flatpickr-day.date-pickable.selected{color:#fff!important;font-weight:800!important;transform:scale(1.04)!important;z-index:2!important}
-.flatpickr-day.date-weekday.selected,.flatpickr-day.date-pickable.date-weekday.selected{background-color:#047857!important;border-color:#064e3b!important;box-shadow:0 0 0 2px #fff,0 0 0 4px #047857!important}
-.flatpickr-day.date-weekend.selected,.flatpickr-day.date-pickable.date-weekend.selected{background-color:#b45309!important;border-color:#78350f!important;box-shadow:0 0 0 2px #fff,0 0 0 4px #b45309!important}
-.flatpickr-day.date-highseason.selected,.flatpickr-day.date-pickable.date-highseason.selected{background-color:#b91c1c!important;border-color:#7f1d1d!important;box-shadow:0 0 0 2px #fff,0 0 0 4px #b91c1c!important}
+#modalReschedule .flatpickr-day.selected,#modalReschedule .flatpickr-day.date-pickable.selected{color:#fff!important;font-weight:800!important;transform:scale(1.04)!important;z-index:2!important}
+#modalReschedule .flatpickr-day.date-weekday.selected,#modalReschedule .flatpickr-day.date-pickable.date-weekday.selected{background-color:#047857!important;border-color:#064e3b!important;box-shadow:0 0 0 2px #fff,0 0 0 4px #047857!important}
+#modalReschedule .flatpickr-day.date-weekend.selected,#modalReschedule .flatpickr-day.date-pickable.date-weekend.selected{background-color:#b45309!important;border-color:#78350f!important;box-shadow:0 0 0 2px #fff,0 0 0 4px #b45309!important}
+#modalReschedule .flatpickr-day.date-highseason.selected,#modalReschedule .flatpickr-day.date-pickable.date-highseason.selected{background-color:#b91c1c!important;border-color:#7f1d1d!important;box-shadow:0 0 0 2px #fff,0 0 0 4px #b91c1c!important}
 
 /* ── 2. Tanggal GABISA DIPICK (Disabled) - Agak Pucat (Disable) ── */
-.flatpickr-day.date-unpickable,.flatpickr-day.date-mismatch,.flatpickr-day.booked-date,.flatpickr-day.h3-blocked,.flatpickr-day.flatpickr-disabled{cursor:not-allowed!important;transform:none!important;box-shadow:none!important}
+#modalReschedule .flatpickr-day.date-unpickable,#modalReschedule .flatpickr-day.date-mismatch,#modalReschedule .flatpickr-day.booked-date,#modalReschedule .flatpickr-day.h3-blocked,#modalReschedule .flatpickr-day.flatpickr-disabled{cursor:not-allowed!important;transform:none!important;box-shadow:none!important}
 /* Weekday Disabled (Hijau Pucat) */
-.flatpickr-day.date-unpickable.date-weekday,.flatpickr-day.date-weekday.date-mismatch,.flatpickr-day.date-weekday.booked-date,.flatpickr-day.date-weekday.h3-blocked,.flatpickr-day.date-weekday.flatpickr-disabled{background-color:#e6f9f0!important;color:#047857!important;border-color:transparent!important;opacity:.55!important}
+#modalReschedule .flatpickr-day.date-unpickable.date-weekday,#modalReschedule .flatpickr-day.date-weekday.date-mismatch,#modalReschedule .flatpickr-day.date-weekday.booked-date,#modalReschedule .flatpickr-day.date-weekday.h3-blocked,#modalReschedule .flatpickr-day.date-weekday.flatpickr-disabled{background-color:#e6f9f0!important;color:#047857!important;border-color:transparent!important;opacity:.55!important}
 /* Weekend Disabled (Oranye Pucat) */
-.flatpickr-day.date-unpickable.date-weekend,.flatpickr-day.date-weekend.date-mismatch,.flatpickr-day.date-weekend.booked-date,.flatpickr-day.date-weekend.h3-blocked,.flatpickr-day.date-weekend.flatpickr-disabled{background-color:#fef3c7!important;color:#b45309!important;border-color:transparent!important;opacity:.55!important}
+#modalReschedule .flatpickr-day.date-unpickable.date-weekend,#modalReschedule .flatpickr-day.date-weekend.date-mismatch,#modalReschedule .flatpickr-day.date-weekend.booked-date,#modalReschedule .flatpickr-day.date-weekend.h3-blocked,#modalReschedule .flatpickr-day.date-weekend.flatpickr-disabled{background-color:#fef3c7!important;color:#b45309!important;border-color:transparent!important;opacity:.55!important}
 /* Highseason Disabled (Merah Pucat) */
-.flatpickr-day.date-unpickable.date-highseason,.flatpickr-day.date-highseason.date-mismatch,.flatpickr-day.date-highseason.booked-date,.flatpickr-day.date-highseason.h3-blocked,.flatpickr-day.date-highseason.flatpickr-disabled{background-color:#fee2e2!important;color:#b91c1c!important;border-color:transparent!important;opacity:.55!important}
+#modalReschedule .flatpickr-day.date-unpickable.date-highseason,#modalReschedule .flatpickr-day.date-highseason.date-mismatch,#modalReschedule .flatpickr-day.date-highseason.booked-date,#modalReschedule .flatpickr-day.date-highseason.h3-blocked,#modalReschedule .flatpickr-day.date-highseason.flatpickr-disabled{background-color:#fee2e2!important;color:#b91c1c!important;border-color:transparent!important;opacity:.55!important}
 /* Khusus Booked & H-3 */
-.flatpickr-day.booked-date{text-decoration:line-through!important}
-.flatpickr-day.h3-blocked{cursor:not-allowed!important}
-.flatpickr-day.prevMonthDay,.flatpickr-day.nextMonthDay{opacity:.25!important;cursor:not-allowed!important;background:transparent!important;border-color:transparent!important;color:#cbd5e1!important}
-.flatpickr-day.today{border-color:transparent}
+#modalReschedule .flatpickr-day.booked-date{text-decoration:line-through!important}
+#modalReschedule .flatpickr-day.h3-blocked{cursor:not-allowed!important}
+#modalReschedule .flatpickr-day.prevMonthDay,#modalReschedule .flatpickr-day.nextMonthDay{opacity:.25!important;cursor:not-allowed!important;background:transparent!important;border-color:transparent!important;color:#cbd5e1!important}
+#modalReschedule .flatpickr-day.today{border-color:transparent!important}
+
+/* ── Reschedule Category Highlight Banner ────────────────── */
+.resched-category-banner{display:none;text-align:center;background:transparent;box-shadow:none;border-radius:.75rem;padding:.7rem .95rem;margin-bottom:.8rem;border:1.5px solid transparent;transition:border-color .2s ease}
+.resched-category-banner.active{display:block}
+.resched-category-eyebrow{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#44403c;margin-bottom:.18rem}
+.resched-category-value{font-size:1.3rem;font-weight:900;letter-spacing:.05em;line-height:1.2;text-transform:uppercase;display:inline-flex;align-items:center;justify-content:center;gap:.45rem}
+.resched-category-dot{width:11px;height:11px;border-radius:3px;display:inline-block;flex-shrink:0}
+.resched-category-hint{font-size:.77rem;font-weight:600;margin-top:.22rem;line-height:1.35}
+
+.resched-category-banner.cat-weekday{border-color:#10b981}
+.resched-category-banner.cat-weekday .resched-category-value{color:#059669}
+.resched-category-banner.cat-weekday .resched-category-dot{background:#10b981}
+.resched-category-banner.cat-weekday .resched-category-hint{color:#047857}
+
+.resched-category-banner.cat-weekend{border-color:#f59e0b}
+.resched-category-banner.cat-weekend .resched-category-value{color:#ea580c}
+.resched-category-banner.cat-weekend .resched-category-dot{background:#f59e0b}
+.resched-category-banner.cat-weekend .resched-category-hint{color:#c2410c}
+
+.resched-category-banner.cat-highseason{border-color:#ef4444}
+.resched-category-banner.cat-highseason .resched-category-value{color:#dc2626}
+.resched-category-banner.cat-highseason .resched-category-dot{background:#ef4444}
+.resched-category-banner.cat-highseason .resched-category-hint{color:#b91c1c}
+
+.resched-category-banner.cat-any{border-color:#22c55e}
+.resched-category-banner.cat-any .resched-category-value{color:#15803d;font-size:1.15rem}
+.resched-category-banner.cat-any .resched-category-dot{background:#22c55e}
+.resched-category-banner.cat-any .resched-category-hint{color:#166534}
+
+/* ── Reschedule Modal Action Buttons ─────────────────────── */
+.resched-modal-actions{display:flex;gap:.7rem;justify-content:flex-end;margin-top:1.15rem}
+.resched-btn-cancel{background:#f3f4f6;color:#374151;font-weight:700;padding:.65rem 1.35rem;border-radius:.55rem;border:1.5px solid #d1d5db;cursor:pointer;font-size:.86rem;transition:all .2s cubic-bezier(.4,0,.2,1)}
+.resched-btn-cancel:hover{background:#e5e7eb;color:#111827;border-color:#9ca3af;transform:translateY(-1px);box-shadow:0 3px 8px rgba(0,0,0,.08)}
+.resched-btn-cancel:active{transform:translateY(0);box-shadow:none}
+.resched-btn-submit{background:#2e5a2e;color:#fff;font-weight:700;padding:.65rem 1.45rem;border-radius:.55rem;border:1.5px solid #2e5a2e;cursor:pointer;font-size:.86rem;box-shadow:0 4px 12px rgba(46,90,46,.25);transition:all .2s cubic-bezier(.4,0,.2,1)}
+.resched-btn-submit:not(:disabled):hover{background:#1f421f;border-color:#1f421f;transform:translateY(-1.5px);box-shadow:0 7px 18px rgba(46,90,46,.35)}
+.resched-btn-submit:not(:disabled):active{transform:translateY(0);box-shadow:0 2px 6px rgba(46,90,46,.25)}
+.resched-btn-submit:disabled{background:#d1d5db;border-color:#d1d5db;color:#6b7280;cursor:not-allowed;box-shadow:none;transform:none;opacity:1}
 
 /* Responsive Mobile & Desktop */
 @media(max-width:480px){
-.flatpickr-calendar.inline{padding:8px 4px!important}
-.dayContainer,.flatpickr-weekdaycontainer{gap:3px!important}
-.flatpickr-day{height:34px!important;border-radius:6px!important;font-size:.8rem!important}
-.flatpickr-weekday{font-size:.75rem!important}
+#modalReschedule .flatpickr-calendar,
+#modalReschedule .flatpickr-calendar.inline{padding:10px 8px!important}
+#modalReschedule .dayContainer,#modalReschedule .flatpickr-weekdaycontainer{gap:4px!important}
+#modalReschedule .flatpickr-day{height:34px!important;border-radius:6px!important;font-size:.8rem!important}
+#modalReschedule .flatpickr-weekday{font-size:.74rem!important}
+.resched-category-value{font-size:1.2rem}
 }
 
 .modal-overlay{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .3s}
@@ -539,8 +593,8 @@
 
 {{-- ── Modal Reschedule (Datepicker) ── --}}
 <div class="modal-overlay" id="modalReschedule">
-    <div class="modal-box" style="max-width:480px;text-align:left">
-        <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:1.2rem">
+    <div class="modal-box" style="max-width:480px;text-align:left;padding:1.6rem 1.5rem 1.45rem">
+        <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:.9rem">
             <div style="width:44px;height:44px;border-radius:50%;background:#fff7ed;display:flex;align-items:center;justify-content:center;flex-shrink:0">
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="#e6a645" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
@@ -552,7 +606,7 @@
             </div>
         </div>
 
-        <div style="background:#fff7ed;border:1px solid #fde68a;border-radius:.55rem;padding:.7rem .9rem;margin-bottom:1rem;font-size:.77rem;color:#92400e;display:flex;align-items:flex-start;gap:.45rem">
+        <div style="background:#fff7ed;border:1px solid #fde68a;border-radius:.55rem;padding:.6rem .85rem;margin-bottom:.75rem;font-size:.77rem;color:#92400e;display:flex;align-items:flex-start;gap:.45rem">
             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" style="flex-shrink:0;margin-top:1px">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
             </svg>
@@ -566,15 +620,26 @@
             </div>
         </div>
 
-        <div style="margin-bottom:.75rem;position:relative">
+        <div id="reschedCategoryBanner" class="resched-category-banner" role="status" aria-live="polite">
+            <div class="resched-category-eyebrow">Kategori Waktu Check-in Anda</div>
+            <div class="resched-category-value">
+                <span class="resched-category-dot" aria-hidden="true"></span>
+                <span id="reschedCategoryValue">Weekday</span>
+            </div>
+            <div class="resched-category-hint" id="reschedCategoryHint"></div>
+        </div>
+
+        <div style="margin-bottom:.75rem">
             <label style="font-size:.8rem;font-weight:700;color:#444;display:block;margin-bottom:.4rem">Tanggal Check-in Baru <span style="color:#e53e3e">*</span></label>
-            <input type="text" id="reschedDatepicker" placeholder="Pilih tanggal…"
-                   style="width:100%;padding:.65rem .85rem;border:1.5px solid #ddd;border-radius:.5rem;font-size:.88rem;background:#fff;cursor:pointer" readonly>
-            <div id="reschedLoading" style="display:none;position:absolute;bottom:.65rem;right:.9rem">
-                <svg class="animate-spin h-5 w-5 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                </svg>
+            <div style="position:relative">
+                <input type="text" id="reschedDatepicker" placeholder="Pilih tanggal…"
+                       style="width:100%;padding:.65rem .85rem;border:1.5px solid #ddd;border-radius:.5rem;font-size:.88rem;background:#fff;cursor:pointer" readonly>
+                <div id="reschedLoading" style="display:none;position:absolute;top:50%;right:.85rem;transform:translateY(-50%)">
+                    <svg class="animate-spin h-5 w-5 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                </div>
             </div>
         </div>
 
@@ -592,13 +657,9 @@
             <div style="display:flex;align-items:center;gap:.3rem"><span style="width:10px;height:10px;border-radius:2px;background:#ef4444;display:inline-block"></span> Highseason</div>
         </div>
 
-        <div style="display:flex;gap:.65rem;justify-content:flex-end;margin-top:1.1rem">
-            <button style="background:#e8e8e8;color:#555;font-weight:700;padding:.58rem 1.3rem;border-radius:.45rem;border:none;cursor:pointer;font-size:.85rem;transition:.15s"
-                    onmouseover="this.style.background='#d8d8d8'" onmouseout="this.style.background='#e8e8e8'"
-                    onclick="closeModalReschedule()">Batal</button>
-            <button id="btnSubmitReschedule" disabled
-                    style="background:#d4a850;color:#fff;font-weight:700;padding:.58rem 1.3rem;border-radius:.45rem;border:none;cursor:not-allowed;opacity:.45;font-size:.85rem;transition:.15s"
-                    onclick="submitReschedule()">Kirim Pengajuan</button>
+        <div class="resched-modal-actions">
+            <button type="button" class="resched-btn-cancel" onclick="closeModalReschedule()">Batal</button>
+            <button type="button" id="btnSubmitReschedule" class="resched-btn-submit" disabled onclick="submitReschedule()">Kirim Pengajuan</button>
         </div>
     </div>
 </div>
@@ -639,9 +700,8 @@
 @push('scripts')
 <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
 <script src="{{ asset('js/akomodasi-data.js') }}"></script>
-<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-<script src="https://npmcdn.com/flatpickr/dist/l10n/id.js"></script>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<script src="{{ asset('vendor/flatpickr/flatpickr.min.js') }}"></script>
+<script src="{{ asset('vendor/flatpickr/id.js') }}"></script>
 <script>
 (function () {
     @if(isset($booking))
@@ -977,7 +1037,10 @@ function ajukanReschedule() {
 
     selectedNewCheckin = null;
     const submitBtn = document.getElementById('btnSubmitReschedule');
-    submitBtn.disabled = true; submitBtn.style.cursor = 'not-allowed'; submitBtn.style.opacity = '.45';
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Kirim Pengajuan';
+    const bannerEl = document.getElementById('reschedCategoryBanner');
+    if (bannerEl) bannerEl.className = 'resched-category-banner';
     document.getElementById('reschedPreview').style.display = 'none';
     document.getElementById('reschedDatepicker').value = '';
     if (reschedFlatpickr) { reschedFlatpickr.destroy(); reschedFlatpickr = null; }
@@ -999,8 +1062,41 @@ function ajukanReschedule() {
             if (originalCheckinDateObj) originalType = getDateTypeFrontend(originalCheckinDateObj, dateSettings);
 
             document.getElementById('reschedRulesText').innerHTML = data.is_same_price
-                ? '• Tanggal yang dipilih harus tersedia. Karena harga semua hari sama, bebas pilih tanggal manapun.'
-                : '• Tanggal yang dipilih harus tersedia dan sesuai kawasan waktu check-in Anda (<strong style="text-transform:capitalize">' + originalType + '</strong>).';
+                ? '• Tanggal yang dipilih harus tersedia (harga semua hari sama).'
+                : '• Tanggal yang dipilih harus tersedia dan sesuai kategori waktu check-in Anda di bawah ini.';
+
+            if (bannerEl) {
+                const bannerValueEl = document.getElementById('reschedCategoryValue');
+                const bannerHintEl = document.getElementById('reschedCategoryHint');
+                bannerEl.className = 'resched-category-banner active';
+                if (data.is_same_price) {
+                    bannerEl.classList.add('cat-any');
+                    bannerValueEl.textContent = 'Bebas Pilih Tanggal';
+                    bannerHintEl.textContent = 'Harga semua hari sama — pilih tanggal tersedia mana saja';
+                } else {
+                    const typeConfig = {
+                        weekday: {
+                            cls: 'cat-weekday',
+                            label: 'Weekday',
+                            hint: 'Anda hanya dapat memilih tanggal berwarna hijau (Weekday)'
+                        },
+                        weekend: {
+                            cls: 'cat-weekend',
+                            label: 'Weekend',
+                            hint: 'Anda hanya dapat memilih tanggal berwarna oranye (Weekend)'
+                        },
+                        highseason: {
+                            cls: 'cat-highseason',
+                            label: 'Highseason',
+                            hint: 'Anda hanya dapat memilih tanggal berwarna merah (Highseason)'
+                        }
+                    };
+                    const cfg = typeConfig[originalType] || typeConfig.weekday;
+                    bannerEl.classList.add(cfg.cls);
+                    bannerValueEl.textContent = cfg.label;
+                    bannerHintEl.textContent = cfg.hint;
+                }
+            }
 
             reschedFlatpickr = flatpickr('#reschedDatepicker', {
                 locale:'id', dateFormat:'Y-m-d', minDate:'today',
@@ -1057,7 +1153,7 @@ function ajukanReschedule() {
                         document.getElementById('reschedNewCO').textContent=fmt(co);
                         document.getElementById('reschedNewMalam').textContent=malam;
                         document.getElementById('reschedPreview').style.display='block';
-                        submitBtn.disabled=false; submitBtn.style.cursor='pointer'; submitBtn.style.opacity='1';
+                        submitBtn.disabled=false;
                     }
                 },
                 inline:true
@@ -1075,14 +1171,14 @@ function submitReschedule() {
     const bookingNo = document.getElementById('dynBookingNo').textContent;
     const submitBtn = document.getElementById('btnSubmitReschedule');
     const origText = submitBtn.textContent;
-    submitBtn.textContent='Memproses...'; submitBtn.disabled=true; submitBtn.style.opacity='.5';
+    submitBtn.textContent='Memproses...'; submitBtn.disabled=true;
     const ci = selectedNewCheckin.getFullYear()+'-'+String(selectedNewCheckin.getMonth()+1).padStart(2,'0')+'-'+String(selectedNewCheckin.getDate()).padStart(2,'0');
     fetch('/reservasi/reschedule',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-TOKEN':document.querySelector('meta[name="csrf-token"]').getAttribute('content')},body:JSON.stringify({no_pesanan:bookingNo,new_check_in:ci})})
         .then(r=>r.json()).then(data=>{
             closeModalReschedule();
             if(data.success){sessionStorage.setItem('res_payment_status','reschedule_pending');document.getElementById('modalRescheduleSuccess').classList.add('active');}
-            else alert('Gagal mengajukan reschedule: '+data.message);
-        }).catch(err=>{console.error(err);alert('Terjadi kesalahan koneksi.');submitBtn.textContent=origText;submitBtn.disabled=false;submitBtn.style.opacity='1';});
+            else{submitBtn.textContent=origText;submitBtn.disabled=false;alert('Gagal mengajukan reschedule: '+data.message);}
+        }).catch(err=>{console.error(err);alert('Terjadi kesalahan koneksi.');submitBtn.textContent=origText;submitBtn.disabled=false;});
 }
 
 function closeModalReschedule(){document.getElementById('modalReschedule').classList.remove('active')}

@@ -7,8 +7,7 @@
     <meta name="description" content="@yield('meta_description', 'Reservasi Penginapan & Kegiatan Landeuh Village Riverside.')">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Reservasi - Landeuh Village Riverside')</title>
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600,700" rel="stylesheet" />
+    <link rel="preload" href="{{ asset('fonts/instrument-sans-latin-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
     @vite(['resources/css/app.css', 'resources/js/app.js'], str_contains(public_path(), 'public_html') ? '' : 'build')
     @stack('styles')
 </head>

@@ -60,6 +60,18 @@ copyDirRecursive(
     path.join(buildDir, 'js')
 );
 
+// Copy folder public/fonts (self-hosted Instrument Sans woff2)
+copyDirRecursive(
+    path.join(root, 'public', 'fonts'),
+    path.join(buildDir, 'fonts')
+);
+
+// Copy folder public/vendor (self-hosted Flatpickr assets)
+copyDirRecursive(
+    path.join(root, 'public', 'vendor'),
+    path.join(buildDir, 'vendor')
+);
+
 // Copy robots.txt jika ada
 const robotsSrc = path.join(root, 'public', 'robots.txt');
 if (fs.existsSync(robotsSrc)) {

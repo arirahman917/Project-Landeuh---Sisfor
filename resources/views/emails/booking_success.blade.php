@@ -7,7 +7,7 @@
     <meta name="x-apple-disable-message-reformatting">
     <meta name="color-scheme" content="light only">
     <meta name="supported-color-schemes" content="light">
-    <title>{{ (($isReschedule ?? false) || $booking->status === 'rescheduled') ? 'Konfirmasi Perubahan Jadwal (Reschedule)' : 'Konfirmasi Reservasi' }} - Landeuh Village Riverside</title>
+    <title>{{ (($isReschedule ?? false) || $booking->status === 'rescheduled') ? 'Reschedule Dikonfirmasi' : 'Konfirmasi Reservasi' }} - Landeuh Village Riverside</title>
     <!--[if mso]>
     <noscript>
         <xml>
@@ -130,7 +130,7 @@
             line-height: 1.25;
             font-weight: 700;
             color: #18181b;
-            letter-spacing: -0.01em;
+            letter-spacing: -0.02em;
         }
 
         .body-text {
@@ -254,8 +254,8 @@
         }
 
         .btn-outline {
-            display: inline-block;
-            border: 1px solid #333333;
+            display: block;
+            border: 0;
             background-color: #ffffff;
             color: #18181b !important;
             text-decoration: none;
@@ -266,44 +266,24 @@
             text-align: center;
         }
 
-        .support-row {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-        }
-
         .btn-wa {
-            display: inline-block;
-            vertical-align: middle;
-            border: 1px solid #333333;
+            display: block;
+            border: 0;
             background-color: #ffffff;
             color: #18181b !important;
             text-decoration: none;
             font-size: 16px;
             line-height: 20px;
             font-weight: 400;
-            padding: 12px 16px;
-            margin: 4px 12px 4px 0;
+            padding: 12px 18px;
             white-space: nowrap;
-        }
-
-        .wa-or {
-            display: inline-block;
-            vertical-align: middle;
-            font-size: 16px;
-            line-height: 1.5;
-            color: #27272a;
-            margin: 4px 8px 4px 0;
         }
 
         .wa-phone {
             display: inline-block;
-            vertical-align: middle;
-            min-height: 44px;
-            padding: 10px 4px;
-            margin: 4px 0;
+            padding: 12px 4px;
             font-size: 16px;
-            line-height: 24px;
+            line-height: 20px;
             font-weight: 700;
             color: #18181b !important;
             text-decoration: none;
@@ -366,7 +346,7 @@
             }
 
             .hero-title {
-                font-size: 19px !important;
+                font-size: 18px !important;
             }
 
             .summary-label {
@@ -383,6 +363,12 @@
 
             .footer-logo {
                 width: 38px !important;
+            }
+        }
+
+        @media only screen and (min-width: 420px) {
+            .hero-title {
+                font-size: 19px !important;
             }
         }
 
@@ -485,7 +471,6 @@
             .btn-outline:hover,
             .btn-wa:hover {
                 background-color: #f4f4f0 !important;
-                border-color: #18181b !important;
             }
 
             .wa-phone:hover {
@@ -568,14 +553,9 @@
                                          style="width:96px;max-width:100%;height:auto;display:block;border:0;">
                                 </td>
                                 <td class="hero-title-col" valign="bottom" style="vertical-align:bottom;padding-left:14px;padding-bottom:16px;">
-                                    <h1 class="hero-title" style="margin:0;font-size:19px;line-height:1.25;font-weight:700;color:#18181b;">
-                                        {{ $isRescheduled ? 'Jadwal Reservasi Diperbarui' : 'Reservasi Dikonfirmasi' }}
+                                    <h1 class="hero-title" style="margin:0;font-size:18px;line-height:1.25;font-weight:700;color:#18181b;letter-spacing:-0.02em;">
+                                        {{ $isRescheduled ? 'Reschedule Dikonfirmasi' : 'Reservasi Dikonfirmasi' }}
                                     </h1>
-                                    @if($isRescheduled)
-                                        <p style="margin:6px 0 0 0;font-size:13px;line-height:1.3;font-weight:700;color:#2d4c38;">
-                                            Perubahan Jadwal Disetujui
-                                        </p>
-                                    @endif
                                 </td>
                             </tr>
                         </table>
@@ -760,24 +740,37 @@
                         <p class="body-text" style="margin:0 0 12px 0;font-size:16px;line-height:1.5;color:#18181b;">
                             Membutuhkan bantuan terkait reservasi? <span style="white-space:nowrap;">Hubungi Kami</span>
                         </p>
-                        <div class="support-row" style="display:flex;flex-wrap:wrap;align-items:center;">
-                            <a href="https://wa.me/6285779012797"
-                               class="btn-wa"
-                               style="display:inline-block;vertical-align:middle;border:1px solid #333333;background-color:#ffffff;color:#18181b;text-decoration:none;font-size:16px;line-height:20px;font-weight:400;padding:12px 16px;margin:4px 12px 4px 0;">
-                                <img src="{{ $waIconUrl }}"
-                                     alt=""
-                                     width="20"
-                                     height="20"
-                                     style="width:20px;height:20px;display:inline-block;vertical-align:middle;margin-right:8px;border:0;">
-                                <span style="vertical-align:middle;">Whatsapp Kami</span>
-                            </a>
-                            <span class="wa-or" style="display:inline-block;vertical-align:middle;font-size:16px;line-height:1.5;color:#27272a;margin:4px 8px 4px 0;">Atau</span>
-                            <a href="tel:+6285779012797"
-                               class="wa-phone"
-                               style="display:inline-block;vertical-align:middle;min-height:44px;padding:10px 4px;margin:4px 0;font-size:16px;line-height:24px;font-weight:700;color:#18181b;text-decoration:none;">
-                                0857-7901-2797
-                            </a>
-                        </div>
+                        <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+                            <tr>
+                                <td valign="middle" style="vertical-align:middle;">
+                                    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+                                        <tr>
+                                            <td align="center" valign="middle" style="border:1px solid #333333;background-color:#ffffff;">
+                                                <a href="https://wa.me/6285779012797"
+                                                   class="btn-wa"
+                                                   style="display:block;border:0;background-color:#ffffff;color:#18181b;text-decoration:none;font-size:16px;line-height:20px;font-weight:400;padding:12px 18px;white-space:nowrap;">
+                                                    <img src="{{ $waIconUrl }}"
+                                                         alt=""
+                                                         width="20"
+                                                         height="20"
+                                                         style="width:20px;height:20px;display:inline-block;vertical-align:middle;margin-right:8px;border:0;"><span style="vertical-align:middle;">WhatsApp</span>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                                <td valign="middle" style="vertical-align:middle;padding:0 10px;font-size:16px;line-height:20px;color:#27272a;white-space:nowrap;">
+                                    Atau
+                                </td>
+                                <td valign="middle" style="vertical-align:middle;">
+                                    <a href="tel:+6285779012797"
+                                       class="wa-phone"
+                                       style="display:inline-block;padding:12px 4px;font-size:16px;line-height:20px;font-weight:700;color:#18181b;text-decoration:none;white-space:nowrap;">
+                                        0857-7901-2797
+                                    </a>
+                                </td>
+                            </tr>
+                        </table>
                     </td>
                 </tr>
 

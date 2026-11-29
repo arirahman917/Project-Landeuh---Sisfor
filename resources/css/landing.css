@@ -1,0 +1,398 @@
+@import 'tailwindcss' source(none);
+@import './fonts.css';
+
+/* Scope Tailwind scanning strictly to landing page templates & scripts */
+@source '../views/layouts/app.blade.php';
+@source '../views/landing';
+@source '../views/components/header.blade.php';
+@source '../views/components/footer.blade.php';
+@source '../views/components/modal-login.blade.php';
+@source '../views/components/modal-register.blade.php';
+@source '../js';
+
+@theme {
+    --font-sans: 'Instrument Sans', 'Instrument Sans Fallback', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+}
+
+[x-cloak] {
+    display: none !important;
+}
+
+html {
+    overflow-x: clip;
+}
+
+body {
+    overflow-x: clip;
+    width: 100%;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Main Header — composited transform slide only */
+#mainHeader {
+    top: 0 !important;
+    margin-top: 0 !important;
+    transition: transform 0.38s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Mobile Menu Dropdown Animation (GPU composited) */
+#mobileMenu {
+    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.28s ease;
+}
+#mobileMenu.is-open {
+    transform: translateY(0);
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+#mobileMenu.is-closed {
+    transform: translateY(-16px);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+#mobileMenuBackdrop {
+    transition: opacity 0.3s ease;
+}
+#mobileMenuBackdrop.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+#mobileMenuBackdrop.is-closed {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+/* Skip offscreen layout & paint work for static below-the-fold sections */
+#fasilitas {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 560px;
+}
+.jelajahi-section {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 420px;
+}
+#faq {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 760px;
+}
+#partner-pembayaran {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 340px;
+}
+.footer-root {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 520px;
+}
+
+/* ── Fasilitas Section (Composited animations only) ── */
+.fasilitas-section {
+    font-family: 'Georgia', 'Times New Roman', serif;
+}
+.fasilitas-title {
+    text-shadow: 0 1px 2px rgba(44, 24, 16, 0.08);
+}
+[data-fasilitas-item] {
+    opacity: 0;
+    transform: translateY(18px);
+    transition: opacity 0.45s ease, transform 0.45s ease;
+}
+[data-fasilitas-item].is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+[data-fasilitas-animate] {
+    opacity: 0;
+    transform: translateY(-12px);
+    transition: opacity 0.5s ease, transform 0.5s ease;
+}
+[data-fasilitas-animate].is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+.divider-line {
+    transform: scaleX(0);
+    transform-origin: center;
+    transition: transform 0.6s ease 0.3s;
+}
+[data-fasilitas-animate].is-visible .divider-line {
+    transform: scaleX(1);
+}
+
+/* Responsive Fasilitas Grid/Flex Ordering (Single DOM for Mobile & Desktop) */
+.fasilitas-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+}
+@media (min-width: 640px) {
+    .fasilitas-grid {
+        gap: 0.625rem;
+    }
+}
+@media (min-width: 768px) {
+    .fasilitas-grid {
+        gap: 0.875rem;
+        max-width: 60rem;
+    }
+}
+.fasilitas-break {
+    flex-basis: 100%;
+    height: 0;
+}
+
+/* ── Jelajahi Section ── */
+.jelajahi-section {
+    font-family: 'Georgia', 'Times New Roman', serif;
+}
+[data-jelajahi-title] {
+    opacity: 0;
+    transform: translateX(-24px);
+    transition: opacity 0.55s ease, transform 0.55s ease;
+}
+[data-jelajahi-title].is-visible {
+    opacity: 1;
+    transform: translateX(0);
+}
+[data-jelajahi-title] .jelajahi-line {
+    transform: scaleX(0);
+    transition: transform 0.55s ease 0.35s;
+}
+[data-jelajahi-title].is-visible .jelajahi-line {
+    transform: scaleX(1);
+}
+[data-jelajahi-card] {
+    opacity: 0;
+    transform: translateY(24px) scale(0.97);
+    transition: opacity 0.5s ease, transform 0.5s ease;
+}
+[data-jelajahi-card].is-visible {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+.jelajahi-cards::-webkit-scrollbar {
+    height: 6px;
+}
+.jelajahi-cards::-webkit-scrollbar-track {
+    background: rgba(181, 121, 58, 0.1);
+    border-radius: 4px;
+}
+.jelajahi-cards::-webkit-scrollbar-thumb {
+    background: rgba(181, 121, 58, 0.4);
+    border-radius: 4px;
+}
+.jelajahi-cards::-webkit-scrollbar-thumb:hover {
+    background: rgba(181, 121, 58, 0.7);
+}
+
+/* ── FAQ Section (Zero non-composited animations at load) ── */
+[data-faq-heading] {
+    opacity: 0;
+    transform: translateX(-18px);
+    transition: opacity 0.55s ease, transform 0.55s ease;
+}
+[data-faq-heading].is-visible {
+    opacity: 1;
+    transform: translateX(0);
+}
+[data-faq-heading] .faq-line {
+    transform: scaleX(0);
+    transition: transform 0.55s ease 0.35s;
+}
+[data-faq-heading].is-visible .faq-line {
+    transform: scaleX(1);
+}
+[data-faq-item] {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 0.45s ease, transform 0.45s ease;
+}
+[data-faq-item].is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+.faq-item.is-open .faq-trigger {
+    background-color: rgba(255, 255, 255, 0.92);
+    border-color: rgba(181, 121, 58, 0.45);
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+}
+.faq-item.is-open .faq-icon {
+    background-color: rgba(181, 121, 58, 0.15);
+    border-color: rgba(181, 121, 58, 0.4);
+}
+.faq-chevron {
+    transition: transform 0.35s cubic-bezier(.77, 0, .18, 1);
+    transform: rotate(0deg);
+}
+.faq-item.is-open .faq-chevron {
+    transform: rotate(180deg);
+}
+.faq-item.is-open .faq-question {
+    color: #8B4A1A;
+}
+.faq-panel {
+    display: grid;
+    grid-template-rows: 0fr;
+}
+.faq-panel > .faq-panel-inner {
+    overflow: hidden;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+}
+.faq-item.is-open .faq-panel {
+    grid-template-rows: 1fr;
+    background-color: rgba(255, 255, 255, 0.92);
+    border: 1px solid rgba(181, 121, 58, 0.45);
+    border-top: none;
+    border-bottom-left-radius: 1rem;
+    border-bottom-right-radius: 1rem;
+}
+.faq-item.is-open .faq-panel > .faq-panel-inner {
+    opacity: 1;
+}
+.faq-item.is-open .faq-panel-content {
+    margin-left: 0.25rem;
+    padding-left: 1.25rem;
+}
+
+/* ── Partner Pembayaran Section ── */
+[data-partner-heading] {
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity 0.55s ease, transform 0.55s ease;
+}
+[data-partner-heading].is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+[data-partner-heading] .pline,
+[data-partner-heading] .pline-r {
+    transform: scaleX(0);
+    transition: transform 0.5s ease 0.3s;
+}
+[data-partner-heading].is-visible .pline,
+[data-partner-heading].is-visible .pline-r {
+    transform: scaleX(1);
+}
+@keyframes marqueeScroll {
+    0% { transform: translate3d(0, 0, 0); }
+    100% { transform: translate3d(calc(-50% - 20px), 0, 0); }
+}
+.marquee-row1 {
+    animation: marqueeScroll 25s linear infinite;
+}
+.marquee-row2 {
+    animation: marqueeScroll 25s linear infinite;
+    animation-delay: -6s;
+}
+.marquee-wrapper:hover .marquee-track {
+    animation-play-state: paused;
+}
+
+/* ── Footer Section (GPU Composited transitions only) ── */
+[data-footer-col] {
+    opacity: 0;
+    transform: translateY(18px);
+    transition: opacity 0.55s ease, transform 0.55s ease;
+}
+[data-footer-col].footer-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+.footer-col-title {
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #2C1810;
+    position: relative;
+    padding-bottom: 10px;
+}
+.footer-col-title::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 36px;
+    height: 1.5px;
+    background: #B5793A;
+    border-radius: 2px;
+    transform: scaleX(0.55);
+    transform-origin: left;
+    transition: transform 0.5s ease 0.25s;
+}
+[data-footer-col].footer-visible .footer-col-title::after {
+    transform: scaleX(1);
+}
+.footer-nav-link {
+    color: rgba(44, 24, 16, 0.75);
+    font-size: 0.85rem;
+}
+.footer-nav-link:hover {
+    color: #B5793A;
+}
+.footer-nav-arrow {
+    color: #B5793A;
+    opacity: 0;
+    transform: translateX(-4px);
+    transition: opacity 0.2s, transform 0.2s;
+    font-size: 1rem;
+    line-height: 1;
+}
+.footer-nav-link:hover .footer-nav-arrow {
+    opacity: 1;
+    transform: translateX(0);
+}
+.footer-icon-wrap {
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(181, 121, 58, 0.1);
+    border: 1px solid rgba(181, 121, 58, 0.22);
+    color: #B5793A;
+}
+.footer-social-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(181, 121, 58, 0.08);
+    border: 1px solid rgba(181, 121, 58, 0.22);
+    color: rgba(44, 24, 16, 0.75);
+    transition: transform 0.22s ease, opacity 0.22s ease;
+}
+.footer-social-btn:hover {
+    background: rgba(181, 121, 58, 0.18);
+    border-color: rgba(181, 121, 58, 0.5);
+    color: #8B4A1A;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 14px rgba(181, 121, 58, 0.2);
+}
+.footer-map-wrap:hover {
+    box-shadow: 0 4px 28px rgba(90, 50, 20, 0.18), 0 0 0 2px rgba(181, 121, 58, 0.4) !important;
+}
+.custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(181, 121, 58, 0.3);
+    border-radius: 3px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(181, 121, 58, 0.5);
+}

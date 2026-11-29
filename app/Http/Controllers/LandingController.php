@@ -9,10 +9,7 @@ class LandingController extends Controller
 {
     public function index()
     {
-        // Get the top 3 accommodations. You can customize the sorting (e.g. by highest rating or most booked)
-        $populerAccommodations = Accommodation::take(3)->get();
-        
-        return view('landing.index', compact('populerAccommodations'));
+        return view('landing.index');
     }
 
     public function akomodasi()
