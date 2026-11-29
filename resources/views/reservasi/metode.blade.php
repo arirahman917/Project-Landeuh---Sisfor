@@ -605,7 +605,7 @@ function updateBookingStatus(bookingNo, status, method, result) {
     overlay.innerHTML = `
         <iconify-icon icon="lucide:loader-2" class="animate-spin text-green-700" style="font-size: 3rem; margin-bottom: 1rem;"></iconify-icon>
         <h2 class="text-xl font-bold text-gray-800">Memverifikasi Pembayaran...</h2>
-        <p class="text-gray-500 mt-2 text-center px-4">Mohon tunggu sebentar, kami sedang memproses pesanan Anda dan mengirimkan e-ticket.</p>
+        <p class="text-gray-500 mt-2 text-center px-4">Mohon tunggu sebentar, kami sedang memproses pesanan Anda dan mengirimkan E-Invoice.</p>
     `;
     document.body.appendChild(overlay);
 

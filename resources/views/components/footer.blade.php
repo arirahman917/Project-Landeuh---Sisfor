@@ -361,7 +361,7 @@ function openFooterModal(type) {
                     <ul class="list-disc list-inside pl-2 space-y-1 text-sm text-stone-800">
                         <li>Memproses, mengonfirmasi, dan mencatat reservasi kamar atau paket corporate Anda secara realtime.</li>
                         <li>Memfasilitasi transaksi pembayaran yang aman melalui gateway pembayaran resmi.</li>
-                        <li>Mengirimkan konfirmasi pesanan, E-Ticket resmi, dan dokumen Invoice (PDF) ke nomor WhatsApp dan email Anda.</li>
+                        <li>Mengirimkan konfirmasi pesanan dan dokumen E-Invoice (PDF) resmi ke nomor WhatsApp dan email Anda.</li>
                         <li>Keperluan layanan pelanggan, koordinasi kedatangan tamu, serta proses administrasi penjadwalan ulang (reschedule).</li>
                     </ul>
                 </div>
@@ -371,7 +371,7 @@ function openFooterModal(type) {
                     <p class="text-sm text-stone-800">Kami menjamin tidak akan menjual, menyewakan, atau menyalahgunakan data pribadi Anda kepada pihak lain. Data Anda hanya diteruskan ke mitra penyedia layanan resmi terintegrasi demi kelancaran transaksi reservasi:</p>
                     <ul class="list-disc list-inside pl-2 space-y-1 text-sm text-stone-800">
                         <li><strong>Payment Gateway (Midtrans):</strong> Untuk memproses transaksi perbankan (Virtual Account, QRIS, e-Wallet) dengan standar keamanan internasional PCI-DSS.</li>
-                        <li><strong>Layanan Notifikasi (WhatsApp API & Layanan Email):</strong> Untuk mengirimkan notifikasi status pembayaran, tautan invoice, dan tiket pesanan Anda.</li>
+                        <li><strong>Layanan Notifikasi (WhatsApp API & Layanan Email):</strong> Untuk mengirimkan notifikasi status pembayaran, tautan E-Invoice, dan konfirmasi pesanan Anda.</li>
                     </ul>
                 </div>
 

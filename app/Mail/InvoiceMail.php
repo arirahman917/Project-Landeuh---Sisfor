@@ -41,7 +41,7 @@ class InvoiceMail extends Mailable
 
         return new Envelope(
             from: new Address($fromAddress, $fromName),
-            subject: 'Invoice Pemesanan Landeuh Village - ' . $this->booking->no_pesanan,
+            subject: 'E-Invoice Pemesanan Landeuh Village - ' . $this->booking->no_pesanan,
         );
     }
 

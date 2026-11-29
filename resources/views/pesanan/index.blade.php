@@ -352,7 +352,7 @@ function renderOrders(container, bookings) {
                 priceColor = 'text-stone-600';
             }
             
-            let actionHtml = `<button onclick="unduhPdf('${b.no_pesanan}', this)" class="bg-blue-50 text-blue-600 hover:bg-blue-100 font-bold py-2 px-5 rounded-lg transition text-sm shadow-sm border border-blue-100 text-center flex items-center justify-center min-w-[140px]">Cetak Invoice</button>`;
+            let actionHtml = `<button onclick="unduhPdf('${b.no_pesanan}', this)" class="bg-blue-50 text-blue-600 hover:bg-blue-100 font-bold py-2 px-5 rounded-lg transition text-sm shadow-sm border border-blue-100 text-center flex items-center justify-center min-w-[140px]">Cetak E-Invoice</button>`;
             
             if (isReschedulePending) {
                 actionHtml += `<div class="text-xs text-amber-700 font-bold bg-amber-50 border border-amber-200 rounded-lg px-4 py-2 text-center leading-relaxed">Ajuan reschedule sedang ditinjau admin. Silakan konfirmasi via WA.</div>`;

@@ -133,7 +133,7 @@
                 </h3>
                 <div class="mm-card-confirm">
                     <p style="font-size:0.9rem;color:#555;margin-bottom:1.5rem;">
-                        Setelah pembayaran berhasil terverifikasi, e-ticket dan bukti pembayaran akan kami kirimkan ke email Anda.
+                        Setelah pembayaran berhasil terverifikasi, E-Invoice dan bukti pembayaran akan kami kirimkan ke email Anda.
                     </p>
                     <button class="va-btn-outline" onclick="goToKonfirmasi('success')">
                         Cek Status Pembayaran

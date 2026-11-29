@@ -119,13 +119,14 @@
 
         .hero-title-col {
             vertical-align: bottom;
+            padding-left: 10px;
             padding-bottom: 12px;
             min-width: 0;
         }
 
         .hero-title {
             margin: 0;
-            font-size: 19px;
+            font-size: 18px;
             line-height: 1.25;
             font-weight: 700;
             color: #18181b;
@@ -259,10 +260,9 @@
             color: #18181b !important;
             text-decoration: none;
             font-size: 16px;
-            line-height: 22px;
+            line-height: 20px;
             font-weight: 400;
-            padding: 10px 24px;
-            min-height: 44px;
+            padding: 12px 26px;
             text-align: center;
         }
 
@@ -280,10 +280,9 @@
             color: #18181b !important;
             text-decoration: none;
             font-size: 16px;
-            line-height: 22px;
+            line-height: 20px;
             font-weight: 400;
-            padding: 10px 16px;
-            min-height: 44px;
+            padding: 12px 16px;
             margin: 4px 12px 4px 0;
             white-space: nowrap;
         }
@@ -354,7 +353,7 @@
 
             .hero-logo-col {
                 width: 112px !important;
-                padding-right: 16px !important;
+                padding-right: 14px !important;
             }
 
             .hero-logo {
@@ -362,11 +361,12 @@
             }
 
             .hero-title-col {
+                padding-left: 14px !important;
                 padding-bottom: 16px !important;
             }
 
             .hero-title {
-                font-size: 20px !important;
+                font-size: 19px !important;
             }
 
             .summary-label {
@@ -412,8 +412,8 @@
             }
 
             .hero-logo-col {
-                width: 140px !important;
-                padding-right: 24px !important;
+                width: 152px !important;
+                padding-right: 16px !important;
             }
 
             .hero-logo {
@@ -421,6 +421,7 @@
             }
 
             .hero-title-col {
+                padding-left: 20px !important;
                 padding-bottom: 20px !important;
             }
 
@@ -559,15 +560,15 @@
                         <![endif]-->
                         <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
                             <tr>
-                                <td class="hero-logo-col" width="112" valign="bottom" style="width:112px;vertical-align:bottom;padding-right:16px;">
+                                <td class="hero-logo-col" width="110" valign="bottom" style="width:110px;vertical-align:bottom;padding-right:12px;">
                                     <img src="{{ $logoUrl }}"
                                          alt="Landeuh Village Riverside"
                                          width="96"
                                          class="hero-logo"
                                          style="width:96px;max-width:100%;height:auto;display:block;border:0;">
                                 </td>
-                                <td class="hero-title-col" valign="bottom" style="vertical-align:bottom;padding-bottom:16px;">
-                                    <h1 class="hero-title" style="margin:0;font-size:20px;line-height:1.25;font-weight:700;color:#18181b;">
+                                <td class="hero-title-col" valign="bottom" style="vertical-align:bottom;padding-left:14px;padding-bottom:16px;">
+                                    <h1 class="hero-title" style="margin:0;font-size:19px;line-height:1.25;font-weight:700;color:#18181b;">
                                         {{ $isRescheduled ? 'Jadwal Reservasi Diperbarui' : 'Reservasi Dikonfirmasi' }}
                                     </h1>
                                     @if($isRescheduled)
@@ -594,11 +595,11 @@
 
                         @if($isRescheduled)
                             <p class="body-text" style="margin:0;font-size:16px;line-height:1.5;color:#27272a;">
-                                Pengajuan reschedule untuk pesanan {{ $booking->no_pesanan }} di Landeuh Village Riverside telah disetujui dan berhasil diperbarui. Mohon gunakan rincian jadwal terbaru di bawah ini sebagai acuan saat kedatangan Anda. E-Ticket / Invoice terbaru tersedia pada lampiran PDF email ini.
+                                Pengajuan reschedule untuk pesanan {{ $booking->no_pesanan }} di Landeuh Village Riverside telah disetujui dan berhasil diperbarui. Mohon gunakan rincian jadwal terbaru di bawah ini sebagai acuan saat kedatangan Anda. E-Invoice terbaru tersedia pada lampiran PDF email ini.
                             </p>
                         @else
                             <p class="body-text" style="margin:0;font-size:16px;line-height:1.5;color:#27272a;">
-                                Terima kasih telah melakukan reservasi di Landeuh Village Riverside. Pembayaran Anda telah kami verifikasi dan reservasi Anda telah dikonfirmasi. E-Ticket / Invoice tersedia pada lampiran PDF email ini.
+                                Terima kasih telah melakukan reservasi di Landeuh Village Riverside. Pembayaran Anda telah kami verifikasi dan reservasi Anda telah dikonfirmasi. E-Invoice tersedia pada lampiran PDF email ini.
                             </p>
                         @endif
                     </td>
@@ -714,7 +715,7 @@
                                         <tr>
                                             <td class="info-num" width="22" valign="top" style="width:22px;vertical-align:top;padding:0 0 8px 0;font-size:16px;line-height:1.5;color:#27272a;">1.</td>
                                             <td class="info-copy" valign="top" style="vertical-align:top;padding:0 0 8px 0;font-size:16px;line-height:1.5;color:#27272a;">
-                                                Tunjukkan E-Ticket / Invoice terlampir atau sebutkan nomor reservasi {{ $booking->no_pesanan }} kepada petugas saat kedatangan.
+                                                Tunjukkan E-Invoice terlampir atau sebutkan nomor reservasi {{ $booking->no_pesanan }} kepada petugas saat kedatangan.
                                             </td>
                                         </tr>
                                         <tr>
@@ -736,14 +737,20 @@
                     </td>
                 </tr>
 
-                <!-- CTA DOWNLOAD INVOICE -->
+                <!-- CTA DOWNLOAD E-INVOICE -->
                 <tr>
                     <td align="center" class="section-pad" style="padding:0 24px 32px 24px;">
-                        <a href="{{ url('/invoice/' . $booking->no_pesanan . '/download') }}"
-                           class="btn-outline"
-                           style="display:inline-block;border:1px solid #333333;background-color:#ffffff;color:#18181b;text-decoration:none;font-size:16px;line-height:22px;font-weight:400;padding:10px 24px;min-height:44px;text-align:center;">
-                            Unduh Invoice (PDF)
-                        </a>
+                        <table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;border-collapse:collapse;">
+                            <tr>
+                                <td align="center" valign="middle" style="border:1px solid #333333;background-color:#ffffff;">
+                                    <a href="{{ url('/invoice/' . $booking->no_pesanan . '/download') }}"
+                                       class="btn-outline"
+                                       style="display:block;border:0;background-color:#ffffff;color:#18181b;text-decoration:none;font-size:16px;line-height:20px;font-weight:400;padding:12px 26px;text-align:center;">
+                                        Unduh E-Invoice (PDF)
+                                    </a>
+                                </td>
+                            </tr>
+                        </table>
                     </td>
                 </tr>
 
@@ -756,7 +763,7 @@
                         <div class="support-row" style="display:flex;flex-wrap:wrap;align-items:center;">
                             <a href="https://wa.me/6285779012797"
                                class="btn-wa"
-                               style="display:inline-block;vertical-align:middle;border:1px solid #333333;background-color:#ffffff;color:#18181b;text-decoration:none;font-size:16px;line-height:22px;font-weight:400;padding:10px 16px;min-height:44px;margin:4px 12px 4px 0;">
+                               style="display:inline-block;vertical-align:middle;border:1px solid #333333;background-color:#ffffff;color:#18181b;text-decoration:none;font-size:16px;line-height:20px;font-weight:400;padding:12px 16px;margin:4px 12px 4px 0;">
                                 <img src="{{ $waIconUrl }}"
                                      alt=""
                                      width="20"

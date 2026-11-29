@@ -37,8 +37,8 @@ class BookingSuccessMail extends Mailable
     public function envelope(): Envelope
     {
         $subject = $this->isReschedule
-            ? 'E-Ticket Konfirmasi Perubahan Jadwal (Reschedule) - Landeuh Village Riverside [' . $this->booking->no_pesanan . ']'
-            : 'E-Ticket Konfirmasi Reservasi - Landeuh Village Riverside [' . $this->booking->no_pesanan . ']';
+            ? 'Konfirmasi Perubahan Jadwal (Reschedule) & E-Ticket – Landeuh Village Riverside [' . $this->booking->no_pesanan . ']'
+            : 'Konfirmasi Reservasi & E-Ticket – Landeuh Village Riverside [' . $this->booking->no_pesanan . ']';
 
         $fromAddress = config('mail.from.address', 'info@landeuhvillage.com');
         $fromName = config('mail.from.name');

@@ -396,13 +396,13 @@
                 <div class="kf-amount-label" id="dynAmountLabel">Total dibayar</div>
                 <div class="kf-amount kf-amount-success" id="dynAmount">IDR —</div>
                 <p class="kf-invoice-note" id="dynInvoiceNote">
-                    Invoice telah dikirim ke <strong id="dynEmailInNote">—</strong> dan WhatsApp Anda.
+                    E-Invoice telah dikirim ke <strong id="dynEmailInNote">—</strong> dan WhatsApp Anda.
                 </p>
                 <button class="kf-btn-invoice" id="btnUnduhPdf" style="display:none" onclick="unduhPdf()">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" width="15" height="15">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/>
                     </svg>
-                    Unduh invoice (PDF)
+                    Unduh E-Invoice (PDF)
                 </button>
 
                 {{-- Failed Alert Card --}}
@@ -775,7 +775,7 @@
         titleEl.textContent = 'Pembayaran berhasil';
         amtLabelEl.textContent = 'Total dibayar';
         amountEl.className  = 'kf-amount kf-amount-success';
-        noteEl.innerHTML    = `Invoice telah dikirim ke <strong>${dEmail}</strong> dan WhatsApp Anda.`;
+        noteEl.innerHTML    = `E-Invoice telah dikirim ke <strong>${dEmail}</strong> dan WhatsApp Anda.`;
         noteEl.style.display = 'block';
         failedCard.style.display = 'none';
         btnInvoice.style.display = 'inline-flex';

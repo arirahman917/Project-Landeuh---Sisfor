@@ -2,7 +2,7 @@
 <html>
 <head>
     <meta charset="utf-8">
-    <title>Invoice Reservasi - {{ $booking->no_pesanan }}</title>
+    <title>E-Invoice Reservasi - {{ $booking->no_pesanan }}</title>
     <style>
         @page {
             /* MARGIN HALAMAN PDF (Berlaku untuk SEMUA halaman: halaman 1, halaman 2, dst) */
@@ -393,7 +393,7 @@
         
         <!-- JUDUL ATAS CENTER -->
         <div class="invoice-main-title">
-            <h1>INVOICE RESERVASI</h1>
+            <h1>E-INVOICE RESERVASI</h1>
         </div>
 
         <!-- HEADER -->

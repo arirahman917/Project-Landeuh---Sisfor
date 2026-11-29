@@ -102,7 +102,7 @@ class WhatsAppWebhookController extends Controller
                             $adminNumberFormatted = str_starts_with($adminNumber, '0') ? '62' . substr($adminNumber, 1) : $adminNumber;
                             
                             $replyMessage = "Terima kasih telah menghubungi Landeuh Village Riverside.\n\n"
-                                          . "Nomor ini adalah sistem otomatis (Bot) yang hanya digunakan untuk mengirimkan konfirmasi pembayaran (Invoice).\n\n"
+                                          . "Nomor ini adalah sistem otomatis (Bot) yang hanya digunakan untuk mengirimkan konfirmasi pembayaran (E-Invoice).\n\n"
                                           . "Untuk semua pertanyaan, bantuan, atau informasi lebih lanjut, silakan langsung menghubungi Admin Customer Service kami di:\n\n"
                                           . "👉 wa.me/{$adminNumberFormatted}\n\n"
                                           . "Terima kasih dan sehat selalu! 🙏";

@@ -137,7 +137,7 @@
 
                 <h3 style="font-size:1.15rem;font-weight:800;color:#333;margin-bottom:0.8rem;margin-top:1.5rem;">Sudah selesai bayar?</h3>
                 <div class="va-card-confirm">
-                    <p style="font-size:0.9rem;color:#555;margin-bottom:1.5rem;">Setelah pembayaran berhasil terverifikasi, e-ticket dan bukti pembayaran akan kami kirimkan ke email Anda.</p>
+                    <p style="font-size:0.9rem;color:#555;margin-bottom:1.5rem;">Setelah pembayaran berhasil terverifikasi, E-Invoice dan bukti pembayaran akan kami kirimkan ke email Anda.</p>
                     <button class="va-btn-outline" onclick="goToKonfirmasi('success')">Cek Status Pembayaran</button>
                 </div>
 
