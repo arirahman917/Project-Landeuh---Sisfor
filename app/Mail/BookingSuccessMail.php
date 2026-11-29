@@ -5,6 +5,7 @@ namespace App\Mail;
 use App\Models\Booking;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
@@ -39,7 +40,14 @@ class BookingSuccessMail extends Mailable
             ? 'E-Ticket Konfirmasi Perubahan Jadwal (Reschedule) - Landeuh Village Riverside [' . $this->booking->no_pesanan . ']'
             : 'E-Ticket Konfirmasi Reservasi - Landeuh Village Riverside [' . $this->booking->no_pesanan . ']';
 
+        $fromAddress = config('mail.from.address', 'info@landeuhvillage.com');
+        $fromName = config('mail.from.name');
+        if (empty($fromName) || $fromName === '${APP_NAME}' || str_contains((string) $fromName, '${')) {
+            $fromName = 'Landeuh Village Riverside';
+        }
+
         return new Envelope(
+            from: new Address($fromAddress, $fromName),
             subject: $subject,
         );
     }

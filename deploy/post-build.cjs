@@ -72,6 +72,12 @@ if (fs.existsSync(faviconSrc)) {
     fs.copyFileSync(faviconSrc, path.join(buildDir, 'favicon.ico'));
 }
 
+// Copy clear-cache.php jika ada
+const clearCacheSrc = path.join(root, 'public', 'clear-cache.php');
+if (fs.existsSync(clearCacheSrc)) {
+    fs.copyFileSync(clearCacheSrc, path.join(buildDir, 'clear-cache.php'));
+}
+
 console.log('✅ File frontend & deploy Hostinger berhasil disalin ke public/build/');
 
 // ══════════════════════════════════════════════════════════════════

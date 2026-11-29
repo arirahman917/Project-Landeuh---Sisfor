@@ -89,6 +89,42 @@ Route::get('/debug-check', function () {
     }
 });
 
+Route::get('/clear-cache', function () {
+    $cleared = [];
+    $bootstrapCache = base_path('bootstrap/cache');
+    if (file_exists($bootstrapCache . '/config.php')) {
+        @unlink($bootstrapCache . '/config.php');
+        $cleared[] = 'bootstrap/cache/config.php';
+    }
+    if (file_exists($bootstrapCache . '/routes-v7.php')) {
+        @unlink($bootstrapCache . '/routes-v7.php');
+        $cleared[] = 'bootstrap/cache/routes-v7.php';
+    }
+    if (file_exists($bootstrapCache . '/services.php')) {
+        @unlink($bootstrapCache . '/services.php');
+        $cleared[] = 'bootstrap/cache/services.php';
+    }
+    if (file_exists($bootstrapCache . '/packages.php')) {
+        @unlink($bootstrapCache . '/packages.php');
+        $cleared[] = 'bootstrap/cache/packages.php';
+    }
+    
+    try {
+        \Illuminate\Support\Facades\Artisan::call('config:clear');
+        \Illuminate\Support\Facades\Artisan::call('route:clear');
+        \Illuminate\Support\Facades\Artisan::call('view:clear');
+        $cleared[] = 'Artisan cache cleared';
+    } catch (\Throwable $e) {}
+    
+    if (function_exists('opcache_reset')) {
+        @opcache_reset();
+        $cleared[] = 'OPcache';
+    }
+
+    return response('<h1>Cache Cleared Successfully!</h1><p>Items cleared: ' . implode(', ', $cleared) . '</p><p>Pengaturan terbaru sudah aktif.</p>', 200)
+        ->header('Content-Type', 'text/html');
+});
+
 Route::get('/debug-email', function (\Illuminate\Http\Request $request) {
     try {
         $targetEmail = $request->query('to', config('mail.from.address'));

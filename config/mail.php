@@ -39,7 +39,12 @@ return [
 
         'smtp' => [
             'transport' => 'smtp',
-            'scheme' => env('MAIL_SCHEME'),
+            'scheme' => match (strtolower((string) env('MAIL_SCHEME', env('MAIL_ENCRYPTION', '')))) {
+                'ssl', 'smtps' => 'smtps',
+                'tls', 'smtp' => 'smtp',
+                '' => null,
+                default => env('MAIL_SCHEME'),
+            },
             'url' => env('MAIL_URL'),
             'host' => env('MAIL_HOST', '127.0.0.1'),
             'port' => env('MAIL_PORT', 2525),
@@ -115,8 +120,10 @@ return [
     */
 
     'from' => [
-        'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
-        'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
+        'address' => env('MAIL_FROM_ADDRESS', 'info@landeuhvillage.com'),
+        'name' => (!empty(env('MAIL_FROM_NAME')) && env('MAIL_FROM_NAME') !== '${APP_NAME}' && !str_contains((string) env('MAIL_FROM_NAME'), '${'))
+            ? env('MAIL_FROM_NAME')
+            : ((!empty(env('APP_NAME')) && env('APP_NAME') !== '${APP_NAME}') ? env('APP_NAME') : 'Landeuh Village Riverside'),
     ],
 
 ];
