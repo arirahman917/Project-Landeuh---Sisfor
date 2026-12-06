@@ -157,33 +157,20 @@
             <div class="pay-grid-left">
                 @php
                 $methods = [
-                    ['key'=>'va','title'=>'Virtual Account','type'=>'accordion','items'=>[
-                        ['val'=>'BCA Virtual Account','logo'=>'bca.png', 'w'=>70,  'h'=>18],
-                        ['val'=>'Mandiri Virtual Account','logo'=>'mandiri.png', 'w'=>380,  'h'=>66],
-                        ['val'=>'BRI Virtual Account','logo'=>'bri.png', 'w'=>160,  'h'=>39],
-                        ['val'=>'BNI Virtual Account','logo'=>'bni.png', 'w'=>74,  'h'=>18],
-                        ['val'=>'BSI Virtual Account','logo'=>'bsi.png', 'w'=>180,  'h'=>62],
-                        // ['val'=>'Virtual Account Lainnya','logo'=>'va.png', 'w'=>180,  'h'=>60],
+                    ['key'=>'va','title'=>'Virtual Account','type'=>'accordion','open'=>true,'items'=>[
+                        ['val'=>'Mandiri Virtual Account','logo'=>'mandiri.png', 'w'=>110, 'h'=>28],
+                        ['val'=>'BRI Virtual Account','logo'=>'bri.png', 'w'=>96, 'h'=>24],
+                        ['val'=>'BNI Virtual Account','logo'=>'bni.png', 'w'=>74, 'h'=>18],
+                        ['val'=>'BSI Virtual Account','logo'=>'bsi.png', 'w'=>96, 'h'=>30],
+                        ['val'=>'CIMB Niaga Virtual Account','logo'=>'cimb.svg', 'w'=>115, 'h'=>24],
+                        ['val'=>'PermataBank Virtual Account','logo'=>'permata.svg', 'w'=>115, 'h'=>24],
                     ]],
-                    ['key'=>'atm','title'=>'ATM','type'=>'direct','logos'=>[
-                        ['file'=>'atm_bersama.png', 'h'=>30],
-                        ['file'=>'linkaja.png', 'h'=>30]
-                    ],'info'=>true],
-                    ['key'=>'cc','title'=>'Kartu Kredit / Debit','type'=>'direct','logos'=>[
-                        ['file'=>'kartu_kredit.png', 'h'=>34]
-                    ],'cc'=>true],
                     ['key'=>'qris','title'=>'QRIS','type'=>'direct','logos'=>[
-                        ['file'=>'qris.png', 'h'=>42]
+                        ['file'=>'qris.png', 'h'=>34],
+                        ['file'=>'gopay.png', 'h'=>26]
                     ]],
-                    ['key'=>'ewallet','title'=>'E-Wallet','type'=>'accordion','items'=>[
-                        ['val'=>'DANA','logo'=>'dana.png', 'w'=>155,  'h'=>35],
-                        ['val'=>'GoPay','logo'=>'gopay.png', 'w'=>170,  'h'=>45],
-                        ['val'=>'OVO','logo'=>'ovo.png', 'w'=>125,  'h'=>23],
-                        ['val'=>'ShopeePay','logo'=>'shopeepay.png', 'w'=>175,  'h'=>45],
-                    ]],
-                    ['key'=>'minimarket','title'=>'Minimarket','type'=>'accordion','items'=>[
-                        ['val'=>'Alfamart / Alfamidi','logo'=>'alfamart.png', 'w'=>90,  'h'=>20],
-                        ['val'=>'Indomaret','logo'=>'indomaret.png', 'w'=>100,  'h'=>20],
+                    ['key'=>'gopay','title'=>'GoPay','type'=>'direct','logos'=>[
+                        ['file'=>'gopay.png', 'h'=>34]
                     ]],
                 ];
                 @endphp
@@ -195,7 +182,7 @@
                     </div>
 
                     @foreach($methods as $m)
-                    <div class="pay-method-row" id="row-{{$m['key']}}">
+                    <div class="pay-method-row {{ !empty($m['open']) ? 'open' : '' }}" id="row-{{$m['key']}}">
                         @if($m['type'] === 'accordion')
                             <div class="pay-method-header" onclick="toggleAccordion('{{$m['key']}}')">
                                 <span>{{$m['title']}}</span>
@@ -208,7 +195,7 @@
                                         <input type="radio" name="paymentMethod" value="{{$item['val']}}" id="radio-{{Str::slug($item['val'])}}" onchange="handlePaymentChange(this)">
                                         <label for="radio-{{Str::slug($item['val'])}}">{{$item['val']}}</label>
                                         <div class="logo-wrapper">
-                                            <img src="{{ asset('images/partner-pembayaran/'.$item['logo']) }}" onerror="this.style.display='none'" alt="{{$item['val']}}" style="{{ isset($item['w']) ? 'width:'.$item['w'].'px;' : '' }} {{ isset($item['h']) ? 'height:'.$item['h'].'px;' : '' }}">
+                                            <img src="{{ asset('images/partner-pembayaran/'.$item['logo']) }}" onerror="this.style.display='none'" alt="{{$item['val']}}" style="{{ isset($item['w']) ? 'max-width:'.$item['w'].'px;' : '' }} {{ isset($item['h']) ? 'height:'.$item['h'].'px;' : '' }}">
                                         </div>
                                     </div>
                                     @endforeach
@@ -228,51 +215,6 @@
                                     @endif
                                 </div>
                             </div>
-                            @if(!empty($m['info']) || !empty($m['cc']))
-                            <div class="pay-method-content direct-content" id="content-{{$m['key']}}">
-                                @if(!empty($m['info']))
-                                <div class="pay-info-box" style="margin-top:0.5rem">
-                                    <ul>
-                                        <li>Pembayaran hanya dapat dilakukan melalui transfer online secara realtime.</li>
-                                        <li>Transfer melalui RTGS, SKN, atau BI Fast tidak dapat diproses untuk verifikasi otomatis.</li>
-                                        <li>Pastikan nominal pembayaran sesuai dengan total tagihan.</li>
-                                    </ul>
-                                </div>
-                                @endif
-                                @if(!empty($m['cc']))
-                                <div class="cc-fields" style="margin-top:0.5rem">
-                                    @if(!$midtransIsProd)
-                                    <div style="background:#eaf4ea; border:1px solid #b7dcb7; padding:0.5rem 0.75rem; border-radius:0.4rem; font-size:0.75rem; color:#2e5b2e; margin-bottom:0.25rem;">
-                                        <strong>Mode Sandbox:</strong> Data kartu akan diproses melalui simulasi Midtrans Snap.
-                                    </div>
-                                    @else
-                                    <div style="background:#f5f7f5; border:1px solid #d7e2d7; padding:0.5rem 0.75rem; border-radius:0.4rem; font-size:0.75rem; color:#334e33; margin-bottom:0.25rem;">
-                                        Masukkan detail kartu Visa / Mastercard / JCB Anda, atau kosongkan untuk melanjutkan lewat jendela aman Midtrans Snap 3D Secure.
-                                    </div>
-                                    @endif
-                                    <div>
-                                        <label style="font-size:0.8rem;font-weight:600">Nomor Kartu Kredit/Debit</label>
-                                        <input type="text" id="ccNumber" value="" placeholder="1234 5678 9012 3456" autocomplete="cc-number" inputmode="numeric">
-                                    </div>
-                                    <div class="row" style="align-items:flex-end">
-                                        <div style="flex:1">
-                                            <label style="font-size:0.8rem;font-weight:600">Masa Berlaku</label>
-                                            <input type="text" id="ccExp" value="" placeholder="MM / YY" autocomplete="cc-exp" inputmode="numeric">
-                                        </div>
-                                        <div style="flex:1">
-                                            <label style="font-size:0.8rem;font-weight:600">CVV/CVN</label>
-                                            <input type="password" id="ccCvv" value="" placeholder="123" autocomplete="cc-csc" inputmode="numeric" maxlength="4">
-                                        </div>
-                                        <div style="flex-shrink:0"><img src="{{ asset('images/partner-pembayaran/cvv.png') }}" alt="CVV" style="height:45px;object-fit:contain" onerror="this.style.display='none'"></div>
-                                    </div>
-                                    <div>
-                                        <label style="font-size:0.8rem;font-weight:600">Nama di Kartu</label>
-                                        <input type="text" id="ccName" value="{{ $booking->pemesan_nama ?? '' }}" placeholder="Nama yang Tertera di Kartu" autocomplete="cc-name">
-                                    </div>
-                                </div>
-                                @endif
-                            </div>
-                            @endif
                         @endif
                     </div>
                     @endforeach
@@ -458,7 +400,7 @@ function processPayment() {
 
     const methodClean = (method || '').trim();
     const methodLower = methodClean.toLowerCase();
-    const isVa = methodLower.includes('virtual account') || methodLower.includes('va') || methodLower.includes('bca') || methodLower.includes('bri') || methodLower.includes('bni') || methodLower.includes('mandiri') || methodLower.includes('bsi');
+    const isVa = methodLower.includes('virtual account') || methodLower.includes('va') || methodLower.includes('bri') || methodLower.includes('bni') || methodLower.includes('mandiri') || methodLower.includes('bsi') || methodLower.includes('cimb') || methodLower.includes('permata');
     const isMinimarket = methodLower.includes('alfamart') || methodLower.includes('indomaret') || methodLower.includes('minimarket') || methodLower.includes('alfamidi');
     const isWallet = methodLower.includes('dana') || methodLower.includes('gopay') || methodLower.includes('ovo') || methodLower.includes('shopeepay') || methodLower.includes('wallet') || methodLower.includes('e-wallet');
     const isCc = methodLower.includes('kartu') || methodLower.includes('credit') || methodLower.includes('debit');

@@ -113,6 +113,13 @@
                             <button type="button" class="va-btn-primary" onclick="openSnapFallback(@json($snapToken), @json($redirectUrl))">
                                 Bayar Sekarang via {{ $walletMeta['name'] }}
                             </button>
+                            @if(!empty($redirectUrl))
+                                <div style="margin-top:0.75rem; font-size:0.82rem;">
+                                    <a href="{{ $redirectUrl }}" target="_blank" rel="noopener noreferrer" style="color:#3a523a; text-decoration:underline; font-weight:600;">
+                                        Atau buka halaman GoPay resmi Midtrans →
+                                    </a>
+                                </div>
+                            @endif
                         </div>
                     @else
                         <div style="background:#fff; border:1px solid #dfd4be; border-radius:0.5rem; padding:1rem; font-size:0.88rem; color:#666;">

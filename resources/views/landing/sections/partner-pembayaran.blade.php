@@ -1,23 +1,23 @@
 @php
     $row1 = [
-        ['file'=>'bca.webp',       'name'=>'BCA',        'w'=>80,  'h'=>26],
-        ['file'=>'mandiri.webp',   'name'=>'Mandiri',    'w'=>100, 'h'=>40],
-        ['file'=>'dana.webp',      'name'=>'DANA',       'w'=>100, 'h'=>40],
-        ['file'=>'gopay.webp',     'name'=>'GoPay',      'w'=>100, 'h'=>40],
-        ['file'=>'shopeepay.webp', 'name'=>'ShopeePay',  'w'=>100, 'h'=>40],
-        ['file'=>'jcb.webp',       'name'=>'JCB',        'w'=>62,  'h'=>40],
-        ['file'=>'alfamart.webp',  'name'=>'Alfamart',   'w'=>96,  'h'=>32],
-        ['file'=>'indomaret.webp', 'name'=>'Indomaret',  'w'=>88,  'h'=>28],
+        ['file'=>'bsi.png',           'name'=>'BSI',                'w'=>100, 'h'=>38],
+        ['file'=>'cimb.svg',          'name'=>'CIMB Niaga',         'w'=>120, 'h'=>34],
+        ['file'=>'webp/qris.webp',    'name'=>'GoPay Dynamic QRIS', 'w'=>52,  'h'=>36],
+        ['file'=>'webp/bni.webp',     'name'=>'BNI',                'w'=>74,  'h'=>25],
+        ['file'=>'webp/bri.webp',     'name'=>'BRI',                'w'=>105, 'h'=>38],
+        ['file'=>'webp/gopay.webp',   'name'=>'GoPay',              'w'=>105, 'h'=>38],
+        ['file'=>'webp/mandiri.webp', 'name'=>'Bank Mandiri',       'w'=>108, 'h'=>38],
+        ['file'=>'permata.svg',       'name'=>'PermataBank',        'w'=>120, 'h'=>34],
     ];
     $row2 = [
-        ['file'=>'bri.webp',         'name'=>'BRI',        'w'=>100, 'h'=>40],
-        ['file'=>'bni.webp',         'name'=>'BNI',        'w'=>62,  'h'=>21],
-        ['file'=>'ovo.webp',         'name'=>'OVO',        'w'=>68,  'h'=>28],
-        ['file'=>'linkaja.webp',     'name'=>'LinkAja',    'w'=>30,  'h'=>30],
-        ['file'=>'qris.webp',        'name'=>'QRIS',       'w'=>40,  'h'=>40],
-        ['file'=>'mastercard.webp',  'name'=>'Mastercard', 'w'=>44,  'h'=>27],
-        ['file'=>'atm_bersama.webp', 'name'=>'ATM Bersama','w'=>42,  'h'=>42],
-        ['file'=>'g4158.webp',       'name'=>'Partner',    'w'=>58,  'h'=>19],
+        ['file'=>'webp/mandiri.webp', 'name'=>'Bank Mandiri',       'w'=>108, 'h'=>38],
+        ['file'=>'permata.svg',       'name'=>'PermataBank',        'w'=>120, 'h'=>34],
+        ['file'=>'webp/gopay.webp',   'name'=>'GoPay',              'w'=>105, 'h'=>38],
+        ['file'=>'webp/bri.webp',     'name'=>'BRI',                'w'=>105, 'h'=>38],
+        ['file'=>'webp/bni.webp',     'name'=>'BNI',                'w'=>74,  'h'=>25],
+        ['file'=>'webp/qris.webp',    'name'=>'GoPay Dynamic QRIS', 'w'=>52,  'h'=>36],
+        ['file'=>'cimb.svg',          'name'=>'CIMB Niaga',         'w'=>120, 'h'=>34],
+        ['file'=>'bsi.png',           'name'=>'BSI',                'w'=>100, 'h'=>38],
     ];
 @endphp
 <section id="partner-pembayaran" class="partner-pembayaran-section relative py-16 overflow-hidden" style="background-color: #F8EDD8;">
@@ -38,12 +38,12 @@
             <div class="marquee-track marquee-row1 flex flex-row flex-nowrap items-center gap-10 w-max">
                 @foreach ([1, 2] as $c)
                     @foreach ($row1 as $p)
-                        <div class="shrink-0 flex items-center justify-center w-[110px] h-[40px]" title="{{ $p['name'] }}">
+                        <div class="shrink-0 flex items-center justify-center w-[120px] h-[40px]" title="{{ $p['name'] }}">
                             <img loading="lazy" decoding="async" width="{{ $p['w'] }}" height="{{ $p['h'] }}"
-                                 src="{{ asset('images/partner-pembayaran/webp/'.$p['file']) }}"
+                                 src="{{ asset('images/partner-pembayaran/'.$p['file']) }}"
                                  alt="{{ $p['name'] }}"
                                  draggable="false"
-                                 class="block max-w-full max-h-[36px] w-auto h-auto object-contain opacity-75 hover:opacity-100 transition-opacity select-none">
+                                 class="block max-w-full max-h-[36px] w-auto h-auto object-contain opacity-80 hover:opacity-100 transition-opacity select-none">
                         </div>
                     @endforeach
                 @endforeach
@@ -54,12 +54,12 @@
             <div class="marquee-track marquee-row2 flex flex-row flex-nowrap items-center gap-10 w-max">
                 @foreach ([1, 2] as $c)
                     @foreach ($row2 as $p)
-                        <div class="shrink-0 flex items-center justify-center w-[110px] h-[40px]" title="{{ $p['name'] }}">
+                        <div class="shrink-0 flex items-center justify-center w-[120px] h-[40px]" title="{{ $p['name'] }}">
                             <img loading="lazy" decoding="async" width="{{ $p['w'] }}" height="{{ $p['h'] }}"
-                                 src="{{ asset('images/partner-pembayaran/webp/'.$p['file']) }}"
+                                 src="{{ asset('images/partner-pembayaran/'.$p['file']) }}"
                                  alt="{{ $p['name'] }}"
                                  draggable="false"
-                                 class="block max-w-full max-h-[36px] w-auto h-auto object-contain opacity-75 hover:opacity-100 transition-opacity select-none">
+                                 class="block max-w-full max-h-[36px] w-auto h-auto object-contain opacity-80 hover:opacity-100 transition-opacity select-none">
                         </div>
                     @endforeach
                 @endforeach

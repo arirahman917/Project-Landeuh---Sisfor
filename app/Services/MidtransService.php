@@ -14,32 +14,50 @@ class MidtransService
     /**
      * Resolve sanitized Midtrans credentials and mode from config/environment.
      */
+    /**
+     * Resolve sanitized Midtrans credentials and mode from disk .env (avoiding stale FastCGI/lshttpd env) or config.
+     */
     public function resolveConfig(): array
     {
-        $rawIsProd = config('services.midtrans.is_production')
+        $diskEnv = [];
+        if (!app()->runningUnitTests()) {
+            $hostingerEnv = dirname(base_path()) . DIRECTORY_SEPARATOR . 'hbuilds' . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . '.env';
+            $localEnv = base_path('.env');
+            // Merge local .env first, then let Hostinger hbuilds Variabel environment override if present
+            $diskEnv = array_merge(
+                $this->readMidtransKeysFromDotEnv($localEnv),
+                $this->readMidtransKeysFromDotEnv($hostingerEnv)
+            );
+        }
+
+        $rawIsProd = $diskEnv['MIDTRANS_IS_PRODUCTION']
+            ?? config('services.midtrans.is_production')
             ?? (env('MIDTRANS_IS_PRODUCTION')
             ?? ($_ENV['MIDTRANS_IS_PRODUCTION']
             ?? ($_SERVER['MIDTRANS_IS_PRODUCTION'] ?? false)));
 
         $isProduction = filter_var($rawIsProd, FILTER_VALIDATE_BOOLEAN);
 
-        $rawServerKey = config('services.midtrans.server_key')
+        $rawServerKey = $diskEnv['MIDTRANS_SERVER_KEY']
+            ?? (config('services.midtrans.server_key')
             ?: (env('MIDTRANS_SERVER_KEY')
             ?: ($_ENV['MIDTRANS_SERVER_KEY']
             ?? ($_SERVER['MIDTRANS_SERVER_KEY']
-            ?? (getenv('MIDTRANS_SERVER_KEY') ?: ''))));
+            ?? (getenv('MIDTRANS_SERVER_KEY') ?: '')))));
 
-        $rawClientKey = config('services.midtrans.client_key')
+        $rawClientKey = $diskEnv['MIDTRANS_CLIENT_KEY']
+            ?? (config('services.midtrans.client_key')
             ?: (env('MIDTRANS_CLIENT_KEY')
             ?: ($_ENV['MIDTRANS_CLIENT_KEY']
             ?? ($_SERVER['MIDTRANS_CLIENT_KEY']
-            ?? (getenv('MIDTRANS_CLIENT_KEY') ?: ''))));
+            ?? (getenv('MIDTRANS_CLIENT_KEY') ?: '')))));
 
-        $rawSignatureKey = config('services.midtrans.signature_key')
+        $rawSignatureKey = $diskEnv['MIDTRANS_SIGNATURE_KEY']
+            ?? (config('services.midtrans.signature_key')
             ?: (env('MIDTRANS_SIGNATURE_KEY')
             ?: ($_ENV['MIDTRANS_SIGNATURE_KEY']
             ?? ($_SERVER['MIDTRANS_SIGNATURE_KEY']
-            ?? (getenv('MIDTRANS_SIGNATURE_KEY') ?: ''))));
+            ?? (getenv('MIDTRANS_SIGNATURE_KEY') ?: '')))));
 
         $serverKey = preg_replace('/[^A-Za-z0-9_-]/', '', (string) $rawServerKey);
         $clientKey = preg_replace('/[^A-Za-z0-9_-]/', '', (string) $rawClientKey);
@@ -157,16 +175,40 @@ class MidtransService
                 'snap_enabled' => ['bsi_va'],
             ];
         }
-        if (str_contains($lower, 'permata') || str_contains($lower, 'virtual account') || str_contains($lower, 'va')) {
+        if (str_contains($lower, 'cimb')) {
+            return [
+                'key' => 'cimb_va',
+                'label' => 'CIMB Niaga Virtual Account',
+                'category' => 'va',
+                'route' => 'payment.virtual-account',
+                'query' => ['va' => 'CIMB Niaga Virtual Account'],
+                'core_type' => 'bank_transfer',
+                'bank' => 'cimb',
+                'snap_enabled' => ['cimb_va'],
+            ];
+        }
+        if (str_contains($lower, 'permata')) {
             return [
                 'key' => 'permata_va',
+                'label' => 'PermataBank Virtual Account',
+                'category' => 'va',
+                'route' => 'payment.virtual-account',
+                'query' => ['va' => 'PermataBank Virtual Account'],
+                'core_type' => 'permata',
+                'bank' => 'permata',
+                'snap_enabled' => ['permata_va'],
+            ];
+        }
+        if (str_contains($lower, 'virtual account') || str_contains($lower, 'va')) {
+            return [
+                'key' => 'bni_va',
                 'label' => $clean ?: 'Virtual Account',
                 'category' => 'va',
                 'route' => 'payment.virtual-account',
-                'query' => ['va' => $clean ?: 'Virtual Account Lainnya'],
+                'query' => ['va' => $clean ?: 'BNI Virtual Account'],
                 'core_type' => 'bank_transfer',
-                'bank' => 'permata',
-                'snap_enabled' => ['permata_va'],
+                'bank' => 'bni',
+                'snap_enabled' => ['bni_va'],
             ];
         }
         if (str_contains($lower, 'atm')) {
@@ -825,6 +867,23 @@ class MidtransService
             ];
         }
 
+        if ($coreType === 'permata') {
+            return [
+                array_merge($base, [
+                    'payment_type' => 'permata',
+                    'permata' => [
+                        'recipient_name' => 'Landeuh Village',
+                    ],
+                    'custom_expiry' => $customExpiry,
+                ]),
+                array_merge($base, [
+                    'payment_type' => 'bank_transfer',
+                    'bank_transfer' => ['bank' => 'permata'],
+                    'custom_expiry' => $customExpiry,
+                ]),
+            ];
+        }
+
         if ($coreType === 'bank_transfer') {
             $primaryBank = $spec['bank'] ?? 'bca';
             $payloads = [
@@ -1079,6 +1138,43 @@ class MidtransService
             || str_contains($msg, 'not activated')
             || str_contains($msg, 'not supported')
             || str_contains($msg, 'cannot be used');
+    }
+
+    /**
+     * Read MIDTRANS_* variables from an .env file without relying on potentially stale FastCGI process env.
+     */
+    private function readMidtransKeysFromDotEnv(string $path): array
+    {
+        if (!is_file($path) || !is_readable($path)) {
+            return [];
+        }
+
+        $result = [];
+        $lines = @file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        if (!is_array($lines)) {
+            return [];
+        }
+
+        foreach ($lines as $line) {
+            $trimmed = trim($line);
+            if ($trimmed === '' || str_starts_with($trimmed, '#')) {
+                continue;
+            }
+            if (preg_match('/^(MIDTRANS_[A-Z0-9_]+)\s*=\s*(.*)$/', $trimmed, $m)) {
+                $val = trim($m[2]);
+                if (
+                    (str_starts_with($val, '"') && str_ends_with($val, '"')) ||
+                    (str_starts_with($val, "'") && str_ends_with($val, "'"))
+                ) {
+                    $val = substr($val, 1, -1);
+                }
+                if ($val !== '') {
+                    $result[$m[1]] = $val;
+                }
+            }
+        }
+
+        return $result;
     }
 
     private function midtransHttp(string $serverKey)

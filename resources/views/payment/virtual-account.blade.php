@@ -4,15 +4,17 @@
 @include('payment.partials.styles')
 
 @php
-    $methodRaw = strtolower((string) ($paymentData['method_key'] ?? $booking->metode_pembayaran ?? request('va') ?? 'bca'));
+    $methodRaw = strtolower((string) ($paymentData['method_key'] ?? $booking->metode_pembayaran ?? request('va') ?? 'bni'));
     $bankKey = strtolower((string) ($paymentData['bank'] ?? ''));
     if ($bankKey === '') {
         if (str_contains($methodRaw, 'mandiri')) $bankKey = 'mandiri';
         elseif (str_contains($methodRaw, 'bri')) $bankKey = 'bri';
         elseif (str_contains($methodRaw, 'bni')) $bankKey = 'bni';
         elseif (str_contains($methodRaw, 'bsi')) $bankKey = 'bsi';
+        elseif (str_contains($methodRaw, 'cimb')) $bankKey = 'cimb';
         elseif (str_contains($methodRaw, 'permata') || str_contains($methodRaw, 'lainnya')) $bankKey = 'permata';
-        else $bankKey = 'bca';
+        elseif (str_contains($methodRaw, 'bca')) $bankKey = 'bca';
+        else $bankKey = 'bni';
     }
 
     $bankMetaMap = [
@@ -21,9 +23,10 @@
         'bri' => ['title' => 'BRI Virtual Account (BRIVA)', 'logo' => 'bri.png', 'h' => '36px'],
         'bni' => ['title' => 'BNI Virtual Account', 'logo' => 'bni.png', 'h' => '28px'],
         'bsi' => ['title' => 'BSI Virtual Account', 'logo' => 'bsi.png', 'h' => '45px'],
-        'permata' => ['title' => 'Permata Virtual Account', 'logo' => 'va.png', 'h' => '40px'],
+        'cimb' => ['title' => 'CIMB Niaga Virtual Account', 'logo' => 'cimb.svg', 'h' => '32px'],
+        'permata' => ['title' => 'PermataBank Virtual Account', 'logo' => 'permata.svg', 'h' => '32px'],
     ];
-    $bankMeta = $bankMetaMap[$bankKey] ?? $bankMetaMap['bca'];
+    $bankMeta = $bankMetaMap[$bankKey] ?? $bankMetaMap['bni'];
 
     $vaNumber = $paymentData['va_number'] ?? null;
     $billerCode = $paymentData['biller_code'] ?? null;
@@ -97,17 +100,35 @@
                 'Konfirmasi pembayaran dan simpan struk.',
             ]],
         ],
+        'cimb' => [
+            ['title' => 'OCTO Mobile / OCTO Clicks CIMB Niaga', 'steps' => [
+                'Buka aplikasi <strong>OCTO Mobile</strong> atau masuk ke <strong>OCTO Clicks</strong>.',
+                'Pilih menu <strong>Transfer &gt; Virtual Account / Bill Payment</strong>.',
+                'Masukkan nomor Virtual Account CIMB Niaga: <strong>' . e($vaLabel) . '</strong>.',
+                'Pastikan nominal pembayaran sebesar <strong>IDR ' . e($nominalFormatted) . '</strong> sesuai, lalu konfirmasi transaksi dengan PIN.',
+            ]],
+            ['title' => 'ATM CIMB Niaga / Transfer Antar Bank', 'steps' => [
+                'Pilih menu <strong>Pembayaran &gt; Lanjut &gt; Virtual Account</strong> (atau Transfer ke Bank CIMB Niaga kode <strong>022</strong>).',
+                'Masukkan nomor Virtual Account: <strong>' . e($vaLabel) . '</strong>.',
+                'Konfirmasi nominal tagihan <strong>IDR ' . e($nominalFormatted) . '</strong> dan selesaikan transaksi.',
+            ]],
+        ],
         'permata' => [
-            ['title' => 'Transfer Antar Bank (ATM / Mobile Banking)', 'steps' => [
+            ['title' => 'PermataMobile X &amp; PermataNet', 'steps' => [
+                'Buka aplikasi <strong>PermataMobile X</strong> lalu pilih menu <strong>Pay Bills / Pembayaran Tagihan &gt; Virtual Account</strong>.',
+                'Masukkan nomor Virtual Account PermataBank: <strong>' . e($vaLabel) . '</strong>.',
+                'Periksa rincian tagihan sebesar <strong>IDR ' . e($nominalFormatted) . '</strong>, lalu konfirmasi pembayaran.',
+            ]],
+            ['title' => 'Transfer Antar Bank (ATM / Mobile Banking Lain)', 'steps' => [
                 'Pilih menu <strong>Transfer Antar Bank</strong> pada ATM/Mobile Banking Anda.',
-                'Pilih bank tujuan: <strong>Bank Permata (Kode Bank: 013)</strong>.',
+                'Pilih bank tujuan: <strong>PermataBank (Kode Bank: 013)</strong>.',
                 'Masukkan nomor Virtual Account: <strong>' . e($vaLabel) . '</strong> sebagai rekening tujuan.',
                 'Masukkan nominal pembayaran tepat sebesar <strong>IDR ' . e($nominalFormatted) . '</strong> dan konfirmasi transaksi.',
             ]],
         ],
     ];
 
-    $instructions = $instructionsMap[$bankKey] ?? $instructionsMap['bca'];
+    $instructions = $instructionsMap[$bankKey] ?? $instructionsMap['bni'];
 @endphp
 
 <div class="va-page">
@@ -133,11 +154,18 @@
                     @if($isSnapMode)
                         <div style="background:#fff; border:1px solid #dfd4be; border-radius:0.65rem; padding:1.15rem; text-align:center;">
                             <p style="font-size:0.9rem; color:#444; margin-bottom:1rem;">
-                                Klik tombol di bawah untuk menampilkan nomor Virtual Account {{ $bankMeta['title'] }} melalui halaman aman Midtrans.
+                                Klik tombol di bawah untuk menampilkan nomor Virtual Account {{ $bankMeta['title'] }} sesuai nominal tagihan Anda.
                             </p>
                             <button type="button" class="va-btn-primary" onclick="openSnapFallback(@json($paymentData['snap_token']), @json($paymentData['redirect_url'] ?? null))">
-                                Buka Pembayaran {{ $bankMeta['title'] }}
+                                Tampilkan Nomor {{ $bankMeta['title'] }}
                             </button>
+                            @if(!empty($paymentData['redirect_url']))
+                                <div style="margin-top:0.75rem; font-size:0.82rem;">
+                                    <a href="{{ $paymentData['redirect_url'] }}" target="_blank" rel="noopener noreferrer" style="color:#3a523a; text-decoration:underline; font-weight:600;">
+                                        Atau buka halaman pembayaran resmi Midtrans →
+                                    </a>
+                                </div>
+                            @endif
                         </div>
                     @elseif($bankKey === 'mandiri' && ($billerCode || $billKey))
                         <div class="va-cred-grid">

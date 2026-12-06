@@ -38,6 +38,13 @@
                                 <button type="button" class="va-btn-primary" onclick="openSnapFallback(@json($paymentData['snap_token']), @json($paymentData['redirect_url'] ?? null))">
                                     Tampilkan QRIS via Midtrans
                                 </button>
+                                @if(!empty($paymentData['redirect_url']))
+                                    <div style="margin-top:0.75rem; font-size:0.82rem;">
+                                        <a href="{{ $paymentData['redirect_url'] }}" target="_blank" rel="noopener noreferrer" style="color:#3a523a; text-decoration:underline; font-weight:600;">
+                                            Atau buka halaman QRIS resmi Midtrans →
+                                        </a>
+                                    </div>
+                                @endif
                             </div>
                         @elseif($qrUrl)
                             <div class="qris-img-frame">

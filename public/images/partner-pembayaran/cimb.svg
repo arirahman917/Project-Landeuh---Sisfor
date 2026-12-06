@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 44" role="img" aria-label="CIMB Niaga">
+  <rect x="2" y="6" width="32" height="32" rx="6" fill="#780000"/>
+  <path d="M10 14h11l6 8-6 8H10l6-8-6-8z" fill="#ED1C24"/>
+  <path d="M10 14h6l6 8-6 8h-6l6-8-6-8z" fill="#ffffff" fill-opacity="0.9"/>
+  <text x="43" y="28" font-family="Arial, Helvetica, sans-serif" font-size="18.5" font-weight="800" letter-spacing="0.4" fill="#780000">CIMB</text>
+  <text x="98" y="28" font-family="Arial, Helvetica, sans-serif" font-size="18.5" font-weight="700" letter-spacing="0.3" fill="#222222">NIAGA</text>
+</svg>

@@ -9,7 +9,7 @@
 @php
     $rawAdminWa = preg_replace('/[^0-9]/', '', (string) config('services.whatsapp.admin', '085779012797'));
     $adminWaNumber = str_starts_with($rawAdminWa, '0') ? '62' . substr($rawAdminWa, 1) : ($rawAdminWa ?: '6285779012797');
-    $isSandbox = !config('services.midtrans.is_production');
+    $isSandbox = !(app(\App\Services\MidtransService::class)->resolveConfig()['is_production'] ?? false);
 @endphp
 
 <style>

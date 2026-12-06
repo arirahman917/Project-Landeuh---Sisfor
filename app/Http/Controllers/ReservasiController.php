@@ -245,7 +245,7 @@ class ReservasiController extends Controller
         BookingPaymentSchema::ensureColumns();
 
         $pageMap = [
-            'virtual-account' => ['view' => 'payment.virtual-account', 'query' => 'va', 'default' => 'BCA Virtual Account'],
+            'virtual-account' => ['view' => 'payment.virtual-account', 'query' => 'va', 'default' => 'BNI Virtual Account'],
             'atm' => ['view' => 'payment.atm', 'query' => null, 'default' => 'ATM'],
             'minimarket' => ['view' => 'payment.minimarket', 'query' => 'market', 'default' => 'Alfamart / Alfamidi'],
             'qris' => ['view' => 'payment.qris', 'query' => null, 'default' => 'QRIS'],

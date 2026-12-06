@@ -288,6 +288,80 @@ class MidtransPaymentIntegrationTest extends TestCase
         $viewRes->assertDontSee('23:59:59', false);
     }
 
+    public function test_production_cimb_and_permata_va_and_only_active_methods_are_listed_on_ui(): void
+    {
+        $this->setProductionEnv('Mid-server-LIVE_KEY', 'Mid-client-LIVE_KEY');
+
+        Http::fake([
+            'https://api.midtrans.com/v2/charge' => function ($request) {
+                $body = $request->data();
+                if (($body['payment_type'] ?? null) === 'permata') {
+                    return Http::response([
+                        'status_code' => '201',
+                        'transaction_id' => 'trx-permata-001',
+                        'payment_type' => 'permata',
+                        'transaction_status' => 'pending',
+                        'permata_va_number' => '8778000111222333',
+                        'expiry_time' => Carbon::now()->addMinutes(30)->format('Y-m-d H:i:s'),
+                    ], 201);
+                }
+
+                return Http::response([
+                    'status_code' => '201',
+                    'transaction_id' => 'trx-cimb-001',
+                    'payment_type' => 'bank_transfer',
+                    'transaction_status' => 'pending',
+                    'va_numbers' => [['bank' => 'cimb', 'va_number' => '5249000123456789']],
+                    'expiry_time' => Carbon::now()->addMinutes(30)->format('Y-m-d H:i:s'),
+                ], 201);
+            },
+        ]);
+
+        // 1. CIMB Niaga VA
+        $bCimb = $this->createPendingBooking(1350000);
+        $this->postJson('/reservasi/get-snap-token', [
+            'no_pesanan' => $bCimb->no_pesanan,
+            'metode_pembayaran' => 'CIMB Niaga Virtual Account',
+        ])->assertStatus(200);
+        $this->get('/payment/virtual-account?booking_no=' . $bCimb->no_pesanan . '&va=CIMB%20Niaga%20Virtual%20Account')
+            ->assertStatus(200)
+            ->assertSee('CIMB Niaga Virtual Account', false)
+            ->assertSee('cimb.svg', false)
+            ->assertSee('5249000123456789', false);
+
+        // 2. PermataBank VA
+        $bPermata = $this->createPendingBooking(1550000);
+        $this->postJson('/reservasi/get-snap-token', [
+            'no_pesanan' => $bPermata->no_pesanan,
+            'metode_pembayaran' => 'PermataBank Virtual Account',
+        ])->assertStatus(200);
+        $this->get('/payment/virtual-account?booking_no=' . $bPermata->no_pesanan . '&va=PermataBank%20Virtual%20Account')
+            ->assertStatus(200)
+            ->assertSee('PermataBank Virtual Account', false)
+            ->assertSee('permata.svg', false)
+            ->assertSee('8778000111222333', false)
+            ->assertSee('1.550.000', false);
+
+        // 3. Metode Pembayaran page shows ONLY the 8 active Midtrans methods
+        $metodeView = $this->get('/reservasi/metode-pembayaran/' . $this->cabin->id . '?booking_no=' . $bPermata->no_pesanan);
+        $metodeView->assertStatus(200);
+        foreach (['Mandiri Virtual Account', 'BRI Virtual Account', 'BNI Virtual Account', 'BSI Virtual Account', 'CIMB Niaga Virtual Account', 'PermataBank Virtual Account', 'QRIS', 'GoPay'] as $active) {
+            $metodeView->assertSee($active, false);
+        }
+        foreach (['BCA Virtual Account', 'Alfamart / Alfamidi', 'Indomaret', 'ShopeePay', 'Kartu Kredit / Debit', 'id="radio-atm"'] as $inactive) {
+            $metodeView->assertDontSee($inactive, false);
+        }
+
+        // 4. Landing partner-pembayaran marquee shows ONLY active partners
+        $marqueeHtml = view('landing.sections.partner-pembayaran')->render();
+        foreach (['BSI', 'CIMB Niaga', 'GoPay Dynamic QRIS', 'BNI', 'BRI', 'GoPay', 'Bank Mandiri', 'PermataBank'] as $partner) {
+            $this->assertStringContainsString($partner, $marqueeHtml);
+        }
+        foreach (['Alfamart', 'Indomaret', 'DANA', 'ShopeePay', 'OVO', 'Mastercard', 'ATM Bersama', 'LinkAja'] as $removedPartner) {
+            $this->assertStringNotContainsString($removedPartner, $marqueeHtml);
+        }
+    }
+
     public function test_production_mandiri_va_renders_real_biller_code_and_bill_key(): void
     {
         $this->setProductionEnv('Mid-server-LIVE_KEY', 'Mid-client-LIVE_KEY');
