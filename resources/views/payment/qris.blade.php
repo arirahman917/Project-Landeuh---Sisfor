@@ -24,8 +24,8 @@
                 <div class="va-card">
                     <div class="va-title">
                         <span>QRIS</span>
-                        <div style="height:36px; display:flex; align-items:center; justify-content:flex-end;">
-                            <img src="{{ asset('images/partner-pembayaran/qris.png') }}" alt="QRIS" width="90" height="36" style="height:36px;width:auto;object-fit:contain;">
+                        <div style="height:28px; display:flex; align-items:center; justify-content:flex-end;">
+                            <img src="{{ asset('images/partner-pembayaran/qris.png') }}" alt="QRIS" width="65" height="26" style="height:26px;width:auto;object-fit:contain;">
                         </div>
                     </div>
 

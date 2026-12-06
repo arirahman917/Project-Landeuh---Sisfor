@@ -19,7 +19,7 @@
         'gopay' => [
             'name' => 'GoPay',
             'logo' => 'gopay.png',
-            'h' => '34px',
+            'h' => '24px',
             'steps' => [
                 'Buka aplikasi <strong>Gojek</strong> atau <strong>GoPay</strong> di smartphone Anda.',
                 'Klik tombol <strong>Buka Aplikasi GoPay</strong> (jika menggunakan HP) atau pindai QR Code di atas.',

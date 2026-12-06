@@ -1,23 +1,23 @@
 @php
     $row1 = [
-        ['file'=>'bsi.png',           'name'=>'BSI',                'w'=>100, 'h'=>38],
-        ['file'=>'cimb.svg',          'name'=>'CIMB Niaga',         'w'=>120, 'h'=>34],
+        ['file'=>'bsi.png',           'name'=>'BSI',                'w'=>96,  'h'=>26],
+        ['file'=>'cimb.svg',          'name'=>'CIMB Niaga',         'w'=>116, 'h'=>24],
         ['file'=>'webp/qris.webp',    'name'=>'QRIS',               'w'=>52,  'h'=>36],
         ['file'=>'webp/bni.webp',     'name'=>'BNI',                'w'=>74,  'h'=>25],
         ['file'=>'webp/bri.webp',     'name'=>'BRI',                'w'=>105, 'h'=>38],
         ['file'=>'webp/gopay.webp',   'name'=>'GoPay',              'w'=>105, 'h'=>38],
         ['file'=>'webp/mandiri.webp', 'name'=>'Bank Mandiri',       'w'=>108, 'h'=>38],
-        ['file'=>'permata.svg',       'name'=>'PermataBank',        'w'=>120, 'h'=>34],
+        ['file'=>'permata.svg',       'name'=>'PermataBank',        'w'=>118, 'h'=>24],
     ];
     $row2 = [
         ['file'=>'webp/mandiri.webp', 'name'=>'Bank Mandiri',       'w'=>108, 'h'=>38],
-        ['file'=>'permata.svg',       'name'=>'PermataBank',        'w'=>120, 'h'=>34],
+        ['file'=>'permata.svg',       'name'=>'PermataBank',        'w'=>118, 'h'=>24],
         ['file'=>'webp/gopay.webp',   'name'=>'GoPay',              'w'=>105, 'h'=>38],
         ['file'=>'webp/bri.webp',     'name'=>'BRI',                'w'=>105, 'h'=>38],
         ['file'=>'webp/bni.webp',     'name'=>'BNI',                'w'=>74,  'h'=>25],
         ['file'=>'webp/qris.webp',    'name'=>'QRIS',               'w'=>52,  'h'=>36],
-        ['file'=>'cimb.svg',          'name'=>'CIMB Niaga',         'w'=>120, 'h'=>34],
-        ['file'=>'bsi.png',           'name'=>'BSI',                'w'=>100, 'h'=>38],
+        ['file'=>'cimb.svg',          'name'=>'CIMB Niaga',         'w'=>116, 'h'=>24],
+        ['file'=>'bsi.png',           'name'=>'BSI',                'w'=>96,  'h'=>26],
     ];
 @endphp
 <section id="partner-pembayaran" class="partner-pembayaran-section relative py-16 overflow-hidden" style="background-color: #F8EDD8;">

@@ -18,13 +18,13 @@
     }
 
     $bankMetaMap = [
-        'bca' => ['title' => 'BCA Virtual Account', 'logo' => 'bca.png', 'h' => '28px'],
-        'mandiri' => ['title' => 'Mandiri Virtual Account / Bill Payment', 'logo' => 'mandiri.png', 'h' => '45px'],
-        'bri' => ['title' => 'BRI Virtual Account (BRIVA)', 'logo' => 'bri.png', 'h' => '36px'],
-        'bni' => ['title' => 'BNI Virtual Account', 'logo' => 'bni.png', 'h' => '28px'],
-        'bsi' => ['title' => 'BSI Virtual Account', 'logo' => 'bsi.png', 'h' => '45px'],
-        'cimb' => ['title' => 'CIMB Niaga Virtual Account', 'logo' => 'cimb.svg', 'h' => '32px'],
-        'permata' => ['title' => 'PermataBank Virtual Account', 'logo' => 'permata.svg', 'h' => '32px'],
+        'bca' => ['title' => 'BCA Virtual Account', 'logo' => 'bca.png', 'h' => '26px'],
+        'mandiri' => ['title' => 'Mandiri Virtual Account / Bill Payment', 'logo' => 'mandiri.png', 'h' => '26px'],
+        'bri' => ['title' => 'BRI Virtual Account (BRIVA)', 'logo' => 'bri.png', 'h' => '24px'],
+        'bni' => ['title' => 'BNI Virtual Account', 'logo' => 'bni.png', 'h' => '22px'],
+        'bsi' => ['title' => 'BSI Virtual Account', 'logo' => 'bsi.png', 'h' => '26px'],
+        'cimb' => ['title' => 'CIMB Niaga Virtual Account', 'logo' => 'cimb.svg', 'h' => '26px'],
+        'permata' => ['title' => 'PermataBank Virtual Account', 'logo' => 'permata.svg', 'h' => '26px'],
     ];
     $bankMeta = $bankMetaMap[$bankKey] ?? $bankMetaMap['bni'];
 

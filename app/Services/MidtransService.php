@@ -380,15 +380,13 @@ class MidtransService
             if ($grossAmount < $minAmount) {
                 $eligible = false;
                 $reason = sprintf(
-                    'Minimal transaksi %s adalah IDR %s.',
-                    $spec['label'],
+                    'Minimal transaksi IDR %s',
                     number_format($minAmount, 0, ',', '.')
                 );
             } elseif ($maxAmount !== null && $grossAmount > $maxAmount) {
                 $eligible = false;
                 $reason = sprintf(
-                    'Nominal pesanan melebihi batas maksimal %s (maks. IDR %s).',
-                    $spec['label'],
+                    'Maksimal transaksi IDR %s',
                     number_format($maxAmount, 0, ',', '.')
                 );
             }
@@ -397,8 +395,7 @@ class MidtransService
         $helperNote = null;
         if ($eligible && $softMaxAmount !== null && $grossAmount !== null && $grossAmount > $softMaxAmount) {
             $helperNote = sprintf(
-                'Maks. IDR %s (khusus akun GoPay terverifikasi/GoPay Plus; non-verifikasi maks. IDR %s).',
-                number_format((int) $maxAmount, 0, ',', '.'),
+                'Maks. IDR %s (non-GoPay Plus)',
                 number_format($softMaxAmount, 0, ',', '.')
             );
         } elseif (!$eligible) {

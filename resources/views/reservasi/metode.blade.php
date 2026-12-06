@@ -59,26 +59,26 @@
 .pay-method-row.open .chevron{transform:rotate(180deg)}
 .pay-method-header .radio-left{display:flex;align-items:center;gap:0.8rem;min-width:0;flex:1;padding:0.55rem 0}
 .pay-method-header input[type="radio"]{accent-color:#3a523a;width:16px;height:16px;cursor:pointer;flex-shrink:0}
-.pay-method-header .logos{display:flex;gap:0.75rem;align-items:center;justify-content:flex-end;flex-shrink:0}
-.pay-method-header .logos img{object-fit:contain;object-position:right center}
+.pay-method-header .logos{display:flex;gap:0.5rem;align-items:center;justify-content:flex-end;flex-shrink:0;width:clamp(84px, 25vw, 114px)}
+.pay-method-header .logos img{height:var(--logo-h, clamp(17px, 4vw, 22px));width:auto;max-width:100%;object-fit:contain;object-position:right center;display:block}
 .pay-method-content{display:none;padding:0 1rem 1rem 1rem}
 .pay-method-row.open .accordion-content{display:block}
 .pay-method-row.selected .direct-content{display:block}
-.pay-radio{display:flex;align-items:center;justify-content:space-between;gap:0.75rem;padding:0.65rem 1rem;min-height:70px;border:1px solid #dfd4be;border-radius:0.6rem;margin-bottom:0.5rem;cursor:pointer;transition:0.2s;background:#fff}
+.pay-radio{display:flex;align-items:center;justify-content:space-between;gap:0.65rem;padding:0.7rem 0.9rem;min-height:66px;border:1px solid #dfd4be;border-radius:0.6rem;margin-bottom:0.5rem;cursor:pointer;transition:0.2s;background:#fff}
 .pay-radio:hover{border-color:#3a523a;background:#f9f9f5}
-.pay-radio input[type=radio]{accent-color:#3a523a;margin-right:0.25rem;flex-shrink:0}
-.pay-radio .logo-wrapper{display:flex;justify-content:flex-end;align-items:center;flex-shrink:0}
-.pay-radio img{object-fit:contain;object-position:right center}
-.pay-radio label{display:block;font-size:0.85rem;font-weight:600;cursor:pointer;line-height:1.35}
-.method-label-col{display:flex;flex-direction:column;gap:0.15rem;flex:1;min-width:0}
-.method-label-col label{font-size:0.9rem;font-weight:600;color:#1f2937;line-height:1.35}
-.method-subtitle{font-size:0.74rem;font-weight:400;color:#6b7280;line-height:1.35}
-.method-limit-status{display:flex;flex-wrap:wrap;gap:0.25rem}
-.method-limit-badge{display:inline-flex;align-items:center;gap:0.28rem;font-size:0.72rem;font-weight:600;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;border-radius:0.375rem;padding:0.15rem 0.5rem;margin-top:0.15rem;width:fit-content;max-width:100%}
-.method-soft-note{display:inline-flex;align-items:center;gap:0.28rem;font-size:0.72rem;font-weight:500;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:0.375rem;padding:0.15rem 0.5rem;margin-top:0.15rem;width:fit-content;max-width:100%}
-.pay-radio.is-disabled,.pay-method-row.is-disabled .pay-method-header{opacity:0.58;background:#f5f0e6;cursor:not-allowed;border-color:#e2d8c5}
+.pay-radio input[type=radio]{accent-color:#3a523a;margin-right:0.2rem;flex-shrink:0}
+.pay-radio .logo-wrapper{display:flex;justify-content:flex-end;align-items:center;flex-shrink:0;width:clamp(84px, 25vw, 114px)}
+.pay-radio img{height:var(--logo-h, clamp(18px, 4.2vw, 22px));width:auto;max-width:100%;object-fit:contain;object-position:right center;display:block}
+.method-label-col{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:0.55rem;row-gap:0.12rem;flex:1;min-width:0}
+.method-label-col label{font-size:clamp(0.84rem, 2.5vw, 0.92rem);font-weight:600;color:#1f2937;cursor:pointer;line-height:1.3;white-space:nowrap}
+.method-subtitle{flex-basis:100%;font-size:clamp(0.7rem, 2.2vw, 0.76rem);font-weight:400;color:#554f44;line-height:1.3}
+.method-limit-status{display:inline-flex;align-items:baseline;min-width:0;max-width:100%}
+.method-limit-status:empty{display:none}
+.method-limit-badge{display:inline;font-size:clamp(0.62rem, 2.2vw, 0.74rem);font-weight:500;color:#991b1b;background:transparent;border:none;padding:0;margin:0;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.method-soft-note{display:inline;font-size:clamp(0.62rem, 2.1vw, 0.74rem);font-weight:500;color:#92400e;background:transparent;border:none;padding:0;margin:0;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.pay-radio.is-disabled,.pay-method-row.is-disabled .pay-method-header{opacity:0.65;background:#f5f0e6;cursor:not-allowed;border-color:#e2d8c5}
 .pay-radio.is-disabled:hover,.pay-method-row.is-disabled .pay-method-header:hover{background:#f5f0e6;border-color:#e2d8c5}
-.pay-radio.is-disabled label,.pay-method-row.is-disabled .method-label-col label{cursor:not-allowed;color:#6b7280}
+.pay-radio.is-disabled label,.pay-method-row.is-disabled .method-label-col label{cursor:not-allowed;color:#57534e}
 .pay-radio.is-disabled input[type=radio],.pay-method-row.is-disabled input[type=radio]{cursor:not-allowed}
 .pay-info-box{background:#fff;border:1px solid #eee;border-radius:0.75rem;padding:0.8rem 1rem;font-size:0.78rem;color:#666;margin-bottom:0.75rem}
 .pay-info-box ul{margin:0.3rem 0 0 1rem;list-style:disc}
@@ -169,18 +169,18 @@
                 $methodEligibility = $methodEligibility ?? [];
                 $methods = [
                     ['key'=>'va','title'=>'Virtual Account','type'=>'accordion','open'=>true,'items'=>[
-                        ['val'=>'Mandiri Virtual Account','logo'=>'mandiri.png', 'w'=>110, 'h'=>28],
-                        ['val'=>'BRI Virtual Account','logo'=>'bri.png', 'w'=>96, 'h'=>24],
-                        ['val'=>'BNI Virtual Account','logo'=>'bni.png', 'w'=>74, 'h'=>18],
-                        ['val'=>'BSI Virtual Account','logo'=>'bsi.png', 'w'=>96, 'h'=>30],
-                        ['val'=>'CIMB Niaga Virtual Account','logo'=>'cimb.svg', 'w'=>115, 'h'=>24],
-                        ['val'=>'PermataBank Virtual Account','logo'=>'permata.svg', 'w'=>115, 'h'=>24],
+                        ['val'=>'Mandiri Virtual Account','logo'=>'mandiri.png', 'minH'=>19, 'maxH'=>24],
+                        ['val'=>'BRI Virtual Account','logo'=>'bri.png', 'minH'=>17, 'maxH'=>21],
+                        ['val'=>'BNI Virtual Account','logo'=>'bni.png', 'minH'=>16, 'maxH'=>20],
+                        ['val'=>'BSI Virtual Account','logo'=>'bsi.png', 'minH'=>19, 'maxH'=>24],
+                        ['val'=>'CIMB Niaga Virtual Account','logo'=>'cimb.svg', 'minH'=>18, 'maxH'=>22],
+                        ['val'=>'PermataBank Virtual Account','logo'=>'permata.svg', 'minH'=>18, 'maxH'=>22],
                     ]],
-                    ['key'=>'qris','title'=>'QRIS','type'=>'direct','subtitle'=>'Scan pakai GoPay, DANA, OVO, SeaBank, BCA, m-Banking, dll','logos'=>[
-                        ['file'=>'qris.png', 'h'=>34],
+                    ['key'=>'qris','title'=>'QRIS','type'=>'direct','subtitle'=>'Scan pakai e-Wallet / mbanking','logos'=>[
+                        ['file'=>'qris.png', 'minH'=>17, 'maxH'=>21],
                     ]],
                     ['key'=>'gopay','title'=>'GoPay','type'=>'direct','subtitle'=>'Bayar langsung melalui aplikasi GoPay / Gojek','logos'=>[
-                        ['file'=>'gopay.png', 'h'=>34]
+                        ['file'=>'gopay.png', 'minH'=>17, 'maxH'=>21]
                     ]],
                 ];
                 @endphp
@@ -220,16 +220,10 @@
                                            onchange="handlePaymentChange(this)">
                                     <div class="method-label-col">
                                         <label for="radio-{{Str::slug($item['val'])}}" onclick="event.stopPropagation()">{{$item['val']}}</label>
-                                        <div class="method-limit-status">
-                                            @if($isDisabled && !empty($elig['reason']))
-                                                <span class="method-limit-badge">{{ $elig['reason'] }}</span>
-                                            @elseif(!empty($elig['helper_note']))
-                                                <span class="method-soft-note">{{ $elig['helper_note'] }}</span>
-                                            @endif
-                                        </div>
+                                        <div class="method-limit-status">@if($isDisabled && !empty($elig['reason']))<span class="method-limit-badge">{{ $elig['reason'] }}</span>@elseif(!empty($elig['helper_note']))<span class="method-soft-note">{{ $elig['helper_note'] }}</span>@endif</div>
                                     </div>
                                     <div class="logo-wrapper">
-                                        <img src="{{ asset('images/partner-pembayaran/'.$item['logo']) }}" onerror="this.style.display='none'" alt="{{$item['val']}}" style="{{ isset($item['w']) ? 'max-width:'.$item['w'].'px;' : '' }} {{ isset($item['h']) ? 'height:'.$item['h'].'px;' : '' }}">
+                                        <img src="{{ asset('images/partner-pembayaran/'.$item['logo']) }}" onerror="this.style.display='none'" alt="{{$item['val']}}" style="--logo-h: clamp({{$item['minH']}}px, 4.2vw, {{$item['maxH']}}px);">
                                     </div>
                                 </div>
                                 @endforeach
@@ -258,22 +252,16 @@
                                        onchange="handlePaymentChange(this)">
                                 <div class="method-label-col">
                                     <label for="radio-{{$m['key']}}" onclick="event.stopPropagation()">{{$m['title']}}</label>
-                                    @if(!empty($m['subtitle']))
+                                    <div class="method-limit-status">@if($isDisabled && !empty($elig['reason']))<span class="method-limit-badge">{{ $elig['reason'] }}</span>@elseif(!empty($elig['helper_note']))<span class="method-soft-note">{{ $elig['helper_note'] }}</span>@endif</div>
+                                    @if(!($isDisabled && !empty($elig['reason'])) && !empty($m['subtitle']))
                                         <span class="method-subtitle">{{ $m['subtitle'] }}</span>
                                     @endif
-                                    <div class="method-limit-status">
-                                        @if($isDisabled && !empty($elig['reason']))
-                                            <span class="method-limit-badge">{{ $elig['reason'] }}</span>
-                                        @elseif(!empty($elig['helper_note']))
-                                            <span class="method-soft-note">{{ $elig['helper_note'] }}</span>
-                                        @endif
-                                    </div>
                                 </div>
                             </div>
                             <div class="logos" id="logos-{{$m['key']}}">
                                 @if(!empty($m['logos']))
                                     @foreach($m['logos'] as $logo)
-                                        <img src="{{ asset('images/partner-pembayaran/'.$logo['file']) }}" onerror="this.style.display='none'" alt="{{$m['title']}}" style="{{ isset($logo['w']) ? 'width:'.$logo['w'].'px;' : '' }} {{ isset($logo['h']) ? 'height:'.$logo['h'].'px;' : '' }}">
+                                        <img src="{{ asset('images/partner-pembayaran/'.$logo['file']) }}" onerror="this.style.display='none'" alt="{{$m['title']}}" style="--logo-h: clamp({{$logo['minH']}}px, 4vw, {{$logo['maxH']}}px);">
                                     @endforeach
                                 @endif
                             </div>
@@ -987,18 +975,19 @@ function updateBookingStatus(bookingNo, status, method, result) {
                 let reason = '';
                 let note = '';
 
-                const labelName = container.getAttribute('data-method-row') || 'metode ini';
                 if (fallbackTotal < minAmt) {
-                    reason = `Minimal transaksi ${labelName} adalah IDR ${minAmt.toLocaleString('id-ID')}.`;
+                    reason = `Minimal transaksi IDR ${minAmt.toLocaleString('id-ID')}`;
                 } else if (maxAmt !== null && fallbackTotal > maxAmt) {
-                    reason = `Nominal pesanan melebihi batas maksimal ${labelName} (maks. IDR ${maxAmt.toLocaleString('id-ID')}).`;
+                    reason = `Maksimal transaksi IDR ${maxAmt.toLocaleString('id-ID')}`;
                 } else if (softAmt !== null && fallbackTotal > softAmt) {
-                    note = `Maks. IDR ${(maxAmt || softAmt).toLocaleString('id-ID')} (khusus akun GoPay terverifikasi/GoPay Plus; non-verifikasi maks. IDR ${softAmt.toLocaleString('id-ID')}).`;
+                    note = `Maks. IDR ${softAmt.toLocaleString('id-ID')} (non-GoPay Plus)`;
                 }
 
                 const disabled = reason !== '';
                 container.classList.toggle('is-disabled', disabled);
                 container.setAttribute('aria-disabled', disabled ? 'true' : 'false');
+                const sub = container.querySelector('.method-subtitle');
+                if (sub) sub.style.display = disabled ? 'none' : '';
                 if (radio) {
                     radio.disabled = disabled;
                     if (disabled && radio.checked) radio.checked = false;

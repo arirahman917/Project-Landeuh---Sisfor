@@ -348,7 +348,7 @@ class MidtransPaymentIntegrationTest extends TestCase
         foreach (['Mandiri Virtual Account', 'BRI Virtual Account', 'BNI Virtual Account', 'BSI Virtual Account', 'CIMB Niaga Virtual Account', 'PermataBank Virtual Account', 'QRIS', 'GoPay'] as $active) {
             $metodeView->assertSee($active, false);
         }
-        $metodeView->assertSee('Scan pakai GoPay, DANA, OVO, SeaBank, BCA, m-Banking, dll', false);
+        $metodeView->assertSee('Scan pakai e-Wallet / mbanking', false);
         $metodeHtml = $metodeView->getContent();
         $this->assertSame(1, preg_match('/id="logos-qris">(.*?)<\/div>/s', $metodeHtml, $qrisLogosMatch));
         $this->assertStringContainsString('qris.png', $qrisLogosMatch[1]);
@@ -883,9 +883,9 @@ class MidtransPaymentIntegrationTest extends TestCase
             ->getContent();
 
         $this->assertMatchesRegularExpression('/id="radio-qris"[^>]*disabled/s', $html15m);
-        $this->assertStringContainsString('Nominal pesanan melebihi batas maksimal QRIS (maks. IDR 10.000.000).', $html15m);
+        $this->assertStringContainsString('Maksimal transaksi IDR 10.000.000', $html15m);
         $this->assertDoesNotMatchRegularExpression('/id="radio-gopay"[^>]*disabled/s', $html15m);
-        $this->assertStringContainsString('Maks. IDR 20.000.000 (khusus akun GoPay terverifikasi/GoPay Plus; non-verifikasi maks. IDR 2.000.000).', $html15m);
+        $this->assertStringContainsString('Maks. IDR 2.000.000 (non-GoPay Plus)', $html15m);
         $this->assertDoesNotMatchRegularExpression('/id="radio-mandiri-virtual-account"[^>]*disabled/s', $html15m);
 
         $this->postJson('/reservasi/get-snap-token', [
@@ -902,7 +902,7 @@ class MidtransPaymentIntegrationTest extends TestCase
 
         $this->assertMatchesRegularExpression('/id="radio-qris"[^>]*disabled/s', $html25m);
         $this->assertMatchesRegularExpression('/id="radio-gopay"[^>]*disabled/s', $html25m);
-        $this->assertStringContainsString('Nominal pesanan melebihi batas maksimal GoPay (maks. IDR 20.000.000).', $html25m);
+        $this->assertStringContainsString('Maksimal transaksi IDR 20.000.000', $html25m);
         $this->assertDoesNotMatchRegularExpression('/id="radio-cimb-niaga-virtual-account"[^>]*disabled/s', $html25m);
 
         $this->postJson('/reservasi/get-snap-token', [
@@ -918,7 +918,7 @@ class MidtransPaymentIntegrationTest extends TestCase
             ->getContent();
 
         $this->assertMatchesRegularExpression('/id="radio-cimb-niaga-virtual-account"[^>]*disabled/s', $html300m);
-        $this->assertStringContainsString('Nominal pesanan melebihi batas maksimal CIMB Niaga Virtual Account (maks. IDR 250.000.000).', $html300m);
+        $this->assertStringContainsString('Maksimal transaksi IDR 250.000.000', $html300m);
         foreach ([
             'radio-mandiri-virtual-account',
             'radio-bri-virtual-account',
@@ -941,7 +941,7 @@ class MidtransPaymentIntegrationTest extends TestCase
             ->assertStatus(200)
             ->getContent();
         $this->assertMatchesRegularExpression('/id="radio-bsi-virtual-account"[^>]*disabled/s', $html500);
-        $this->assertStringContainsString('Minimal transaksi BSI Virtual Account adalah IDR 1.000.', $html500);
+        $this->assertStringContainsString('Minimal transaksi IDR 1.000', $html500);
 
         $this->postJson('/reservasi/get-snap-token', [
             'no_pesanan' => $b500->no_pesanan,
