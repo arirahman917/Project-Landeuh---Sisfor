@@ -59,45 +59,80 @@ class UnitController extends Controller
         return view('admin.unit.index', compact('accommodations', 'dateSettings'));
     }
 
-    public function store(Request $request)
+    private function validateUnitRequest(Request $request): void
     {
-        $data = $request->except(['gambar']);
-        
-        $data['fasilitas'] = $request->fasilitas ? array_map('trim', explode(';', $request->fasilitas)) : [];
-        $data['makanan'] = $request->makanan ? array_map('trim', explode(';', $request->makanan)) : [];
-        $data['catatan'] = $request->catatan ? array_map('trim', explode(';', $request->catatan)) : [];
-        $data['merokok'] = $request->merokok == '1';
-        
-        // Pastikan input angka tidak bernilai null
-        $data['max_orang'] = (int) ($request->max_orang ?: 4);
-        $data['slot'] = (int) ($request->slot ?: 1);
-        $data['harga_weekday'] = (float) ($request->harga_weekday ?: 0);
-        $data['harga_weekend'] = (float) ($request->harga_weekend ?: 0);
-        $data['harga_highseason'] = (float) ($request->harga_highseason ?: 0);
+        $request->validate([
+            'judul' => 'required|string|max:255',
+            'jenis' => 'required|string|max:100',
+            'kasur' => 'nullable|string|max:255',
+            'max_orang' => 'nullable|integer|min:1|max:50',
+            'slot' => 'nullable|integer|min:1|max:100',
+            'harga_weekday' => 'nullable|numeric|min:0',
+            'harga_weekend' => 'nullable|numeric|min:0',
+            'harga_highseason' => 'nullable|numeric|min:0',
+        ], [
+            'judul.required' => 'Nama Kamar wajib diisi.',
+            'jenis.required' => 'Jenis Akomodasi wajib dipilih.',
+        ]);
+    }
 
-        $gambarArray = [];
-        if ($request->hasFile('gambar')) {
-            $files = is_array($request->file('gambar')) ? $request->file('gambar') : [$request->file('gambar')];
-            foreach ($files as $file) {
-                try {
-                    $cloudinary = new Cloudinary(env('CLOUDINARY_URL'));
-                    $result = $cloudinary->uploadApi()->upload($file->getRealPath(), [
-                        'folder' => 'landeuh-akomodasi',
-                        'format' => 'webp',
-                        'quality' => 'auto',
-                        'width' => 1200,
-                        'crop' => 'limit'
-                    ]);
-                    $gambarArray[] = $result['secure_url'];
-                } catch (\Throwable $e) {
-                    \Log::error('Cloudinary upload failed: ' . $e->getMessage());
-                    // Fallback to local storage if Cloudinary fails or is not configured
-                    $path = $file->store('images/akomodasi', 'public');
-                    $gambarArray[] = 'storage/' . $path;
-                }
+    private function parseSemicolonList(?string $raw): array
+    {
+        if (!$raw) {
+            return [];
+        }
+        return array_values(array_filter(array_map('trim', explode(';', $raw)), fn ($item) => $item !== ''));
+    }
+
+    private function uploadUnitImages(Request $request): array
+    {
+        $uploaded = [];
+        if (!$request->hasFile('gambar')) {
+            return $uploaded;
+        }
+
+        $files = is_array($request->file('gambar')) ? $request->file('gambar') : [$request->file('gambar')];
+        foreach ($files as $file) {
+            try {
+                $cloudinary = new Cloudinary(env('CLOUDINARY_URL'));
+                $result = $cloudinary->uploadApi()->upload($file->getRealPath(), [
+                    'folder' => 'landeuh-akomodasi',
+                    'format' => 'webp',
+                    'quality' => 'auto',
+                    'width' => 1200,
+                    'crop' => 'limit'
+                ]);
+                $uploaded[] = $result['secure_url'];
+            } catch (\Throwable $e) {
+                \Log::error('Cloudinary upload failed: ' . $e->getMessage());
+                $path = $file->store('images/akomodasi', 'public');
+                $uploaded[] = 'storage/' . $path;
             }
         }
-        
+
+        return $uploaded;
+    }
+
+    public function store(Request $request)
+    {
+        $this->validateUnitRequest($request);
+
+        $data = [
+            'judul' => trim((string) $request->input('judul')),
+            'jenis' => trim((string) $request->input('jenis')),
+            'kasur' => trim((string) $request->input('kasur', '')),
+            'fasilitas' => $this->parseSemicolonList($request->input('fasilitas')),
+            'makanan' => $this->parseSemicolonList($request->input('makanan')),
+            'catatan' => $this->parseSemicolonList($request->input('catatan')),
+            'merokok' => $request->has('merokok') ? ($request->merokok == '1') : false,
+            'max_orang' => (int) ($request->input('max_orang') ?: 4),
+            'slot' => (int) ($request->input('slot') ?: 1),
+            'harga_weekday' => (float) ($request->input('harga_weekday') ?: 0),
+            'harga_weekend' => (float) ($request->input('harga_weekend') ?: 0),
+            'harga_highseason' => (float) ($request->input('harga_highseason') ?: 0),
+        ];
+
+        $gambarArray = $this->uploadUnitImages($request);
         if (empty($gambarArray)) {
             $gambarArray[] = 'images/akomodasi/cabin1/a.webp'; // default fallback
         }
@@ -113,22 +148,28 @@ class UnitController extends Controller
     public function update(Request $request, $id)
     {
         $unit = Accommodation::findOrFail($id);
-        $data = $request->except(['gambar', '_method']);
-        
+        $this->validateUnitRequest($request);
+
+        $data = [
+            'judul' => trim((string) $request->input('judul')),
+            'jenis' => trim((string) $request->input('jenis')),
+        ];
+
+        if ($request->has('kasur')) {
+            $data['kasur'] = trim((string) $request->input('kasur', ''));
+        }
         if ($request->has('fasilitas')) {
-            $data['fasilitas'] = $request->fasilitas ? array_map('trim', explode(';', $request->fasilitas)) : [];
+            $data['fasilitas'] = $this->parseSemicolonList($request->input('fasilitas'));
         }
         if ($request->has('makanan')) {
-            $data['makanan'] = $request->makanan ? array_map('trim', explode(';', $request->makanan)) : [];
+            $data['makanan'] = $this->parseSemicolonList($request->input('makanan'));
         }
         if ($request->has('catatan')) {
-            $data['catatan'] = $request->catatan ? array_map('trim', explode(';', $request->catatan)) : [];
+            $data['catatan'] = $this->parseSemicolonList($request->input('catatan'));
         }
         if ($request->has('merokok')) {
             $data['merokok'] = $request->merokok == '1';
         }
-        
-        // Pastikan input angka tidak bernilai null
         if ($request->has('max_orang')) $data['max_orang'] = (int) ($request->max_orang ?: 4);
         if ($request->has('slot')) $data['slot'] = (int) ($request->slot ?: 1);
         if ($request->has('harga_weekday')) $data['harga_weekday'] = (float) ($request->harga_weekday ?: 0);
@@ -143,27 +184,7 @@ class UnitController extends Controller
             }, $existing);
         }
 
-        if ($request->hasFile('gambar')) {
-            $files = is_array($request->file('gambar')) ? $request->file('gambar') : [$request->file('gambar')];
-            foreach ($files as $file) {
-                try {
-                    $cloudinary = new Cloudinary(env('CLOUDINARY_URL'));
-                    $result = $cloudinary->uploadApi()->upload($file->getRealPath(), [
-                        'folder' => 'landeuh-akomodasi',
-                        'format' => 'webp',
-                        'quality' => 'auto',
-                        'width' => 1200,
-                        'crop' => 'limit'
-                    ]);
-                    $gambarArray[] = $result['secure_url'];
-                } catch (\Throwable $e) {
-                    \Log::error('Cloudinary upload failed: ' . $e->getMessage());
-                    // Fallback to local storage if Cloudinary fails or is not configured
-                    $path = $file->store('images/akomodasi', 'public');
-                    $gambarArray[] = 'storage/' . $path;
-                }
-            }
-        }
+        $gambarArray = array_merge($gambarArray, $this->uploadUnitImages($request));
         $data['gambar'] = $gambarArray;
 
         $unit->update($data);

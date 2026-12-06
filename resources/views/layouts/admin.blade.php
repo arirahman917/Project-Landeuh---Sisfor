@@ -58,6 +58,19 @@
         #sidebarOverlay {
             transition: opacity 0.35s ease;
         }
+
+        /* Pointer cursor affordance for enabled interactive controls */
+        button:not(:disabled),
+        select:not(:disabled),
+        a[href],
+        summary,
+        label[for] {
+            cursor: pointer;
+        }
+        button:disabled,
+        [aria-disabled="true"] {
+            cursor: not-allowed;
+        }
     </style>
     <script>
         let sidebarOpen = true;
@@ -152,6 +165,9 @@
             @yield('content')
         </main>
     </div>
+
+    {{-- Shared modern alert/validation modal --}}
+    @include('admin.components._modal-alert')
 
     {{-- Scripts stack --}}
     <script src="{{ asset('vendor/flatpickr/flatpickr.min.js') }}"></script>

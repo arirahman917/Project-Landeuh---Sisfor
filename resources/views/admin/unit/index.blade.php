@@ -284,6 +284,180 @@
 <script>
     const AKOMODASI_DATA = @json($accommodations);
     const DATE_SETTINGS = @json($dateSettings ?? []);
+
+    window.UnitFormHelper = (function () {
+        const ERROR_CLASSES = ['border-red-500', 'ring-2', 'ring-red-200', 'bg-red-50/40'];
+        const boundIds = new Set();
+
+        function clearField(el) {
+            if (!el) return;
+            el.classList.remove(...ERROR_CLASSES);
+            el.removeAttribute('aria-invalid');
+        }
+
+        function markField(el) {
+            if (!el) return;
+            el.classList.add(...ERROR_CLASSES);
+            el.setAttribute('aria-invalid', 'true');
+        }
+
+        return {
+            clearFields(ids) {
+                (ids || []).forEach(id => clearField(document.getElementById(id)));
+            },
+            bindAutoClear(ids) {
+                (ids || []).forEach(id => {
+                    if (boundIds.has(id)) return;
+                    const el = document.getElementById(id);
+                    if (!el) return;
+                    const evt = el.tagName === 'SELECT' ? 'change' : 'input';
+                    el.addEventListener(evt, () => {
+                        if (String(el.value || '').trim()) clearField(el);
+                    });
+                    boundIds.add(id);
+                });
+            },
+            validateRequired(fields) {
+                const missing = [];
+                (fields || []).forEach(({ id, label }) => {
+                    const el = document.getElementById(id);
+                    if (!el) return;
+                    if (!String(el.value || '').trim()) {
+                        markField(el);
+                        missing.push({ el, label });
+                    } else {
+                        clearField(el);
+                    }
+                });
+
+                if (missing.length > 0) {
+                    window.showAdminAlertModal({
+                        type: 'warning',
+                        title: 'Informasi Belum Lengkap',
+                        message: 'Mohon lengkapi informasi wajib berikut sebelum menyimpan unit akomodasi:',
+                        items: missing.map(m => m.label),
+                        buttonText: 'Lengkapi Sekarang',
+                        focusTarget: missing[0].el,
+                    });
+                    return false;
+                }
+                return true;
+            },
+            filterValidImages(files) {
+                const validFiles = [];
+                const oversizedNames = [];
+                files.forEach(file => {
+                    if (file.size > 2 * 1024 * 1024) {
+                        oversizedNames.push(`${file.name} (melebihi 2MB)`);
+                    } else {
+                        validFiles.push(file);
+                    }
+                });
+                if (oversizedNames.length > 0) {
+                    window.showAdminAlertModal({
+                        type: 'warning',
+                        title: 'Ukuran Gambar Melebihi Batas',
+                        message: 'Gambar berikut gagal dipilih karena ukurannya melebihi batas maksimal 2MB per file:',
+                        listHeading: 'File yang dilewati:',
+                        items: oversizedNames,
+                        buttonText: 'Mengerti',
+                    });
+                }
+                validFiles.sort((a, b) => a.name.localeCompare(b.name));
+                return validFiles;
+            },
+            submitForm({ url, formData, submitBtn, loadingHtml, defaultHtml, setSubmitting }) {
+                setSubmitting(true);
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = loadingHtml;
+
+                const resetBtn = () => {
+                    setSubmitting(false);
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = defaultHtml;
+                };
+
+                fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'Accept': 'application/json'
+                    },
+                    body: formData
+                })
+                .then(async res => {
+                    const data = await res.json().catch(() => ({}));
+                    return { ok: res.ok, status: res.status, data };
+                })
+                .then(({ ok, data }) => {
+                    if (ok && data.success) {
+                        const hashPage = window.location.hash.replace('#page=', '');
+                        window.location.href = window.location.pathname + '#page=' + (hashPage || '1');
+                        window.location.reload();
+                    } else {
+                        const validationErrors = data && data.errors
+                            ? Object.values(data.errors).flat().filter(Boolean)
+                            : [];
+                        window.showAdminAlertModal({
+                            type: 'error',
+                            title: 'Gagal Menyimpan Data',
+                            message: data.message || 'Terjadi kesalahan saat menyimpan data unit akomodasi.',
+                            listHeading: validationErrors.length ? 'Detail validasi:' : undefined,
+                            items: validationErrors,
+                            buttonText: 'Mengerti',
+                        });
+                        resetBtn();
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    window.showAdminAlertModal({
+                        type: 'error',
+                        title: 'Terjadi Kesalahan Jaringan',
+                        message: 'Tidak dapat terhubung ke server. Periksa koneksi Anda dan coba lagi.',
+                        buttonText: 'Mengerti',
+                    });
+                    resetBtn();
+                });
+            }
+        };
+    })();
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        const alertModal = document.getElementById('modalAdminAlert');
+        if (alertModal && !alertModal.classList.contains('hidden')) return;
+
+        const tambahModal = document.getElementById('modalTambahKamar');
+        if (tambahModal && !tambahModal.classList.contains('hidden')) {
+            window.closeModalTambah?.();
+            return;
+        }
+        const editModal = document.getElementById('modalEditKamar');
+        if (editModal && !editModal.classList.contains('hidden')) {
+            window.closeModalEdit?.();
+            return;
+        }
+        const deleteModal = document.getElementById('modalDeleteKamar');
+        if (deleteModal && !deleteModal.classList.contains('hidden')) {
+            window.closeDeleteModal?.();
+            return;
+        }
+        const liburModal = document.getElementById('modalLiburkanKamar');
+        if (liburModal && !liburModal.classList.contains('hidden')) {
+            window.closeLiburKamarModal?.();
+            return;
+        }
+        const listLiburModal = document.getElementById('modalListLibur');
+        if (listLiburModal && !listLiburModal.classList.contains('hidden')) {
+            window.closeModalListLibur?.();
+            return;
+        }
+        const kalenderModal = document.getElementById('modalKalender');
+        if (kalenderModal && kalenderModal.classList.contains('opacity-100')) {
+            window.closeKalenderModal?.();
+        }
+    });
 </script>
 <script>
 (function () {
@@ -623,12 +797,20 @@
                 window.location.href = window.location.pathname + '#page=' + currentPage;
                 window.location.reload();
             } else {
-                alert('Terjadi kesalahan saat menghapus data.');
+                showAdminAlertModal({
+                    type: 'error',
+                    title: 'Gagal Menghapus Data',
+                    message: data.message || 'Terjadi kesalahan saat menghapus data unit.'
+                });
             }
         })
         .catch(err => {
             console.error(err);
-            alert('Terjadi kesalahan jaringan.');
+            showAdminAlertModal({
+                type: 'error',
+                title: 'Terjadi Kesalahan Jaringan',
+                message: 'Terjadi kesalahan jaringan saat menghapus data.'
+            });
         });
     };
 
@@ -1330,16 +1512,28 @@
         const name = document.getElementById('liburKamar_name').value.trim();
         const dates = document.getElementById('liburKamar_dates').value.trim();
 
+        const missingLibur = [];
         if (accommodationIds.length === 0) {
-            alert('Pilih minimal satu kamar yang ingin diliburkan.');
-            return;
+            missingLibur.push('Pilih minimal satu kamar yang ingin diliburkan');
         }
         if (!name) {
-            alert('Masukkan nama periode atau alasan libur.');
-            return;
+            missingLibur.push('Nama periode atau alasan libur wajib diisi');
         }
         if (!dates) {
-            alert('Pilih tanggal libur.');
+            missingLibur.push('Tanggal libur belum dipilih');
+        }
+        if (missingLibur.length > 0) {
+            const focusId = accommodationIds.length === 0
+                ? null
+                : (!name ? 'liburKamar_name' : 'btnOpenKalenderLibur');
+            showAdminAlertModal({
+                type: 'warning',
+                title: 'Informasi Belum Lengkap',
+                message: 'Mohon lengkapi data berikut sebelum menerapkan tanggal libur:',
+                items: missingLibur,
+                buttonText: 'Lengkapi Sekarang',
+                focusTarget: focusId
+            });
             return;
         }
 
@@ -1366,14 +1560,22 @@
                 if (data.success) {
                     window.location.reload();
                 } else {
-                    alert('Gagal menyimpan: ' + data.message);
+                    showAdminAlertModal({
+                        type: 'error',
+                        title: 'Gagal Menyimpan Jadwal Libur',
+                        message: data.message || 'Terjadi kesalahan saat menyimpan data.'
+                    });
                     btn.disabled = false;
                     btn.innerHTML = '<iconify-icon icon="lucide:check"></iconify-icon> Terapkan Libur';
                 }
             })
             .catch(err => {
                 console.error(err);
-                alert('Terjadi kesalahan jaringan.');
+                showAdminAlertModal({
+                    type: 'error',
+                    title: 'Terjadi Kesalahan Jaringan',
+                    message: 'Tidak dapat terhubung ke server. Silakan coba lagi.'
+                });
                 btn.disabled = false;
                 btn.innerHTML = '<iconify-icon icon="lucide:check"></iconify-icon> Terapkan Libur';
             });
@@ -1405,7 +1607,11 @@
         })
         .catch(err => {
             console.error(err);
-            alert('Gagal memeriksa konflik pesanan.');
+            showAdminAlertModal({
+                type: 'error',
+                title: 'Gagal Memeriksa Konflik',
+                message: 'Gagal memeriksa konflik pesanan. Silakan coba lagi.'
+            });
         });
     };
 
@@ -1572,7 +1778,11 @@
                         }
 
                         if (hasBlockedDate) {
-                            alert('Beberapa tanggal di dalam rentang yang Anda pilih sudah terisi. Silakan pilih rentang tanggal lain.');
+                            showAdminAlertModal({
+                                type: 'warning',
+                                title: 'Tanggal Tidak Tersedia',
+                                message: 'Beberapa tanggal di dalam rentang yang Anda pilih sudah terisi. Silakan pilih rentang tanggal lain.'
+                            });
                             saveBtn.disabled = true;
                             saveBtn.className = 'px-2 py-1 rounded text-[10px] font-bold bg-stone-300 text-stone-500 cursor-not-allowed';
                         } else {
@@ -1599,7 +1809,11 @@
         })
         .catch(err => {
             console.error(err);
-            alert('Gagal mengambil tanggal ketersediaan.');
+            showAdminAlertModal({
+                type: 'error',
+                title: 'Gagal Mengambil Ketersediaan',
+                message: 'Gagal mengambil tanggal ketersediaan kamar.'
+            });
         });
     };
 
@@ -1607,7 +1821,11 @@
         const input = document.getElementById(`libur-resched-input-${bookingId}`);
         const dates = input.value.split(' to ');
         if (dates.length !== 2) {
-            alert('Pilih tanggal check-in dan check-out yang valid.');
+            showAdminAlertModal({
+                type: 'warning',
+                title: 'Tanggal Belum Dipilih',
+                message: 'Pilih tanggal check-in dan check-out yang valid terlebih dahulu.'
+            });
             return;
         }
 
@@ -1617,7 +1835,11 @@
         const origNights = window[`origNights_${bookingId}`];
 
         if (selectedNights !== origNights) {
-            alert(`Durasi menginap harus sama dengan pesanan awal yaitu ${origNights} malam. Saat ini Anda memilih ${selectedNights} malam.`);
+            showAdminAlertModal({
+                type: 'warning',
+                title: 'Durasi Menginap Tidak Sesuai',
+                message: `Durasi menginap harus sama dengan pesanan awal yaitu ${origNights} malam. Saat ini Anda memilih ${selectedNights} malam.`
+            });
             return;
         }
 
@@ -1642,14 +1864,22 @@
             if (data.success) {
                 recheckLiburKamarConflicts();
             } else {
-                alert('Gagal memindahkan jadwal: ' + data.message);
+                showAdminAlertModal({
+                    type: 'error',
+                    title: 'Gagal Memindahkan Jadwal',
+                    message: data.message || 'Gagal memindahkan jadwal pesanan.'
+                });
                 saveBtn.disabled = false;
                 saveBtn.innerHTML = 'Simpan';
             }
         })
         .catch(err => {
             console.error(err);
-            alert('Terjadi kesalahan jaringan.');
+            showAdminAlertModal({
+                type: 'error',
+                title: 'Terjadi Kesalahan Jaringan',
+                message: 'Tidak dapat terhubung ke server. Silakan coba lagi.'
+            });
             saveBtn.disabled = false;
             saveBtn.innerHTML = 'Simpan';
         });
@@ -1676,7 +1906,11 @@
         })
         .catch(err => {
             console.error(err);
-            alert('Gagal menyegarkan daftar bentrokan.');
+            showAdminAlertModal({
+                type: 'error',
+                title: 'Gagal Menyegarkan Bentrokan',
+                message: 'Gagal menyegarkan daftar bentrokan pesanan.'
+            });
         });
     }
 
@@ -1700,12 +1934,20 @@
             if (data.success) {
                 window.location.reload();
             } else {
-                alert('Gagal menghapus: ' + data.message);
+                showAdminAlertModal({
+                    type: 'error',
+                    title: 'Gagal Menghapus Jadwal Libur',
+                    message: data.message || 'Terjadi kesalahan saat menghapus jadwal libur.'
+                });
             }
         })
         .catch(err => {
             console.error(err);
-            alert('Kesalahan jaringan.');
+            showAdminAlertModal({
+                type: 'error',
+                title: 'Terjadi Kesalahan Jaringan',
+                message: 'Terjadi kesalahan jaringan. Silakan coba lagi.'
+            });
         });
     };
 
