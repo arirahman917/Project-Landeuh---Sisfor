@@ -577,6 +577,15 @@ class MidtransPaymentIntegrationTest extends TestCase
             'https://api.fonnte.com/*' => Http::response(['status' => true], 200),
         ]);
 
+        // Browser GET check returns active 200 status instead of confusing 405 stack trace
+        $this->getJson('/api/midtrans/notification')
+            ->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'status' => 'active',
+                'supported_method' => 'POST',
+            ]);
+
         // Midtrans Dashboard "Test notification URL" synthetic ping returns 200 OK safely without touching DB
         $testNotifId = 'payment_notif_test_M337951180_001';
         $this->postJson('/api/midtrans/notification', [
