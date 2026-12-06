@@ -25,7 +25,7 @@
                     <div class="va-title">
                         <span>QRIS</span>
                         <div style="height:36px; display:flex; align-items:center; justify-content:flex-end;">
-                            <img src="{{ asset('images/partner-pembayaran/qris.png') }}" alt="QRIS" style="height:36px;object-fit:contain;">
+                            <img src="{{ asset('images/partner-pembayaran/qris.png') }}" alt="QRIS" width="90" height="36" style="height:36px;width:auto;object-fit:contain;">
                         </div>
                     </div>
 
@@ -34,46 +34,41 @@
                             @include('payment.partials.snap-embed', ['channelLabel' => 'QRIS'])
                         @elseif($qrUrl)
                             <div class="qris-img-frame">
-                                <img id="dynQrisImage" src="{{ $qrUrl }}" alt="QR Code QRIS {{ $booking->no_pesanan ?? '' }}">
+                                <img id="dynQrisImage" src="{{ $qrUrl }}" width="200" height="200" alt="QR Code QRIS {{ $booking->no_pesanan ?? '' }}">
                             </div>
 
-                            <div style="display:flex; gap:0.5rem; justify-content:center; flex-wrap:wrap; margin-top:0.25rem;">
+                            <div style="display:flex; gap:0.5rem; justify-content:center; flex-wrap:wrap;">
                                 <a href="{{ isset($booking) ? route('payment.qris.download', ['no_pesanan' => $booking->no_pesanan]) : '#' }}" class="qris-download-btn">
                                     Unduh QR Code
                                 </a>
                             </div>
+
+                            <div class="how-to-box">
+                                <strong>Cara Bayar QRIS</strong>
+                                <ol>
+                                    <li>Buka aplikasi e-Money atau Mobile Banking di handphone Anda (GoPay, DANA, OVO, SeaBank, BCA Mobile, ShopeePay, dll).</li>
+                                    <li>Pilih menu <strong>Scan / Bayar</strong> lalu pindai kode QR di atas.</li>
+                                    <li>Periksa rincian nominal sebesar <strong>{{ $nominalFormatted }}</strong>, lalu konfirmasi pembayaran dengan PIN Anda.</li>
+                                    <li>Setelah pembayaran selesai, halaman akan berpindah otomatis atau klik tombol "Cek Status Pembayaran" di bawah.</li>
+                                </ol>
+                            </div>
+
+                            <div class="qris-amount-row">
+                                <span class="qris-amount-label">Jumlah transfer</span>
+                                <span class="qris-amount-value" id="dynTransferAmount">{{ $nominalFormatted }}</span>
+                            </div>
                         @else
-                            <div style="width:100%; background:#fff; border:1px solid #dfd4be; border-radius:0.5rem; padding:1rem; font-size:0.88rem; color:#666; text-align:center;">
+                            <div style="width:100%; background:#fff; border:1px solid #dfd4be; border-radius:0.5rem; padding:1rem; font-size:0.88rem; color:#4a453b; text-align:center;">
                                 QR Code QRIS dinamis belum tersedia. Silakan kembali ke halaman pemilihan metode pembayaran.
                             </div>
                         @endif
-
-                        <div style="width:100%; max-width:340px; margin:0.85rem auto 0; background:#f9fbf9; border:1px solid #e8efe8; border-radius:8px; padding:0.6rem 1rem; display:flex; justify-content:space-between; align-items:center; font-size:0.9rem;">
-                            <span style="color:#666; font-weight:600;">Nama Penerima:</span>
-                            <span style="font-weight:700; color:#1d3822;">OVY RESIYANA</span>
-                        </div>
-
-                        <div class="how-to-box">
-                            <strong>Cara Bayar QRIS</strong>
-                            <ol>
-                                <li>Buka aplikasi e-Money atau Mobile Banking Anda (Gojek, OVO, BCA Mobile, ShopeePay, DANA, dll).</li>
-                                <li>Pilih menu <strong>Scan / Bayar</strong> lalu pindai kode QR di atas.</li>
-                                <li>Periksa rincian jumlah transfer sebesar <strong>{{ $nominalFormatted }}</strong>, lalu konfirmasi pembayaran dengan PIN Anda.</li>
-                                <li>Setelah pembayaran selesai, klik tombol "Cek Status Pembayaran" di bawah untuk verifikasi.</li>
-                            </ol>
-                        </div>
-
-                        <div class="qris-amount-row">
-                            <span class="qris-amount-label">Jumlah transfer</span>
-                            <span class="qris-amount-value" id="dynTransferAmount">{{ $nominalFormatted }}</span>
-                        </div>
                     </div>
                 </div>
 
-                <h3 style="font-size:1.15rem; font-weight:800; color:#333; margin-bottom:0.8rem; margin-top:1.5rem;">Sudah selesai bayar?</h3>
+                <h3 style="font-size:1.1rem; font-weight:800; color:#2b2722; margin-bottom:0.8rem; margin-top:1.5rem;">Sudah selesai bayar?</h3>
                 <div class="va-card-confirm">
-                    <p style="font-size:0.9rem;color:#555;margin-bottom:1.5rem;">Setelah pembayaran berhasil terverifikasi, E-Invoice dan bukti pembayaran akan kami kirimkan ke email Anda.</p>
-                    <button type="button" class="va-btn-primary" onclick="cekStatusPembayaran(this)">Cek Status Pembayaran</button>
+                    <p style="font-size:0.88rem;color:#3d382f;margin-bottom:1.25rem;line-height:1.5;">Setelah pembayaran berhasil terverifikasi, E-Invoice dan bukti pembayaran akan kami kirimkan ke email Anda.</p>
+                    <button type="button" class="va-btn-outline" onclick="cekStatusPembayaran(this)">Cek Status Pembayaran</button>
                 </div>
             </div>
 

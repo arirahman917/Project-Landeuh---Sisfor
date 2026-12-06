@@ -6,12 +6,12 @@
 
 <div class="pay-timer-bar">
     <span>Harga sudah kami amankan. Selesaikan pembayaran dalam</span>
-    <span class="timer" id="countdownTimer">00.{{ $initMins }}.{{ $initSecs }}</span>
+    <span class="timer" id="countdownTimer">00:{{ $initMins }}:{{ $initSecs }}</span>
 </div>
 
-<div class="pay-alert-bar">
+<p class="pay-email-caption">
     Cek emailmu (<strong id="userEmailSpan">{{ $booking->pemesan_email ?? 'tamu@landeuh.com' }}</strong>) sekarang untuk detail cara bayar.
-</div>
+</p>
 
 @if(!empty($paymentError))
     <div class="pay-error-bar">

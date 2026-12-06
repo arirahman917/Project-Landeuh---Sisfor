@@ -44,10 +44,10 @@
 .pay-service-title{text-align:center;padding:0.75rem 1rem 0.25rem}
 .pay-service-title h1{font-size:1.05rem;font-weight:800;color:#222;line-height:1.35}
 @media(min-width:768px){.pay-service-title h1{font-size:1.25rem}}
-.pay-back{display:flex;align-items:center;gap:0.5rem;font-weight:700;font-size:0.95rem;cursor:pointer;color:#333;margin:0.5rem 0 0.75rem}
-.pay-timer-bar{background:#3a523a;color:#fff;padding:0.6rem 0.85rem;border-radius:0.75rem;font-size:clamp(0.75rem, 2.7vw, 0.85rem);margin-bottom:1.2rem;display:flex;align-items:center;justify-content:space-between;gap:0.4rem;white-space:nowrap}
-@media(min-width:640px){.pay-timer-bar{padding:0.6rem 1.2rem;gap:0.6rem;font-size:0.85rem}}
-.pay-timer-bar .timer{background:#c0392b;padding:0.2rem 0.55rem;border-radius:0.4rem;font-weight:700;font-family:monospace;font-size:clamp(0.8rem, 2.8vw, 0.95rem);flex-shrink:0}
+.pay-back{display:inline-flex;align-items:center;gap:0.5rem;font-weight:700;font-size:0.95rem;cursor:pointer;color:#2b2722;min-height:44px;margin:0.5rem 0 0.75rem;text-decoration:none}
+.pay-back:focus-visible,.pay-btn:focus-visible,.pay-radio input:focus-visible,.pay-method-header input:focus-visible{outline:2px solid #2c402c;outline-offset:2px}
+.pay-timer-bar{background:#3a523a;color:#fff;padding:0.65rem 1.15rem;border-radius:0.75rem;font-size:clamp(0.8rem, 2.5vw, 0.9rem);font-weight:600;margin-bottom:1.2rem;display:flex;align-items:center;justify-content:space-between;gap:0.65rem;flex-wrap:wrap}
+.pay-timer-bar .timer{background:#c0392b;color:#fff;padding:0.25rem 0.65rem;border-radius:0.4rem;font-weight:700;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace;font-size:clamp(0.82rem, 2.6vw, 0.95rem);font-variant-numeric:tabular-nums;flex-shrink:0;white-space:nowrap}
 .pay-method-container{background:#FAF2E4;border-radius:1rem;border:1px solid rgba(223,212,190,0.8);margin-bottom:1rem;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,0.04)}
 .pm-main-title{display:flex;align-items:center;gap:0.5rem;padding:1.35rem 1rem 1rem;font-size:1.05rem;font-weight:800;border-bottom:1px solid rgba(223,212,190,0.8);color:#333;white-space:nowrap;text-transform:capitalize}
 @media(min-width:768px){.pm-main-title{gap:0.5rem;padding:1.65rem 1.25rem 1rem}}
@@ -159,7 +159,7 @@
     </div>
 
     <div class="max-w-7xl mx-auto px-4 py-1 relative z-10">
-        <div class="pay-back" onclick="window.location.href = '/pesanan'">← Kembali</div>
+        <a href="/pesanan" class="pay-back">← Kembali</a>
         <div class="pay-timer-bar"><span class="whitespace-nowrap">Selesaikan pembayaran dalam</span> <span class="timer shrink-0" id="countdownTimer">{{ $initialCountdownText }}</span></div>
 
         <div class="pay-grid" style="display:flex;gap:1.5rem;align-items:flex-start;width:100%">
@@ -583,6 +583,12 @@ function processPayment() {
         document.head.appendChild(newScript);
     }
 
+    function isMobilePaymentClient() {
+        const mobileUa = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || '');
+        const coarsePointer = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches && window.innerWidth <= 900;
+        return mobileUa || coarsePointer || window.innerWidth <= 767;
+    }
+
     function submitMidtransCharge(cardTokenId) {
         const bodyPayload = {
             no_pesanan: bookingNo,
@@ -609,6 +615,19 @@ function processPayment() {
             return data;
         })
         .then(data => {
+            const isGoPaySelected = (data.payment_data && data.payment_data.method_key === 'gopay') || methodLower === 'gopay';
+            if (isGoPaySelected && isMobilePaymentClient()) {
+                if (data.payment_data && data.payment_data.deeplink_url) {
+                    window.location.href = data.payment_data.deeplink_url;
+                    return;
+                }
+                if (data.mode === 'snap' && data.redirect_url) {
+                    const sep = data.redirect_url.includes('?') ? '&' : '?';
+                    window.location.href = data.redirect_url + sep + 'gopayMode=deeplink';
+                    return;
+                }
+            }
+
             if (data.custom_redirect) {
                 window.location.href = data.custom_redirect;
                 return;

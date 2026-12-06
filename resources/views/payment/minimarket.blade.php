@@ -64,22 +64,24 @@
                         </div>
                     @endif
 
-                    <div class="mm-divider"></div>
+                    @if(!$isSnapMode)
+                        <div class="mm-divider"></div>
 
-                    <div class="mm-price-row">
-                        <span class="price-label">Harga sebelum biaya admin</span>
-                        <span class="price-val" id="dynMmHarga">{{ $nominalFormatted }}</span>
-                    </div>
+                        <div class="mm-price-row">
+                            <span class="price-label">Harga sebelum biaya admin</span>
+                            <span class="price-val" id="dynMmHarga">{{ $nominalFormatted }}</span>
+                        </div>
+                    @endif
                 </div>
 
-                <h3 style="font-size:1.15rem; font-weight:800;color:#333;margin-bottom:0.8rem;margin-top:1.5rem;">
+                <h3 style="font-size:1.1rem; font-weight:800;color:#2b2722;margin-bottom:0.8rem;margin-top:1.5rem;">
                     Sudah selesai bayar?
                 </h3>
                 <div class="mm-card-confirm">
-                    <p style="font-size:0.9rem;color:#555;margin-bottom:1.5rem;">
+                    <p style="font-size:0.88rem;color:#3d382f;margin-bottom:1.25rem;line-height:1.5;">
                         Setelah pembayaran berhasil terverifikasi, E-Invoice dan bukti pembayaran akan kami kirimkan ke email Anda.
                     </p>
-                    <button type="button" class="va-btn-primary" onclick="cekStatusPembayaran(this)">
+                    <button type="button" class="va-btn-outline" onclick="cekStatusPembayaran(this)">
                         Cek Status Pembayaran
                     </button>
                 </div>

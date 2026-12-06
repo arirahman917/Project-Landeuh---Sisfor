@@ -36,7 +36,11 @@ function copyText(id) {
 
 function toggleInst(el) {
     const item = el.closest ? el.closest('.inst-item') : el.parentElement;
-    if (item) item.classList.toggle('open');
+    if (!item) return;
+    const isOpen = item.classList.toggle('open');
+    if (el && el.setAttribute) {
+        el.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    }
 }
 
 (function () {
@@ -60,7 +64,7 @@ function toggleInst(el) {
         if (!timerEl) return;
         const m = String(Math.floor(seconds / 60)).padStart(2, '0');
         const s = String(seconds % 60).padStart(2, '0');
-        timerEl.textContent = '00.' + m + '.' + s;
+        timerEl.textContent = '00:' + m + ':' + s;
     };
     renderClock();
 

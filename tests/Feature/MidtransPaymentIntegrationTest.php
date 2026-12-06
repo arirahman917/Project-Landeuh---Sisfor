@@ -455,6 +455,11 @@ class MidtransPaymentIntegrationTest extends TestCase
             ->assertStatus(200)
             ->assertSee('https://api.midtrans.com/v2/qris/trx-qris-001/qr-code', false)
             ->assertSee('1.450.000', false)
+            ->assertSee('Unduh QR Code', false)
+            ->assertSee('Cara Bayar QRIS', false)
+            ->assertSee('class="pay-email-caption"', false)
+            ->assertDontSee('class="pay-alert-bar"', false)
+            ->assertDontSee('OVY RESIYANA', false)
             ->assertDontSee('qris-code.png', false);
 
         $dl = $this->get(route('payment.qris.download', ['no_pesanan' => $bQris->no_pesanan]));
@@ -535,8 +540,16 @@ class MidtransPaymentIntegrationTest extends TestCase
             ->assertStatus(200)
             ->assertSee('https://api.midtrans.com/v2/gopay/trx-gopay-001/qr-code', false)
             ->assertSee('https://simulator.example/gopay/deeplink', false)
+            ->assertSee('Cara Bayar GoPay', false)
             ->assertSee('1.350.000', false)
             ->assertDontSee('081234567890', false);
+
+        $metodeMobileHtml = $this->get('/reservasi/metode-pembayaran/' . $this->cabin->id . '?booking_no=' . $bGopay->no_pesanan)
+            ->assertStatus(200)
+            ->getContent();
+        $this->assertStringContainsString('isMobilePaymentClient()', $metodeMobileHtml);
+        $this->assertStringContainsString('data.payment_data.deeplink_url', $metodeMobileHtml);
+        $this->assertStringContainsString('gopayMode=deeplink', $metodeMobileHtml);
 
         // DANA uses Snap directly in Production
         $danaRes = $this->postJson('/reservasi/get-snap-token', [
@@ -823,6 +836,11 @@ class MidtransPaymentIntegrationTest extends TestCase
             ->assertSee('id="midtrans-snap-embed"', false)
             ->assertSee('window.snap.embed', false)
             ->assertSee('snap-inline-token-999', false)
+            ->assertSee('class="pay-email-caption"', false)
+            ->assertSee('background:#c0392b', false)
+            ->assertDontSee('class="pay-alert-bar"', false)
+            ->assertDontSee('Cara Bayar QRIS', false)
+            ->assertDontSee('OVY RESIYANA', false)
             ->assertDontSee('Tampilkan QRIS via Midtrans', false);
 
         // 2. Mandiri Virtual Account Snap Embed
@@ -839,6 +857,7 @@ class MidtransPaymentIntegrationTest extends TestCase
             ->assertStatus(200)
             ->assertSee('id="midtrans-snap-embed"', false)
             ->assertSee('window.snap.embed', false)
+            ->assertDontSee('Bagaimana Cara Transfer', false)
             ->assertDontSee('Tampilkan Nomor', false);
     }
 
