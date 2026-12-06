@@ -664,6 +664,14 @@ class ReservasiController extends Controller
             ->first();
 
         if (!$booking) {
+            // Tombol "Test notification URL" di Midtrans Dashboard mengirim order_id uji (payment_notif_test_*)
+            if (str_starts_with($orderId, 'payment_notif_test')) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Test notification acknowledged',
+                ]);
+            }
+
             return response()->json(['success' => false, 'message' => 'Booking not found'], 404);
         }
 

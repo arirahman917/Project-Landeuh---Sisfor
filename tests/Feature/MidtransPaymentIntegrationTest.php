@@ -577,6 +577,28 @@ class MidtransPaymentIntegrationTest extends TestCase
             'https://api.fonnte.com/*' => Http::response(['status' => true], 200),
         ]);
 
+        // Midtrans Dashboard "Test notification URL" synthetic ping with valid signature returns 200 OK
+        $testNotifId = 'payment_notif_test_1796541346_001';
+        $testNotifSig = hash('sha512', $testNotifId . '200' . '10000.00' . $serverKey);
+        $this->postJson('/api/midtrans/notification', [
+            'order_id' => $testNotifId,
+            'status_code' => '200',
+            'gross_amount' => '10000.00',
+            'transaction_status' => 'settlement',
+            'signature_key' => $testNotifSig,
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        // Unknown real-looking order_id still returns 404
+        $unknownId = 'LDH-UNKNOWN-999';
+        $unknownSig = hash('sha512', $unknownId . '200' . '10000.00' . $serverKey);
+        $this->postJson('/api/midtrans/notification', [
+            'order_id' => $unknownId,
+            'status_code' => '200',
+            'gross_amount' => '10000.00',
+            'transaction_status' => 'settlement',
+            'signature_key' => $unknownSig,
+        ])->assertStatus(404);
+
         // Non-admin client trying to force status=success without Midtrans settlement is blocked
         $this->postJson('/reservasi/update-status', [
             'no_pesanan' => $booking->no_pesanan,
