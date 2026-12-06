@@ -37,14 +37,7 @@
                     </div>
 
                     @if($isSnapMode)
-                        <div style="padding:1.5rem; text-align:center;">
-                            <p style="font-size:0.9rem; color:#444; margin-bottom:1rem;">
-                                Klik tombol di bawah untuk menampilkan kode pembayaran {{ $storeShort }} dari Midtrans.
-                            </p>
-                            <button type="button" class="va-btn-primary" onclick="openSnapFallback(@json($paymentData['snap_token']), @json($paymentData['redirect_url'] ?? null))">
-                                Tampilkan Kode Bayar {{ $storeShort }}
-                            </button>
-                        </div>
+                        @include('payment.partials.snap-embed', ['channelLabel' => $storeShort])
                     @elseif($paymentCode)
                         <div class="mm-code-section">
                             <div class="mm-code-label" id="dynMmCodeLabel">Kode Pembayaran di {{ $storeShort }}</div>

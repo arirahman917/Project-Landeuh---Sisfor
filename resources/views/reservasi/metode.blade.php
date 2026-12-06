@@ -57,19 +57,29 @@
 .pay-method-header:hover{background:rgba(0,0,0,0.03)}
 .pay-method-header .chevron{transition:transform 0.3s}
 .pay-method-row.open .chevron{transform:rotate(180deg)}
-.pay-method-header .radio-left{display:flex;align-items:center;gap:0.8rem}
-.pay-method-header input[type="radio"]{accent-color:#3a523a;width:16px;height:16px;cursor:pointer}
-.pay-method-header .logos{display:flex;gap:0.75rem;align-items:center;justify-content:flex-end}
+.pay-method-header .radio-left{display:flex;align-items:center;gap:0.8rem;min-width:0;flex:1;padding:0.55rem 0}
+.pay-method-header input[type="radio"]{accent-color:#3a523a;width:16px;height:16px;cursor:pointer;flex-shrink:0}
+.pay-method-header .logos{display:flex;gap:0.75rem;align-items:center;justify-content:flex-end;flex-shrink:0}
 .pay-method-header .logos img{object-fit:contain;object-position:right center}
 .pay-method-content{display:none;padding:0 1rem 1rem 1rem}
 .pay-method-row.open .accordion-content{display:block}
 .pay-method-row.selected .direct-content{display:block}
-.pay-radio{display:flex;align-items:center;justify-content:space-between;padding:0 1rem;min-height:70px;border:1px solid #dfd4be;border-radius:0.6rem;margin-bottom:0.5rem;cursor:pointer;transition:0.2s;background:#fff}
+.pay-radio{display:flex;align-items:center;justify-content:space-between;gap:0.75rem;padding:0.65rem 1rem;min-height:70px;border:1px solid #dfd4be;border-radius:0.6rem;margin-bottom:0.5rem;cursor:pointer;transition:0.2s;background:#fff}
 .pay-radio:hover{border-color:#3a523a;background:#f9f9f5}
-.pay-radio input[type=radio]{accent-color:#3a523a;margin-right:0.6rem;flex-shrink:0}
-.pay-radio .logo-wrapper{display:flex;justify-content:flex-end;align-items:center}
+.pay-radio input[type=radio]{accent-color:#3a523a;margin-right:0.25rem;flex-shrink:0}
+.pay-radio .logo-wrapper{display:flex;justify-content:flex-end;align-items:center;flex-shrink:0}
 .pay-radio img{object-fit:contain;object-position:right center}
-.pay-radio label{flex:1;min-width:0;font-size:0.85rem;font-weight:500;cursor:pointer;white-space:nowrap}
+.pay-radio label{display:block;font-size:0.85rem;font-weight:600;cursor:pointer;line-height:1.35}
+.method-label-col{display:flex;flex-direction:column;gap:0.15rem;flex:1;min-width:0}
+.method-label-col label{font-size:0.9rem;font-weight:600;color:#1f2937;line-height:1.35}
+.method-subtitle{font-size:0.74rem;font-weight:400;color:#6b7280;line-height:1.35}
+.method-limit-status{display:flex;flex-wrap:wrap;gap:0.25rem}
+.method-limit-badge{display:inline-flex;align-items:center;gap:0.28rem;font-size:0.72rem;font-weight:600;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;border-radius:0.375rem;padding:0.15rem 0.5rem;margin-top:0.15rem;width:fit-content;max-width:100%}
+.method-soft-note{display:inline-flex;align-items:center;gap:0.28rem;font-size:0.72rem;font-weight:500;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:0.375rem;padding:0.15rem 0.5rem;margin-top:0.15rem;width:fit-content;max-width:100%}
+.pay-radio.is-disabled,.pay-method-row.is-disabled .pay-method-header{opacity:0.58;background:#f5f0e6;cursor:not-allowed;border-color:#e2d8c5}
+.pay-radio.is-disabled:hover,.pay-method-row.is-disabled .pay-method-header:hover{background:#f5f0e6;border-color:#e2d8c5}
+.pay-radio.is-disabled label,.pay-method-row.is-disabled .method-label-col label{cursor:not-allowed;color:#6b7280}
+.pay-radio.is-disabled input[type=radio],.pay-method-row.is-disabled input[type=radio]{cursor:not-allowed}
 .pay-info-box{background:#fff;border:1px solid #eee;border-radius:0.75rem;padding:0.8rem 1rem;font-size:0.78rem;color:#666;margin-bottom:0.75rem}
 .pay-info-box ul{margin:0.3rem 0 0 1rem;list-style:disc}
 .pay-info-box ul li{margin-bottom:0.2rem}
@@ -156,6 +166,7 @@
             {{-- LEFT --}}
             <div class="pay-grid-left">
                 @php
+                $methodEligibility = $methodEligibility ?? [];
                 $methods = [
                     ['key'=>'va','title'=>'Virtual Account','type'=>'accordion','open'=>true,'items'=>[
                         ['val'=>'Mandiri Virtual Account','logo'=>'mandiri.png', 'w'=>110, 'h'=>28],
@@ -165,11 +176,10 @@
                         ['val'=>'CIMB Niaga Virtual Account','logo'=>'cimb.svg', 'w'=>115, 'h'=>24],
                         ['val'=>'PermataBank Virtual Account','logo'=>'permata.svg', 'w'=>115, 'h'=>24],
                     ]],
-                    ['key'=>'qris','title'=>'QRIS','type'=>'direct','logos'=>[
+                    ['key'=>'qris','title'=>'QRIS','type'=>'direct','subtitle'=>'Scan pakai GoPay, DANA, OVO, SeaBank, BCA, m-Banking, dll','logos'=>[
                         ['file'=>'qris.png', 'h'=>34],
-                        ['file'=>'gopay.png', 'h'=>26]
                     ]],
-                    ['key'=>'gopay','title'=>'GoPay','type'=>'direct','logos'=>[
+                    ['key'=>'gopay','title'=>'GoPay','type'=>'direct','subtitle'=>'Bayar langsung melalui aplikasi GoPay / Gojek','logos'=>[
                         ['file'=>'gopay.png', 'h'=>34]
                     ]],
                 ];
@@ -182,41 +192,94 @@
                     </div>
 
                     @foreach($methods as $m)
+                    @if($m['type'] === 'accordion')
                     <div class="pay-method-row {{ !empty($m['open']) ? 'open' : '' }}" id="row-{{$m['key']}}">
-                        @if($m['type'] === 'accordion')
-                            <div class="pay-method-header" onclick="toggleAccordion('{{$m['key']}}')">
-                                <span>{{$m['title']}}</span>
-                                <svg class="chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
-                            </div>
-                            <div class="pay-method-content accordion-content" id="content-{{$m['key']}}">
-                                @if(!empty($m['items']))
-                                    @foreach($m['items'] as $item)
-                                    <div class="pay-radio" onclick="document.getElementById('radio-{{Str::slug($item['val'])}}').click()">
-                                        <input type="radio" name="paymentMethod" value="{{$item['val']}}" id="radio-{{Str::slug($item['val'])}}" onchange="handlePaymentChange(this)">
-                                        <label for="radio-{{Str::slug($item['val'])}}">{{$item['val']}}</label>
-                                        <div class="logo-wrapper">
-                                            <img src="{{ asset('images/partner-pembayaran/'.$item['logo']) }}" onerror="this.style.display='none'" alt="{{$item['val']}}" style="{{ isset($item['w']) ? 'max-width:'.$item['w'].'px;' : '' }} {{ isset($item['h']) ? 'height:'.$item['h'].'px;' : '' }}">
+                        <div class="pay-method-header" onclick="toggleAccordion('{{$m['key']}}')">
+                            <span>{{$m['title']}}</span>
+                            <svg class="chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
+                        </div>
+                        <div class="pay-method-content accordion-content" id="content-{{$m['key']}}">
+                            @if(!empty($m['items']))
+                                @foreach($m['items'] as $item)
+                                @php
+                                    $elig = $methodEligibility[$item['val']] ?? ['eligible' => true, 'min_amount' => 1, 'max_amount' => null, 'soft_max_amount' => null, 'reason' => null, 'helper_note' => null];
+                                    $isDisabled = empty($elig['eligible']);
+                                @endphp
+                                <div class="pay-radio {{ $isDisabled ? 'is-disabled' : '' }}"
+                                     data-method-row="{{ $item['val'] }}"
+                                     data-min-amount="{{ $elig['min_amount'] ?? 1 }}"
+                                     data-max-amount="{{ $elig['max_amount'] ?? '' }}"
+                                     data-soft-max-amount="{{ $elig['soft_max_amount'] ?? '' }}"
+                                     aria-disabled="{{ $isDisabled ? 'true' : 'false' }}"
+                                     onclick="selectPaymentOption(this)">
+                                    <input type="radio"
+                                           name="paymentMethod"
+                                           value="{{$item['val']}}"
+                                           id="radio-{{Str::slug($item['val'])}}"
+                                           {{ $isDisabled ? 'disabled' : '' }}
+                                           onchange="handlePaymentChange(this)">
+                                    <div class="method-label-col">
+                                        <label for="radio-{{Str::slug($item['val'])}}" onclick="event.stopPropagation()">{{$item['val']}}</label>
+                                        <div class="method-limit-status">
+                                            @if($isDisabled && !empty($elig['reason']))
+                                                <span class="method-limit-badge">{{ $elig['reason'] }}</span>
+                                            @elseif(!empty($elig['helper_note']))
+                                                <span class="method-soft-note">{{ $elig['helper_note'] }}</span>
+                                            @endif
                                         </div>
                                     </div>
+                                    <div class="logo-wrapper">
+                                        <img src="{{ asset('images/partner-pembayaran/'.$item['logo']) }}" onerror="this.style.display='none'" alt="{{$item['val']}}" style="{{ isset($item['w']) ? 'max-width:'.$item['w'].'px;' : '' }} {{ isset($item['h']) ? 'height:'.$item['h'].'px;' : '' }}">
+                                    </div>
+                                </div>
+                                @endforeach
+                            @endif
+                        </div>
+                    </div>
+                    @else
+                    @php
+                        $elig = $methodEligibility[$m['title']] ?? ['eligible' => true, 'min_amount' => 1, 'max_amount' => null, 'soft_max_amount' => null, 'reason' => null, 'helper_note' => null];
+                        $isDisabled = empty($elig['eligible']);
+                    @endphp
+                    <div class="pay-method-row {{ $isDisabled ? 'is-disabled' : '' }}"
+                         id="row-{{$m['key']}}"
+                         data-method-row="{{ $m['title'] }}"
+                         data-min-amount="{{ $elig['min_amount'] ?? 1 }}"
+                         data-max-amount="{{ $elig['max_amount'] ?? '' }}"
+                         data-soft-max-amount="{{ $elig['soft_max_amount'] ?? '' }}"
+                         aria-disabled="{{ $isDisabled ? 'true' : 'false' }}">
+                        <div class="pay-method-header" onclick="selectPaymentOption(this)">
+                            <div class="radio-left">
+                                <input type="radio"
+                                       name="paymentMethod"
+                                       value="{{$m['title']}}"
+                                       id="radio-{{$m['key']}}"
+                                       {{ $isDisabled ? 'disabled' : '' }}
+                                       onchange="handlePaymentChange(this)">
+                                <div class="method-label-col">
+                                    <label for="radio-{{$m['key']}}" onclick="event.stopPropagation()">{{$m['title']}}</label>
+                                    @if(!empty($m['subtitle']))
+                                        <span class="method-subtitle">{{ $m['subtitle'] }}</span>
+                                    @endif
+                                    <div class="method-limit-status">
+                                        @if($isDisabled && !empty($elig['reason']))
+                                            <span class="method-limit-badge">{{ $elig['reason'] }}</span>
+                                        @elseif(!empty($elig['helper_note']))
+                                            <span class="method-soft-note">{{ $elig['helper_note'] }}</span>
+                                        @endif
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="logos" id="logos-{{$m['key']}}">
+                                @if(!empty($m['logos']))
+                                    @foreach($m['logos'] as $logo)
+                                        <img src="{{ asset('images/partner-pembayaran/'.$logo['file']) }}" onerror="this.style.display='none'" alt="{{$m['title']}}" style="{{ isset($logo['w']) ? 'width:'.$logo['w'].'px;' : '' }} {{ isset($logo['h']) ? 'height:'.$logo['h'].'px;' : '' }}">
                                     @endforeach
                                 @endif
                             </div>
-                        @else
-                            <div class="pay-method-header" onclick="document.getElementById('radio-{{$m['key']}}').click()">
-                                <div class="radio-left">
-                                    <input type="radio" name="paymentMethod" value="{{$m['title']}}" id="radio-{{$m['key']}}" onchange="handlePaymentChange(this)">
-                                    <label for="radio-{{$m['key']}}" style="cursor:pointer">{{$m['title']}}</label>
-                                </div>
-                                <div class="logos" id="logos-{{$m['key']}}">
-                                    @if(!empty($m['logos']))
-                                        @foreach($m['logos'] as $logo)
-                                            <img src="{{ asset('images/partner-pembayaran/'.$logo['file']) }}" onerror="this.style.display='none'" alt="" style="{{ isset($logo['w']) ? 'width:'.$logo['w'].'px;' : '' }} {{ isset($logo['h']) ? 'height:'.$logo['h'].'px;' : '' }}">
-                                        @endforeach
-                                    @endif
-                                </div>
-                            </div>
-                        @endif
+                        </div>
                     </div>
+                    @endif
                     @endforeach
                 </div>
             </div>
@@ -341,10 +404,22 @@ function toggleAccordion(key) {
     row.classList.toggle('open');
 }
 
+function selectPaymentOption(container) {
+    if (!container) return;
+    const radio = container.querySelector('input[name="paymentMethod"]');
+    if (!radio || radio.disabled) return;
+    radio.click();
+}
+
 function handlePaymentChange(radio) {
+    if (!radio || radio.disabled) {
+        if (radio) radio.checked = false;
+        return;
+    }
+
     // Update teks kanan
     document.getElementById('selectedMethod').textContent = radio.value;
-    
+
     // Hapus status selected dari semua row direct
     document.querySelectorAll('.pay-method-row').forEach(el => {
         el.classList.remove('selected');
@@ -365,6 +440,11 @@ function processPayment() {
     const selected = document.querySelector('input[name="paymentMethod"]:checked');
     if(!selected) {
         alert('Pilih metode pembayaran terlebih dahulu!');
+        return;
+    }
+    if (selected.disabled) {
+        selected.checked = false;
+        alert('Metode pembayaran yang dipilih tidak tersedia untuk nominal pesanan ini. Silakan pilih metode lain.');
         return;
     }
     const method = selected.value;
@@ -521,7 +601,13 @@ function processPayment() {
             },
             body: JSON.stringify(bodyPayload)
         })
-        .then(res => res.json())
+        .then(async res => {
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok && !data.message) {
+                throw new Error('HTTP ' + res.status);
+            }
+            return data;
+        })
         .then(data => {
             if (data.custom_redirect) {
                 window.location.href = data.custom_redirect;
@@ -867,7 +953,46 @@ function updateBookingStatus(bookingNo, status, method, result) {
     if(elMalam && dMalam) elMalam.textContent = `${dMalam} malam`;
     if(dCheckin) document.getElementById('dynCheckin').textContent = dCheckin;
     if(dCheckout) document.getElementById('dynCheckout').textContent = dCheckout;
-    
+
+    if (!hasServerBooking) {
+        const fallbackTotal = parseInt(String(dTotal || '').replace(/\D+/g, ''), 10) || 0;
+        if (fallbackTotal > 0) {
+            document.querySelectorAll('[data-method-row]').forEach(container => {
+                const minAmt = parseInt(container.getAttribute('data-min-amount') || '1', 10) || 1;
+                const maxRaw = container.getAttribute('data-max-amount');
+                const maxAmt = maxRaw !== null && maxRaw !== '' ? parseInt(maxRaw, 10) : null;
+                const softRaw = container.getAttribute('data-soft-max-amount');
+                const softAmt = softRaw !== null && softRaw !== '' ? parseInt(softRaw, 10) : null;
+                const radio = container.querySelector('input[name="paymentMethod"]');
+                const statusSlot = container.querySelector('.method-limit-status');
+                let reason = '';
+                let note = '';
+
+                const labelName = container.getAttribute('data-method-row') || 'metode ini';
+                if (fallbackTotal < minAmt) {
+                    reason = `Minimal transaksi ${labelName} adalah IDR ${minAmt.toLocaleString('id-ID')}.`;
+                } else if (maxAmt !== null && fallbackTotal > maxAmt) {
+                    reason = `Nominal pesanan melebihi batas maksimal ${labelName} (maks. IDR ${maxAmt.toLocaleString('id-ID')}).`;
+                } else if (softAmt !== null && fallbackTotal > softAmt) {
+                    note = `Maks. IDR ${(maxAmt || softAmt).toLocaleString('id-ID')} (khusus akun GoPay terverifikasi/GoPay Plus; non-verifikasi maks. IDR ${softAmt.toLocaleString('id-ID')}).`;
+                }
+
+                const disabled = reason !== '';
+                container.classList.toggle('is-disabled', disabled);
+                container.setAttribute('aria-disabled', disabled ? 'true' : 'false');
+                if (radio) {
+                    radio.disabled = disabled;
+                    if (disabled && radio.checked) radio.checked = false;
+                }
+                if (statusSlot) {
+                    statusSlot.innerHTML = disabled
+                        ? `<span class="method-limit-badge">${escapeHtml(reason)}</span>`
+                        : (note ? `<span class="method-soft-note">${escapeHtml(note)}</span>` : '');
+                }
+            });
+        }
+    }
+
 })();
 </script>
 @endpush

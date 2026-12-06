@@ -106,21 +106,7 @@
                             @endif
                         </div>
                     @elseif($isSnapMode)
-                        <div style="background:#fff; border:1px solid #dfd4be; border-radius:0.65rem; padding:1.25rem; text-align:center;">
-                            <p style="font-size:0.9rem; color:#444; margin-bottom:1rem;">
-                                Klik tombol di bawah untuk menyelesaikan pembayaran <strong>{{ $walletMeta['name'] }}</strong> melalui gerbang aman Midtrans sesuai nominal tagihan Anda.
-                            </p>
-                            <button type="button" class="va-btn-primary" onclick="openSnapFallback(@json($snapToken), @json($redirectUrl))">
-                                Bayar Sekarang via {{ $walletMeta['name'] }}
-                            </button>
-                            @if(!empty($redirectUrl))
-                                <div style="margin-top:0.75rem; font-size:0.82rem;">
-                                    <a href="{{ $redirectUrl }}" target="_blank" rel="noopener noreferrer" style="color:#3a523a; text-decoration:underline; font-weight:600;">
-                                        Atau buka halaman GoPay resmi Midtrans →
-                                    </a>
-                                </div>
-                            @endif
-                        </div>
+                        @include('payment.partials.snap-embed', ['channelLabel' => $walletMeta['name']])
                     @else
                         <div style="background:#fff; border:1px solid #dfd4be; border-radius:0.5rem; padding:1rem; font-size:0.88rem; color:#666;">
                             Sesi pembayaran {{ $walletMeta['name'] }} belum tersedia. Silakan kembali ke halaman pemilihan metode pembayaran.

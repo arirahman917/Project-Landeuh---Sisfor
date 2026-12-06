@@ -91,6 +91,12 @@
 .how-to-box strong { font-size:0.92rem; font-weight:800; color:#333; display:block; margin-bottom:0.5rem; }
 .how-to-box ol { padding-left:1.2rem; margin:0; font-size:0.85rem; color:#444; line-height:1.6; }
 .how-to-box ol li { margin-bottom:0.3rem; }
+.snap-embed-box { width:100%; background:#fff; border:1px solid #dfd4be; border-radius:0.65rem; overflow:hidden; margin-bottom:0.5rem; }
+.snap-embed-loading { padding:2rem 1rem; text-align:center; font-size:0.88rem; color:#666; }
+.snap-embed-target { width:100%; min-height:460px; }
+.snap-embed-target iframe { width:100% !important; min-height:480px; border:0; display:block; }
+.snap-embed-fallback { border-top:1px solid #efe7d6; background:#fcfaf5; padding:0.7rem 1rem; text-align:center; font-size:0.8rem; color:#666; display:flex; flex-wrap:wrap; justify-content:center; gap:0.35rem; }
+.snap-embed-fallback a { color:#3a523a; text-decoration:underline; font-weight:600; }
 @media(max-width:768px) {
     .pay-header { padding:0.75rem 1rem; }
     .pay-logo .divider, .pay-logo h2 { display:none; }

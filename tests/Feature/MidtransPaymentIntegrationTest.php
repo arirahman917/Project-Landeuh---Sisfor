@@ -348,15 +348,21 @@ class MidtransPaymentIntegrationTest extends TestCase
         foreach (['Mandiri Virtual Account', 'BRI Virtual Account', 'BNI Virtual Account', 'BSI Virtual Account', 'CIMB Niaga Virtual Account', 'PermataBank Virtual Account', 'QRIS', 'GoPay'] as $active) {
             $metodeView->assertSee($active, false);
         }
+        $metodeView->assertSee('Scan pakai GoPay, DANA, OVO, SeaBank, BCA, m-Banking, dll', false);
+        $metodeHtml = $metodeView->getContent();
+        $this->assertSame(1, preg_match('/id="logos-qris">(.*?)<\/div>/s', $metodeHtml, $qrisLogosMatch));
+        $this->assertStringContainsString('qris.png', $qrisLogosMatch[1]);
+        $this->assertStringNotContainsString('gopay.png', $qrisLogosMatch[1]);
         foreach (['BCA Virtual Account', 'Alfamart / Alfamidi', 'Indomaret', 'ShopeePay', 'Kartu Kredit / Debit', 'id="radio-atm"'] as $inactive) {
             $metodeView->assertDontSee($inactive, false);
         }
 
         // 4. Landing partner-pembayaran marquee shows ONLY active partners
         $marqueeHtml = view('landing.sections.partner-pembayaran')->render();
-        foreach (['BSI', 'CIMB Niaga', 'GoPay Dynamic QRIS', 'BNI', 'BRI', 'GoPay', 'Bank Mandiri', 'PermataBank'] as $partner) {
+        foreach (['BSI', 'CIMB Niaga', 'QRIS', 'BNI', 'BRI', 'GoPay', 'Bank Mandiri', 'PermataBank'] as $partner) {
             $this->assertStringContainsString($partner, $marqueeHtml);
         }
+        $this->assertStringNotContainsString('GoPay Dynamic QRIS', $marqueeHtml);
         foreach (['Alfamart', 'Indomaret', 'DANA', 'ShopeePay', 'OVO', 'Mastercard', 'ATM Bersama', 'LinkAja'] as $removedPartner) {
             $this->assertStringNotContainsString($removedPartner, $marqueeHtml);
         }
@@ -784,5 +790,150 @@ class MidtransPaymentIntegrationTest extends TestCase
                 'environment' => 'sandbox',
             ]);
         $this->assertNull($res->json('custom_redirect'));
+    }
+
+    public function test_production_snap_fallback_renders_inline_snap_embed_without_manual_buttons(): void
+    {
+        $this->setProductionEnv('Mid-server-LIVE_KEY', 'Mid-client-LIVE_KEY');
+
+        Http::fake([
+            'https://api.midtrans.com/v2/charge' => Http::response([
+                'status_code' => '402',
+                'status_message' => 'Payment channel is not activated.',
+            ], 402),
+            'https://app.midtrans.com/snap/v1/transactions' => Http::response([
+                'token' => 'snap-inline-token-999',
+                'redirect_url' => 'https://app.midtrans.com/snap/v2/vtweb/snap-inline-token-999',
+            ], 201),
+        ]);
+
+        // 1. QRIS Snap Embed
+        $bQris = $this->createPendingBooking(1350000);
+        $this->postJson('/reservasi/get-snap-token', [
+            'no_pesanan' => $bQris->no_pesanan,
+            'metode_pembayaran' => 'QRIS',
+        ])->assertStatus(200)->assertJson([
+            'success' => true,
+            'mode' => 'snap',
+            'snap_token' => 'snap-inline-token-999',
+        ]);
+
+        $this->get('/payment/qris?booking_no=' . $bQris->no_pesanan)
+            ->assertStatus(200)
+            ->assertSee('id="midtrans-snap-embed"', false)
+            ->assertSee('window.snap.embed', false)
+            ->assertSee('snap-inline-token-999', false)
+            ->assertDontSee('Tampilkan QRIS via Midtrans', false);
+
+        // 2. Mandiri Virtual Account Snap Embed
+        $bMandiri = $this->createPendingBooking(1350000);
+        $this->postJson('/reservasi/get-snap-token', [
+            'no_pesanan' => $bMandiri->no_pesanan,
+            'metode_pembayaran' => 'Mandiri Virtual Account',
+        ])->assertStatus(200)->assertJson([
+            'success' => true,
+            'mode' => 'snap',
+        ]);
+
+        $this->get('/payment/virtual-account?booking_no=' . $bMandiri->no_pesanan . '&va=Mandiri%20Virtual%20Account')
+            ->assertStatus(200)
+            ->assertSee('id="midtrans-snap-embed"', false)
+            ->assertSee('window.snap.embed', false)
+            ->assertDontSee('Tampilkan Nomor', false);
+    }
+
+    public function test_midtrans_amount_limits_disable_exceeded_methods_in_ui_and_reject_backend_422(): void
+    {
+        $this->setProductionEnv('Mid-server-LIVE_KEY', 'Mid-client-LIVE_KEY');
+
+        Http::fake([
+            'https://api.midtrans.com/v2/charge' => Http::response([
+                'status_code' => '402',
+                'status_message' => 'Payment channel is not activated.',
+            ], 402),
+            'https://app.midtrans.com/snap/v1/transactions' => Http::response([
+                'token' => 'snap-300m-bni-token',
+                'redirect_url' => 'https://app.midtrans.com/snap/v2/vtweb/snap-300m-bni-token',
+            ], 201),
+        ]);
+
+        // 1. Rp 15.000.000 -> exceeds QRIS (max 10M), fits GoPay (max 20M w/ unverified note) & all VAs
+        $b15m = $this->createPendingBooking(15000000);
+        $html15m = $this->get('/reservasi/metode-pembayaran/' . $this->cabin->id . '?booking_no=' . $b15m->no_pesanan)
+            ->assertStatus(200)
+            ->getContent();
+
+        $this->assertMatchesRegularExpression('/id="radio-qris"[^>]*disabled/s', $html15m);
+        $this->assertStringContainsString('Nominal pesanan melebihi batas maksimal QRIS (maks. IDR 10.000.000).', $html15m);
+        $this->assertDoesNotMatchRegularExpression('/id="radio-gopay"[^>]*disabled/s', $html15m);
+        $this->assertStringContainsString('Maks. IDR 20.000.000 (khusus akun GoPay terverifikasi/GoPay Plus; non-verifikasi maks. IDR 2.000.000).', $html15m);
+        $this->assertDoesNotMatchRegularExpression('/id="radio-mandiri-virtual-account"[^>]*disabled/s', $html15m);
+
+        $this->postJson('/reservasi/get-snap-token', [
+            'no_pesanan' => $b15m->no_pesanan,
+            'metode_pembayaran' => 'QRIS',
+        ])->assertStatus(422)->assertJson(['success' => false]);
+        Http::assertNothingSent();
+
+        // 2. Rp 25.000.000 -> exceeds QRIS (10M) & GoPay (20M), fits CIMB (250M) & other VAs
+        $b25m = $this->createPendingBooking(25000000);
+        $html25m = $this->get('/reservasi/metode-pembayaran/' . $this->cabin->id . '?booking_no=' . $b25m->no_pesanan)
+            ->assertStatus(200)
+            ->getContent();
+
+        $this->assertMatchesRegularExpression('/id="radio-qris"[^>]*disabled/s', $html25m);
+        $this->assertMatchesRegularExpression('/id="radio-gopay"[^>]*disabled/s', $html25m);
+        $this->assertStringContainsString('Nominal pesanan melebihi batas maksimal GoPay (maks. IDR 20.000.000).', $html25m);
+        $this->assertDoesNotMatchRegularExpression('/id="radio-cimb-niaga-virtual-account"[^>]*disabled/s', $html25m);
+
+        $this->postJson('/reservasi/get-snap-token', [
+            'no_pesanan' => $b25m->no_pesanan,
+            'metode_pembayaran' => 'GoPay',
+        ])->assertStatus(422)->assertJson(['success' => false]);
+        Http::assertNothingSent();
+
+        // 3. Rp 300.000.000 -> exceeds QRIS, GoPay, CIMB Niaga (max 250M), while Mandiri/BRI/BNI/BSI/PermataBank stay enabled
+        $b300m = $this->createPendingBooking(300000000);
+        $html300m = $this->get('/reservasi/metode-pembayaran/' . $this->cabin->id . '?booking_no=' . $b300m->no_pesanan)
+            ->assertStatus(200)
+            ->getContent();
+
+        $this->assertMatchesRegularExpression('/id="radio-cimb-niaga-virtual-account"[^>]*disabled/s', $html300m);
+        $this->assertStringContainsString('Nominal pesanan melebihi batas maksimal CIMB Niaga Virtual Account (maks. IDR 250.000.000).', $html300m);
+        foreach ([
+            'radio-mandiri-virtual-account',
+            'radio-bri-virtual-account',
+            'radio-bni-virtual-account',
+            'radio-bsi-virtual-account',
+            'radio-permatabank-virtual-account',
+        ] as $enabledId) {
+            $this->assertDoesNotMatchRegularExpression('/id="' . $enabledId . '"[^>]*disabled/s', $html300m);
+        }
+
+        $this->postJson('/reservasi/get-snap-token', [
+            'no_pesanan' => $b300m->no_pesanan,
+            'metode_pembayaran' => 'CIMB Niaga Virtual Account',
+        ])->assertStatus(422)->assertJson(['success' => false]);
+        Http::assertNothingSent();
+
+        // 4. Rp 500 -> below BSI minimum (Rp 1.000)
+        $b500 = $this->createPendingBooking(500);
+        $html500 = $this->get('/reservasi/metode-pembayaran/' . $this->cabin->id . '?booking_no=' . $b500->no_pesanan)
+            ->assertStatus(200)
+            ->getContent();
+        $this->assertMatchesRegularExpression('/id="radio-bsi-virtual-account"[^>]*disabled/s', $html500);
+        $this->assertStringContainsString('Minimal transaksi BSI Virtual Account adalah IDR 1.000.', $html500);
+
+        $this->postJson('/reservasi/get-snap-token', [
+            'no_pesanan' => $b500->no_pesanan,
+            'metode_pembayaran' => 'BSI Virtual Account',
+        ])->assertStatus(422)->assertJson(['success' => false]);
+        Http::assertNothingSent();
+
+        // 5. Valid nominal within limit for BNI VA proceeds to Midtrans normally
+        $this->postJson('/reservasi/get-snap-token', [
+            'no_pesanan' => $b300m->no_pesanan,
+            'metode_pembayaran' => 'BNI Virtual Account',
+        ])->assertStatus(200)->assertJson(['success' => true, 'snap_token' => 'snap-300m-bni-token']);
     }
 }

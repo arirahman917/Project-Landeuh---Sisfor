@@ -125,6 +125,8 @@ class MidtransService
                 'core_type' => 'bank_transfer',
                 'bank' => 'bca',
                 'snap_enabled' => ['bca_va'],
+                'min_amount' => 10000,
+                'max_amount' => 20000000000,
             ];
         }
         if (str_contains($lower, 'mandiri')) {
@@ -137,6 +139,8 @@ class MidtransService
                 'core_type' => 'echannel',
                 'bank' => 'mandiri',
                 'snap_enabled' => ['echannel'],
+                'min_amount' => 1,
+                'max_amount' => 50000000000,
             ];
         }
         if (str_contains($lower, 'bri')) {
@@ -149,6 +153,8 @@ class MidtransService
                 'core_type' => 'bank_transfer',
                 'bank' => 'bri',
                 'snap_enabled' => ['bri_va'],
+                'min_amount' => 1,
+                'max_amount' => 20000000000,
             ];
         }
         if (str_contains($lower, 'bni')) {
@@ -161,6 +167,8 @@ class MidtransService
                 'core_type' => 'bank_transfer',
                 'bank' => 'bni',
                 'snap_enabled' => ['bni_va'],
+                'min_amount' => 1,
+                'max_amount' => null,
             ];
         }
         if (str_contains($lower, 'bsi')) {
@@ -173,6 +181,8 @@ class MidtransService
                 'core_type' => 'bank_transfer',
                 'bank' => 'bsi',
                 'snap_enabled' => ['bsi_va'],
+                'min_amount' => 1000,
+                'max_amount' => null,
             ];
         }
         if (str_contains($lower, 'cimb')) {
@@ -185,6 +195,8 @@ class MidtransService
                 'core_type' => 'bank_transfer',
                 'bank' => 'cimb',
                 'snap_enabled' => ['cimb_va'],
+                'min_amount' => 1,
+                'max_amount' => 250000000,
             ];
         }
         if (str_contains($lower, 'permata')) {
@@ -197,6 +209,8 @@ class MidtransService
                 'core_type' => 'permata',
                 'bank' => 'permata',
                 'snap_enabled' => ['permata_va'],
+                'min_amount' => 1,
+                'max_amount' => 9999999999,
             ];
         }
         if (str_contains($lower, 'virtual account') || str_contains($lower, 'va')) {
@@ -209,6 +223,8 @@ class MidtransService
                 'core_type' => 'bank_transfer',
                 'bank' => 'bni',
                 'snap_enabled' => ['bni_va'],
+                'min_amount' => 1,
+                'max_amount' => null,
             ];
         }
         if (str_contains($lower, 'atm')) {
@@ -222,6 +238,8 @@ class MidtransService
                 'bank' => 'bni',
                 'fallback_bank' => 'permata',
                 'snap_enabled' => ['other_va'],
+                'min_amount' => 1,
+                'max_amount' => 9999999999,
             ];
         }
         if (str_contains($lower, 'qris')) {
@@ -233,6 +251,8 @@ class MidtransService
                 'query' => [],
                 'core_type' => 'qris',
                 'snap_enabled' => ['other_qris'],
+                'min_amount' => 1,
+                'max_amount' => 10000000,
             ];
         }
         if (str_contains($lower, 'indomaret')) {
@@ -245,6 +265,8 @@ class MidtransService
                 'core_type' => 'cstore',
                 'store' => 'indomaret',
                 'snap_enabled' => ['indomaret'],
+                'min_amount' => 10000,
+                'max_amount' => 5000000,
             ];
         }
         if (str_contains($lower, 'alfamart') || str_contains($lower, 'alfamidi') || str_contains($lower, 'minimarket')) {
@@ -257,6 +279,8 @@ class MidtransService
                 'core_type' => 'cstore',
                 'store' => 'alfamart',
                 'snap_enabled' => ['alfamart'],
+                'min_amount' => 1,
+                'max_amount' => 5000000,
             ];
         }
         if (str_contains($lower, 'gopay')) {
@@ -268,6 +292,9 @@ class MidtransService
                 'query' => ['wallet' => 'GoPay'],
                 'core_type' => 'gopay',
                 'snap_enabled' => ['gopay'],
+                'min_amount' => 1,
+                'max_amount' => 20000000,
+                'soft_max_note_amount' => 2000000,
             ];
         }
         if (str_contains($lower, 'shopeepay')) {
@@ -279,6 +306,8 @@ class MidtransService
                 'query' => ['wallet' => 'ShopeePay'],
                 'core_type' => 'shopeepay',
                 'snap_enabled' => ['shopeepay'],
+                'min_amount' => 1,
+                'max_amount' => 20000000,
             ];
         }
         if (str_contains($lower, 'dana')) {
@@ -290,6 +319,8 @@ class MidtransService
                 'query' => ['wallet' => 'DANA'],
                 'core_type' => 'dana',
                 'snap_enabled' => ['dana'],
+                'min_amount' => 1,
+                'max_amount' => 20000000,
             ];
         }
         if (str_contains($lower, 'ovo')) {
@@ -301,6 +332,8 @@ class MidtransService
                 'query' => ['wallet' => 'OVO'],
                 'core_type' => 'ovo',
                 'snap_enabled' => ['ovo'],
+                'min_amount' => 1,
+                'max_amount' => 99999999,
             ];
         }
         if (str_contains($lower, 'kartu') || str_contains($lower, 'credit') || str_contains($lower, 'debit') || str_contains($lower, 'cc')) {
@@ -312,6 +345,8 @@ class MidtransService
                 'query' => [],
                 'core_type' => 'credit_card',
                 'snap_enabled' => ['credit_card'],
+                'min_amount' => 10000,
+                'max_amount' => 999999999,
             ];
         }
 
@@ -323,7 +358,92 @@ class MidtransService
             'query' => [],
             'core_type' => null,
             'snap_enabled' => [],
+            'min_amount' => 1,
+            'max_amount' => null,
         ];
+    }
+
+    /**
+     * Evaluate whether a payment method satisfies Midtrans min/max transaction limits.
+     */
+    public function evaluateMethodEligibility(string $methodName, ?int $grossAmount): array
+    {
+        $spec = $this->resolveMethodSpec($methodName);
+        $minAmount = $spec['min_amount'] ?? 1;
+        $maxAmount = $spec['max_amount'] ?? null;
+        $softMaxAmount = $spec['soft_max_note_amount'] ?? null;
+
+        $eligible = true;
+        $reason = null;
+
+        if ($grossAmount !== null && $grossAmount > 0) {
+            if ($grossAmount < $minAmount) {
+                $eligible = false;
+                $reason = sprintf(
+                    'Minimal transaksi %s adalah IDR %s.',
+                    $spec['label'],
+                    number_format($minAmount, 0, ',', '.')
+                );
+            } elseif ($maxAmount !== null && $grossAmount > $maxAmount) {
+                $eligible = false;
+                $reason = sprintf(
+                    'Nominal pesanan melebihi batas maksimal %s (maks. IDR %s).',
+                    $spec['label'],
+                    number_format($maxAmount, 0, ',', '.')
+                );
+            }
+        }
+
+        $helperNote = null;
+        if ($eligible && $softMaxAmount !== null && $grossAmount !== null && $grossAmount > $softMaxAmount) {
+            $helperNote = sprintf(
+                'Maks. IDR %s (khusus akun GoPay terverifikasi/GoPay Plus; non-verifikasi maks. IDR %s).',
+                number_format((int) $maxAmount, 0, ',', '.'),
+                number_format($softMaxAmount, 0, ',', '.')
+            );
+        } elseif (!$eligible) {
+            $helperNote = $reason;
+        }
+
+        return [
+            'key' => $spec['key'],
+            'label' => $spec['label'],
+            'min_amount' => $minAmount,
+            'max_amount' => $maxAmount,
+            'soft_max_amount' => $softMaxAmount,
+            'eligible' => $eligible,
+            'reason' => $reason,
+            'helper_note' => $helperNote,
+        ];
+    }
+
+    /**
+     * Validate a booking's nominal against the payment channel's Midtrans min/max threshold.
+     */
+    public function validateAmountLimit(array $spec, int $grossAmount): ?string
+    {
+        $minAmount = $spec['min_amount'] ?? 1;
+        $maxAmount = $spec['max_amount'] ?? null;
+
+        if ($grossAmount < $minAmount) {
+            return sprintf(
+                'Nominal pesanan (IDR %s) di bawah batas minimal %s (min. IDR %s).',
+                number_format($grossAmount, 0, ',', '.'),
+                $spec['label'],
+                number_format($minAmount, 0, ',', '.')
+            );
+        }
+
+        if ($maxAmount !== null && $grossAmount > $maxAmount) {
+            return sprintf(
+                'Nominal pesanan (IDR %s) melebihi batas maksimal %s (maks. IDR %s). Silakan pilih metode Virtual Account atau metode lain yang mendukung nominal Anda.',
+                number_format($grossAmount, 0, ',', '.'),
+                $spec['label'],
+                number_format($maxAmount, 0, ',', '.')
+            );
+        }
+
+        return null;
     }
 
     /**
@@ -357,6 +477,14 @@ class MidtransService
 
         $expiryMinutes = max(1, (int) ceil($remainingSeconds / 60));
         $spec = $this->resolveMethodSpec($methodName);
+        if ($limitErr = $this->validateAmountLimit($spec, $grossAmount)) {
+            return [
+                'success' => false,
+                'http_status' => 422,
+                'message' => $limitErr,
+            ];
+        }
+
         $targetEnv = $config['is_production'] ? 'production' : 'sandbox';
 
         // Reuse active payment instructions if method, environment, and amount are unchanged

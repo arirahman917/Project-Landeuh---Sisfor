@@ -2,7 +2,7 @@
     $row1 = [
         ['file'=>'bsi.png',           'name'=>'BSI',                'w'=>100, 'h'=>38],
         ['file'=>'cimb.svg',          'name'=>'CIMB Niaga',         'w'=>120, 'h'=>34],
-        ['file'=>'webp/qris.webp',    'name'=>'GoPay Dynamic QRIS', 'w'=>52,  'h'=>36],
+        ['file'=>'webp/qris.webp',    'name'=>'QRIS',               'w'=>52,  'h'=>36],
         ['file'=>'webp/bni.webp',     'name'=>'BNI',                'w'=>74,  'h'=>25],
         ['file'=>'webp/bri.webp',     'name'=>'BRI',                'w'=>105, 'h'=>38],
         ['file'=>'webp/gopay.webp',   'name'=>'GoPay',              'w'=>105, 'h'=>38],
@@ -15,7 +15,7 @@
         ['file'=>'webp/gopay.webp',   'name'=>'GoPay',              'w'=>105, 'h'=>38],
         ['file'=>'webp/bri.webp',     'name'=>'BRI',                'w'=>105, 'h'=>38],
         ['file'=>'webp/bni.webp',     'name'=>'BNI',                'w'=>74,  'h'=>25],
-        ['file'=>'webp/qris.webp',    'name'=>'GoPay Dynamic QRIS', 'w'=>52,  'h'=>36],
+        ['file'=>'webp/qris.webp',    'name'=>'QRIS',               'w'=>52,  'h'=>36],
         ['file'=>'cimb.svg',          'name'=>'CIMB Niaga',         'w'=>120, 'h'=>34],
         ['file'=>'bsi.png',           'name'=>'BSI',                'w'=>100, 'h'=>38],
     ];

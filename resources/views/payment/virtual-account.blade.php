@@ -152,21 +152,7 @@
                     </div>
 
                     @if($isSnapMode)
-                        <div style="background:#fff; border:1px solid #dfd4be; border-radius:0.65rem; padding:1.15rem; text-align:center;">
-                            <p style="font-size:0.9rem; color:#444; margin-bottom:1rem;">
-                                Klik tombol di bawah untuk menampilkan nomor Virtual Account {{ $bankMeta['title'] }} sesuai nominal tagihan Anda.
-                            </p>
-                            <button type="button" class="va-btn-primary" onclick="openSnapFallback(@json($paymentData['snap_token']), @json($paymentData['redirect_url'] ?? null))">
-                                Tampilkan Nomor {{ $bankMeta['title'] }}
-                            </button>
-                            @if(!empty($paymentData['redirect_url']))
-                                <div style="margin-top:0.75rem; font-size:0.82rem;">
-                                    <a href="{{ $paymentData['redirect_url'] }}" target="_blank" rel="noopener noreferrer" style="color:#3a523a; text-decoration:underline; font-weight:600;">
-                                        Atau buka halaman pembayaran resmi Midtrans →
-                                    </a>
-                                </div>
-                            @endif
-                        </div>
+                        @include('payment.partials.snap-embed', ['channelLabel' => $bankMeta['title']])
                     @elseif($bankKey === 'mandiri' && ($billerCode || $billKey))
                         <div class="va-cred-grid">
                             <div class="va-input-group">

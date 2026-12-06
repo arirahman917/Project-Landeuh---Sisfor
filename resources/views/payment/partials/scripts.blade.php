@@ -78,30 +78,57 @@ function toggleInst(el) {
     }, 1000);
 })();
 
-function openSnapFallback(snapToken, fallbackRedirectUrl) {
-    const bookingNo = @json($booking->no_pesanan ?? '') || sessionStorage.getItem('res_booking_no') || '';
-    const method = @json($booking->metode_pembayaran ?? '') || sessionStorage.getItem('res_payment_method') || 'Midtrans';
-    if (window.snap && snapToken) {
-        window.snap.pay(snapToken, {
-            onSuccess: function () {
-                cekStatusPembayaran(null);
-            },
-            onPending: function () {
-                cekStatusPembayaran(null);
-            },
-            onError: function () {
-                cekStatusPembayaran(null);
-            },
-            onClose: function () {
-                // Tetap di halaman instruksi sehingga pengguna dapat memeriksa status atau membuka ulang
+(function mountMidtransSnapEmbed() {
+    const target = document.getElementById('midtrans-snap-embed');
+    const loadingEl = document.getElementById('snap-embed-loading');
+    const snapToken = @json($paymentData['snap_token'] ?? null);
+    if (!target || !snapToken) return;
+
+    let attempts = 0;
+    const tryEmbed = () => {
+        attempts++;
+        if (window.snap && typeof window.snap.embed === 'function') {
+            try {
+                if (loadingEl) loadingEl.style.display = 'none';
+                window.snap.embed(snapToken, {
+                    embedId: 'midtrans-snap-embed',
+                    onSuccess: function () {
+                        cekStatusPembayaran(null);
+                    },
+                    onPending: function () {
+                        cekStatusPembayaran(null);
+                    },
+                    onError: function () {
+                        cekStatusPembayaran(null);
+                    },
+                    onClose: function () {}
+                });
+                return;
+            } catch (err) {
+                if (window.snap && typeof window.snap.pay === 'function') {
+                    window.snap.pay(snapToken, {
+                        onSuccess: function () { cekStatusPembayaran(null); },
+                        onPending: function () { cekStatusPembayaran(null); },
+                        onError: function () { cekStatusPembayaran(null); }
+                    });
+                    return;
+                }
+                if (loadingEl) {
+                    loadingEl.style.display = 'block';
+                    loadingEl.textContent = 'Gagal memuat tampilan Midtrans otomatis. Silakan klik tautan di bawah untuk membuka halaman pembayaran.';
+                }
+                return;
             }
-        });
-    } else if (fallbackRedirectUrl) {
-        window.open(fallbackRedirectUrl, '_blank');
-    } else if (bookingNo) {
-        alert('Popup Midtrans belum siap. Silakan muat ulang halaman untuk melanjutkan pembayaran ' + method + '.');
-    }
-}
+        }
+        if (attempts < 40) {
+            setTimeout(tryEmbed, 200);
+        } else if (loadingEl) {
+            loadingEl.textContent = 'Tampilan Midtrans membutuhkan waktu lebih lama. Klik tautan resmi Midtrans di bawah untuk melanjutkan.';
+        }
+    };
+
+    tryEmbed();
+})();
 
 function cekStatusPembayaran(btn) {
     if (btn) {

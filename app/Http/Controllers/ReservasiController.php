@@ -224,6 +224,21 @@ class ReservasiController extends Controller
 
         $midtransConfig = $this->midtrans->resolveConfig();
         $remainingSeconds = $this->getRemainingSeconds($booking);
+        $bookingNominal = $booking ? (int) round((float) $booking->total) : null;
+        $activeMethodLabels = [
+            'Mandiri Virtual Account',
+            'BRI Virtual Account',
+            'BNI Virtual Account',
+            'BSI Virtual Account',
+            'CIMB Niaga Virtual Account',
+            'PermataBank Virtual Account',
+            'QRIS',
+            'GoPay',
+        ];
+        $methodEligibility = [];
+        foreach ($activeMethodLabels as $methodLabel) {
+            $methodEligibility[$methodLabel] = $this->midtrans->evaluateMethodEligibility($methodLabel, $bookingNominal);
+        }
 
         return response()
             ->view('reservasi.metode', [
@@ -231,6 +246,7 @@ class ReservasiController extends Controller
                 'booking' => $booking,
                 'midtransConfig' => $midtransConfig,
                 'remainingSeconds' => $remainingSeconds,
+                'methodEligibility' => $methodEligibility,
             ])
             ->header('Cache-Control', 'no-cache, no-store, must-revalidate')
             ->header('Pragma', 'no-cache')

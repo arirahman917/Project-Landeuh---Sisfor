@@ -35,14 +35,7 @@
                     </div>
 
                     @if($isSnapMode)
-                        <div style="background:#fff; border:1px solid #dfd4be; border-radius:0.65rem; padding:1.15rem; text-align:center;">
-                            <p style="font-size:0.9rem; color:#444; margin-bottom:1rem;">
-                                Klik tombol di bawah untuk mendapatkan nomor rekening transfer ATM dari Midtrans.
-                            </p>
-                            <button type="button" class="va-btn-primary" onclick="openSnapFallback(@json($paymentData['snap_token']), @json($paymentData['redirect_url'] ?? null))">
-                                Buka Pembayaran ATM via Midtrans
-                            </button>
-                        </div>
+                        @include('payment.partials.snap-embed', ['channelLabel' => $bankDisplayName])
                     @elseif($vaNumber)
                         <div class="va-cred-grid">
                             <div class="va-input-group">
