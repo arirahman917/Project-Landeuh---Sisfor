@@ -577,16 +577,28 @@ class MidtransPaymentIntegrationTest extends TestCase
             'https://api.fonnte.com/*' => Http::response(['status' => true], 200),
         ]);
 
-        // Midtrans Dashboard "Test notification URL" synthetic ping with valid signature returns 200 OK
-        $testNotifId = 'payment_notif_test_1796541346_001';
-        $testNotifSig = hash('sha512', $testNotifId . '200' . '10000.00' . $serverKey);
+        // Midtrans Dashboard "Test notification URL" synthetic ping returns 200 OK safely without touching DB
+        $testNotifId = 'payment_notif_test_M337951180_001';
         $this->postJson('/api/midtrans/notification', [
             'order_id' => $testNotifId,
             'status_code' => '200',
             'gross_amount' => '10000.00',
             'transaction_status' => 'settlement',
-            'signature_key' => $testNotifSig,
+            'signature_key' => 'any-dashboard-test-signature',
         ])->assertStatus(200)->assertJson(['success' => true]);
+        $this->assertSame('pending', $booking->fresh()->status);
+
+        // Separate MIDTRANS_SIGNATURE_KEY (Signature Secret Key) is accepted when configured
+        config()->set('services.midtrans.signature_key', 'Mid-sig-SEPARATE_SECRET');
+        $sepSig = hash('sha512', $testNotifId . '200' . '10000.00' . 'Mid-sig-SEPARATE_SECRET');
+        $this->postJson('/api/midtrans/notification', [
+            'order_id' => $testNotifId,
+            'status_code' => '200',
+            'gross_amount' => '10000.00',
+            'transaction_status' => 'settlement',
+            'signature_key' => $sepSig,
+        ])->assertStatus(200)->assertJson(['success' => true, 'signature_valid' => true]);
+        config()->set('services.midtrans.signature_key', null);
 
         // Unknown real-looking order_id still returns 404
         $unknownId = 'LDH-UNKNOWN-999';

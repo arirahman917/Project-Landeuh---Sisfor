@@ -651,40 +651,75 @@ class ReservasiController extends Controller
         BookingPaymentSchema::ensureColumns();
 
         $payload = $request->all();
-        if (!$this->midtrans->isValidNotificationSignature($payload)) {
-            Log::warning('Midtrans notification rejected: invalid signature', [
-                'order_id' => $payload['order_id'] ?? null,
+        $orderId = trim((string) ($payload['order_id'] ?? ''));
+        $isDashboardTestPing = str_starts_with($orderId, 'payment_notif_test')
+            || str_contains(strtolower((string) ($payload['status_message'] ?? '')), 'payment_notif_test');
+
+        $signatureValid = $this->midtrans->isValidNotificationSignature($payload);
+
+        // Ping "Test notification URL" dari Midtrans Dashboard tidak menyentuh DB maupun email/WA
+        if ($isDashboardTestPing) {
+            Log::info('Midtrans dashboard test notification received', [
+                'order_id' => $orderId ?: null,
+                'signature_valid' => $signatureValid,
             ]);
+
+            return response()->json([
+                'success' => true,
+                'signature_valid' => $signatureValid,
+                'message' => 'Test notification acknowledged',
+            ]);
+        }
+
+        if ($orderId === '') {
+            Log::warning('Midtrans notification rejected: empty payload or missing order_id');
             return response()->json(['success' => false, 'message' => 'Invalid signature'], 403);
         }
 
-        $orderId = (string) ($payload['order_id'] ?? '');
         $booking = Booking::where('midtrans_order_id', $orderId)
             ->orWhere('no_pesanan', $orderId)
             ->first();
 
-        if (!$booking) {
-            // Tombol "Test notification URL" di Midtrans Dashboard mengirim order_id uji (payment_notif_test_*)
-            if (str_starts_with($orderId, 'payment_notif_test')) {
-                return response()->json([
-                    'success' => true,
-                    'message' => 'Test notification acknowledged',
+        $effectivePayload = $payload;
+
+        if (!$signatureValid) {
+            if (!$booking) {
+                Log::warning('Midtrans notification rejected: invalid signature', [
+                    'order_id' => $orderId,
                 ]);
+                return response()->json(['success' => false, 'message' => 'Invalid signature'], 403);
             }
 
+            // Fallback verifikasi server-to-server ke API Status Midtrans memakai Server Key di .env
+            $midStatus = $this->midtrans->getTransactionStatus($orderId);
+            $apiData = $midStatus['data'] ?? [];
+            $apiMapped = !empty($midStatus['success']) ? $this->midtrans->mapMidtransStatus($apiData) : 'pending';
+
+            if (empty($midStatus['success']) || $apiMapped === 'pending') {
+                Log::warning('Midtrans notification rejected: invalid signature', [
+                    'order_id' => $orderId,
+                ]);
+                return response()->json(['success' => false, 'message' => 'Invalid signature'], 403);
+            }
+
+            // Gunakan data otoritatif langsung dari API Midtrans, bukan body request yang signature-nya tidak cocok
+            $effectivePayload = $apiData;
+        }
+
+        if (!$booking) {
             return response()->json(['success' => false, 'message' => 'Booking not found'], 404);
         }
 
-        if (!$this->midtrans->amountsMatch($booking, $payload['gross_amount'] ?? null)) {
+        if (!$this->midtrans->amountsMatch($booking, $effectivePayload['gross_amount'] ?? null)) {
             Log::warning('Midtrans notification rejected: gross_amount mismatch', [
                 'order_id' => $orderId,
                 'expected' => $booking->total,
-                'received' => $payload['gross_amount'] ?? null,
+                'received' => $effectivePayload['gross_amount'] ?? null,
             ]);
             return response()->json(['success' => false, 'message' => 'Amount mismatch'], 400);
         }
 
-        $mappedStatus = $this->midtrans->mapMidtransStatus($payload);
+        $mappedStatus = $this->midtrans->mapMidtransStatus($effectivePayload);
         $protectedStatuses = ['refund_pending', 'refunded', 'refund_rejected', 'reschedule_pending', 'rescheduled', 'reschedule_rejected'];
 
         if (in_array($booking->status, $protectedStatuses, true)) {
@@ -694,7 +729,7 @@ class ReservasiController extends Controller
         if ($mappedStatus === 'success') {
             $didTransition = $this->transitionToSuccess(
                 $booking,
-                $payload['transaction_id'] ?? null,
+                $effectivePayload['transaction_id'] ?? null,
                 null
             );
             $booking->refresh();

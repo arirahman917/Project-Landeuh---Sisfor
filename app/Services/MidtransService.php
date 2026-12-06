@@ -35,8 +35,15 @@ class MidtransService
             ?? ($_SERVER['MIDTRANS_CLIENT_KEY']
             ?? (getenv('MIDTRANS_CLIENT_KEY') ?: ''))));
 
+        $rawSignatureKey = config('services.midtrans.signature_key')
+            ?: (env('MIDTRANS_SIGNATURE_KEY')
+            ?: ($_ENV['MIDTRANS_SIGNATURE_KEY']
+            ?? ($_SERVER['MIDTRANS_SIGNATURE_KEY']
+            ?? (getenv('MIDTRANS_SIGNATURE_KEY') ?: ''))));
+
         $serverKey = preg_replace('/[^A-Za-z0-9_-]/', '', (string) $rawServerKey);
         $clientKey = preg_replace('/[^A-Za-z0-9_-]/', '', (string) $rawClientKey);
+        $signatureKey = preg_replace('/[^A-Za-z0-9_-]/', '', (string) $rawSignatureKey);
 
         // Auto-recover if Server Key and Client Key were accidentally swapped in .env
         if (
@@ -50,6 +57,7 @@ class MidtransService
             'is_production' => $isProduction,
             'server_key' => $serverKey,
             'client_key' => $clientKey,
+            'signature_key' => $signatureKey,
             'core_base_url' => $isProduction ? 'https://api.midtrans.com' : 'https://api.sandbox.midtrans.com',
             'snap_base_url' => $isProduction ? 'https://app.midtrans.com' : 'https://app.sandbox.midtrans.com',
             'snap_script_url' => $isProduction ? 'https://app.midtrans.com/snap/snap.js' : 'https://app.sandbox.midtrans.com/snap/snap.js',
@@ -528,24 +536,33 @@ class MidtransService
     }
 
     /**
-     * Validate Midtrans Webhook SHA-512 signature_key.
+     * Validate Midtrans Webhook SHA-512 signature_key (supports Server Key & separate Signature Secret Key).
      */
     public function isValidNotificationSignature(array $payload): bool
     {
         $config = $this->resolveConfig();
-        $serverKey = $config['server_key'];
+        $candidateKeys = array_values(array_unique(array_filter([
+            $config['server_key'] ?? '',
+            $config['signature_key'] ?? '',
+        ])));
 
         $orderId = (string) ($payload['order_id'] ?? '');
         $statusCode = (string) ($payload['status_code'] ?? '');
         $grossAmount = (string) ($payload['gross_amount'] ?? '');
         $signatureKey = (string) ($payload['signature_key'] ?? '');
 
-        if ($serverKey === '' || $orderId === '' || $statusCode === '' || $grossAmount === '' || $signatureKey === '') {
+        if (empty($candidateKeys) || $orderId === '' || $statusCode === '' || $grossAmount === '' || $signatureKey === '') {
             return false;
         }
 
-        $expectedSignature = hash('sha512', $orderId . $statusCode . $grossAmount . $serverKey);
-        return hash_equals($expectedSignature, $signatureKey);
+        foreach ($candidateKeys as $secretKey) {
+            $expectedSignature = hash('sha512', $orderId . $statusCode . $grossAmount . $secretKey);
+            if (hash_equals($expectedSignature, $signatureKey)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
