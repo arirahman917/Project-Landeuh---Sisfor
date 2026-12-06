@@ -215,10 +215,13 @@ Route::get('/debug-wa-status', function (\Illuminate\Http\Request $request) {
 Route::get('/pesanan', function () {
     $bookings = [];
     if (Auth::check()) {
-        $bookings = \App\Models\Booking::where('pemesan_email', Auth::user()->email)
-            ->with(['accommodation', 'corporatePackage'])
-            ->orderBy('created_at', 'desc')
-            ->get();
+        $userEmail = trim(strtolower(Auth::user()->email ?? ''));
+        if ($userEmail !== '') {
+            $bookings = \App\Models\Booking::whereRaw('LOWER(TRIM(pemesan_email)) = ?', [$userEmail])
+                ->with(['accommodation', 'corporatePackage'])
+                ->orderBy('created_at', 'desc')
+                ->get();
+        }
     }
     return view('pesanan.index', compact('bookings'));
 })->name('pesanan.index');
@@ -288,85 +291,22 @@ Route::get('/reservasi/overview/{id}', function (Illuminate\Http\Request $reques
 Route::post('/reservasi/store', [ReservasiController::class, 'store'])->name('reservasi.store');
 Route::post('/reservasi/get-snap-token', [ReservasiController::class, 'getSnapToken'])->name('reservasi.snap-token');
 Route::post('/reservasi/update-status', [ReservasiController::class, 'updateStatus'])->name('reservasi.update-status');
+Route::post('/reservasi/check-payment-status', [ReservasiController::class, 'checkPaymentStatus'])->name('reservasi.check-payment-status');
+Route::post('/midtrans/notification', [ReservasiController::class, 'midtransNotification'])->name('midtrans.notification.web');
 Route::get('/invoice/{no_pesanan}/download', [ReservasiController::class, 'downloadInvoice'])->name('invoice.download');
 Route::post('/reservasi/reschedule', [ReservasiController::class, 'submitReschedule'])->name('reservasi.reschedule');
 Route::get('/reservasi/booked-dates/{id}', [ReservasiController::class, 'getBookedDates'])->name('reservasi.booked-dates');
 
-Route::get('/reservasi/metode-pembayaran/{id}', function (Illuminate\Http\Request $request, $id) {
-    $booking = null;
-    $bookingNo = $request->query('booking_no') ?? $request->query('order_id');
-    if ($bookingNo) {
-        $booking = \App\Models\Booking::where('no_pesanan', $bookingNo)->with(['accommodation', 'corporatePackage'])->first();
-    }
-    return response()
-        ->view('reservasi.metode', ['id' => $id, 'booking' => $booking])
-        ->header('Cache-Control', 'no-cache, no-store, must-revalidate')
-        ->header('Pragma', 'no-cache')
-        ->header('Expires', '0');
-})->name('reservasi.metode');
+Route::get('/reservasi/metode-pembayaran/{id}', [ReservasiController::class, 'showMetode'])->name('reservasi.metode');
 
-Route::get('/payment/virtual-account', function (Illuminate\Http\Request $request) {
-    $booking = null;
-    $bookingNo = $request->query('booking_no') ?? $request->query('order_id');
-    if ($bookingNo) {
-        $booking = \App\Models\Booking::where('no_pesanan', $bookingNo)->with(['accommodation', 'corporatePackage'])->first();
-    }
-    return view('payment.virtual-account', compact('booking'));
-})->name('payment.virtual-account');
+Route::get('/payment/virtual-account', fn (Illuminate\Http\Request $request) => app(ReservasiController::class)->showPaymentPage($request, 'virtual-account'))->name('payment.virtual-account');
+Route::get('/payment/atm', fn (Illuminate\Http\Request $request) => app(ReservasiController::class)->showPaymentPage($request, 'atm'))->name('payment.atm');
+Route::get('/payment/minimarket', fn (Illuminate\Http\Request $request) => app(ReservasiController::class)->showPaymentPage($request, 'minimarket'))->name('payment.minimarket');
+Route::get('/payment/qris', fn (Illuminate\Http\Request $request) => app(ReservasiController::class)->showPaymentPage($request, 'qris'))->name('payment.qris');
+Route::get('/payment/qris/download/{no_pesanan}', [ReservasiController::class, 'downloadQrisImage'])->name('payment.qris.download');
+Route::get('/payment/e-wallet', fn (Illuminate\Http\Request $request) => app(ReservasiController::class)->showPaymentPage($request, 'e-wallet'))->name('payment.e-wallet');
 
-Route::get('/payment/atm', function (Illuminate\Http\Request $request) {
-    $booking = null;
-    $bookingNo = $request->query('booking_no') ?? $request->query('order_id');
-    if ($bookingNo) {
-        $booking = \App\Models\Booking::where('no_pesanan', $bookingNo)->with(['accommodation', 'corporatePackage'])->first();
-    }
-    return view('payment.atm', compact('booking'));
-})->name('payment.atm');
-
-Route::get('/payment/minimarket', function (Illuminate\Http\Request $request) {
-    $booking = null;
-    $bookingNo = $request->query('booking_no') ?? $request->query('order_id');
-    if ($bookingNo) {
-        $booking = \App\Models\Booking::where('no_pesanan', $bookingNo)->with(['accommodation', 'corporatePackage'])->first();
-    }
-    return view('payment.minimarket', compact('booking'));
-})->name('payment.minimarket');
-
-Route::get('/payment/qris', function (Illuminate\Http\Request $request) {
-    $booking = null;
-    $bookingNo = $request->query('booking_no') ?? $request->query('order_id');
-    if ($bookingNo) {
-        $booking = \App\Models\Booking::where('no_pesanan', $bookingNo)->with(['accommodation', 'corporatePackage'])->first();
-    }
-    return view('payment.qris', compact('booking'));
-})->name('payment.qris');
-
-Route::get('/reservasi/konfirmasi', function (Illuminate\Http\Request $request) {
-    $booking = null;
-    $bookingNo = $request->query('booking_no') ?? $request->query('order_id');
-    if ($bookingNo) {
-        $booking = \App\Models\Booking::where('no_pesanan', $bookingNo)->with(['accommodation', 'corporatePackage'])->first();
-    }
-
-    // Jika status masih pending dan metodenya adalah salah satu dari 4 metode khusus, arahkan langsung ke halaman instruksinya
-    if ($booking && ($booking->status === 'pending' || $request->query('status') === 'pending')) {
-        $mLower = strtolower(trim($booking->metode_pembayaran ?? $request->query('payment_method') ?? ''));
-        if (str_contains($mLower, 'atm')) {
-            return redirect()->to('/payment/atm?booking_no=' . $booking->no_pesanan);
-        }
-        if (str_contains($mLower, 'qris')) {
-            return redirect()->to('/payment/qris?booking_no=' . $booking->no_pesanan);
-        }
-        if (str_contains($mLower, 'virtual account') || str_contains($mLower, 'va') || str_contains($mLower, 'bca') || str_contains($mLower, 'bri') || str_contains($mLower, 'bni') || str_contains($mLower, 'mandiri') || str_contains($mLower, 'bsi')) {
-            return redirect()->to('/payment/virtual-account?booking_no=' . $booking->no_pesanan . '&va=' . urlencode($booking->metode_pembayaran ?? 'BRI'));
-        }
-        if (str_contains($mLower, 'alfamart') || str_contains($mLower, 'indomaret') || str_contains($mLower, 'minimarket')) {
-            return redirect()->to('/payment/minimarket?booking_no=' . $booking->no_pesanan . '&market=' . urlencode($booking->metode_pembayaran ?? 'Alfamart'));
-        }
-    }
-
-    return view('reservasi.konfirmasi', compact('booking'));
-})->name('reservasi.konfirmasi');
+Route::get('/reservasi/konfirmasi', [ReservasiController::class, 'showKonfirmasi'])->name('reservasi.konfirmasi');
 
 // ══════════════════════════════════════════════════════════════
 // USER AUTH

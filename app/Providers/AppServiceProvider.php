@@ -46,15 +46,15 @@ class AppServiceProvider extends ServiceProvider
         // Defer cleanup until after response on the public landing page so TTFB is never blocked.
         if (!$this->app->runningInConsole()) {
             $runCleanup = function (): void {
-                if (!\Illuminate\Support\Facades\Cache::has('booking_cleanup')) {
-                    try {
+                try {
+                    if (!\Illuminate\Support\Facades\Cache::has('booking_cleanup')) {
                         \App\Models\Booking::where('status', 'pending')
                             ->where('created_at', '<', now()->subMinutes(30))
                             ->update(['status' => 'failed']);
                         \Illuminate\Support\Facades\Cache::put('booking_cleanup', true, 60);
-                    } catch (\Exception $e) {
-                        // Ignore DB errors during initial setup/migration
                     }
+                } catch (\Throwable $e) {
+                    // Ignore DB/Cache errors safely (e.g. during initial setup/migration or if DB connection drops)
                 }
             };
 

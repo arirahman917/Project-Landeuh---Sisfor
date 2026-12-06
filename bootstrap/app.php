@@ -18,10 +18,11 @@ return Application::configure(basePath: dirname(__DIR__))
         // Trust all reverse proxies (required for Railway, Heroku, etc.)
         $middleware->trustProxies(at: '*');
 
-        // Pengecualian CSRF untuk Webhook Meta WhatsApp
+        // Pengecualian CSRF untuk Webhook API dan Midtrans Notification
         $middleware->validateCsrfTokens(except: [
             'api/*',
             'api/webhook/whatsapp',
+            'midtrans/notification',
         ]);
 
         // Global security headers

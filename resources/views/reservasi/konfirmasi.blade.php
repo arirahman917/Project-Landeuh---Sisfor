@@ -9,6 +9,7 @@
 @php
     $rawAdminWa = preg_replace('/[^0-9]/', '', (string) config('services.whatsapp.admin', '085779012797'));
     $adminWaNumber = str_starts_with($rawAdminWa, '0') ? '62' . substr($rawAdminWa, 1) : ($rawAdminWa ?: '6285779012797');
+    $isSandbox = !config('services.midtrans.is_production');
 @endphp
 
 <style>
@@ -124,6 +125,26 @@
     transition:all .2s;
 }
 .kf-btn-invoice:hover{background:#2e5a2e;color:#fff}
+
+/* ── Pending Action Buttons ─────────────────────────────── */
+.kf-pending-actions{
+    display:flex;flex-wrap:wrap;gap:.65rem;margin-top:.85rem;align-items:center;
+}
+.kf-btn-pay-now{
+    display:inline-flex;align-items:center;gap:.45rem;
+    background:#2e5a2e;color:#fff;text-decoration:none;
+    padding:.6rem 1.2rem;border-radius:.45rem;
+    font-size:.84rem;font-weight:700;transition:all .2s;
+}
+.kf-btn-pay-now:hover{background:#244824;transform:translateY(-1px)}
+.kf-btn-check-status{
+    display:inline-flex;align-items:center;gap:.45rem;
+    border:1.5px solid #d97706;color:#92400e;background:#fffbeb;
+    padding:.56rem 1.1rem;border-radius:.45rem;
+    font-size:.84rem;font-weight:700;cursor:pointer;transition:all .2s;
+}
+.kf-btn-check-status:hover:not(:disabled){background:#fef3c7}
+.kf-btn-check-status:disabled{opacity:.65;cursor:not-allowed}
 
 /* ── Failed Alert Card ──────────────────────────────────── */
 .kf-failed-card{
@@ -463,6 +484,17 @@
                     Unduh E-Invoice (PDF)
                 </button>
 
+                <div class="kf-pending-actions" id="dynPendingActions" style="display:none">
+                    @if(!empty($resumePaymentUrl))
+                    <a href="{{ $resumePaymentUrl }}" class="kf-btn-pay-now" id="btnLanjutkanBayar">
+                        Lanjutkan Pembayaran
+                    </a>
+                    @endif
+                    <button type="button" class="kf-btn-check-status" id="btnCekStatusKonfirmasi" onclick="cekStatusPembayaranKonfirmasi()">
+                        Cek Status Pembayaran
+                    </button>
+                </div>
+
                 {{-- Failed Alert Card --}}
                 <div class="kf-failed-card" id="dynFailedCard" style="display:none">
                     <div class="kf-failed-title">Pembayaran tidak berhasil diproses</div>
@@ -708,11 +740,19 @@
 <script src="{{ asset('vendor/flatpickr/id.js') }}"></script>
 <script>
 (function () {
+    function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, function (ch) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[ch];
+        });
+    }
+
+    let dbUnitData = null;
+
     @if(isset($booking))
         @php
             $isCorporate = !is_null($booking->corporate_package_id);
             $unit = $isCorporate ? $booking->corporatePackage : $booking->accommodation;
-            $maxOrang = $unit ? $unit->max_orang : 0;
+            $maxOrang = $unit ? ($unit->max_orang ?? 0) : 0;
             $formattedTotal = number_format($booking->total, 0, ',', '.');
             
             $days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -727,29 +767,48 @@
             $coDay = $days[$co->dayOfWeek] ?? 'Senin';
             $coMonth = $mNames[$co->month - 1] ?? 'Januari';
             $coStr = "{$coDay}, {$co->day} {$coMonth} {$co->year}";
+
+            $unitImages = $unit && is_array($unit->gambar ?? null) ? $unit->gambar : [];
+            $firstImage = count($unitImages) > 0 ? $unitImages[0] : '';
+            if (!$isCorporate && !$firstImage && $unit && !empty($unit->slug)) {
+                $firstImage = '/images/akomodasi/' . $unit->slug . '/a.webp';
+            }
+            $unitFasilitas = $unit && is_array($unit->fasilitas ?? null) ? $unit->fasilitas : [];
+            $unitMakanan = $unit && is_array($unit->makanan ?? null) ? $unit->makanan : [];
         @endphp
-        sessionStorage.setItem('res_booking_no', '{{ $booking->no_pesanan }}');
-        sessionStorage.setItem('res_nama', '{{ $booking->pemesan_nama }}');
-        sessionStorage.setItem('res_hp', '{{ $booking->pemesan_telp }}');
-        sessionStorage.setItem('res_email', '{{ $booking->pemesan_email }}');
-        sessionStorage.setItem('res_tamu', '{{ $booking->nama_tamu }}');
-        sessionStorage.setItem('res_guest', '{{ $maxOrang }} Dewasa');
-        sessionStorage.setItem('res_total', '{{ $formattedTotal }}');
-        sessionStorage.setItem('res_akoId', '{{ $isCorporate ? $booking->corporate_package_id : ($booking->accommodation_id ?? 0) }}');
-        sessionStorage.setItem('res_corporate_package_id', '{{ $isCorporate ? $booking->corporate_package_id : 0 }}');
-        sessionStorage.setItem('res_is_corporate', '{{ $isCorporate ? "1" : "0" }}');
-        sessionStorage.setItem('res_payment_status', '{{ $booking->status }}');
-        sessionStorage.setItem('res_payment_method', '{{ $booking->metode_pembayaran }}');
-        sessionStorage.setItem('res_malam', '{{ $booking->malam }}');
-        sessionStorage.setItem('res_booking_id', '{{ $booking->id }}');
-        sessionStorage.setItem('res_checkin_raw', '{{ $booking->check_in_date }}');
-        sessionStorage.setItem('res_checkin', '{{ $ciStr }}');
-        sessionStorage.setItem('res_checkout', '{{ $coStr }}');
+        sessionStorage.setItem('res_booking_no', @json($booking->no_pesanan));
+        sessionStorage.setItem('res_nama', @json($booking->pemesan_nama));
+        sessionStorage.setItem('res_hp', @json($booking->pemesan_telp));
+        sessionStorage.setItem('res_email', @json($booking->pemesan_email));
+        sessionStorage.setItem('res_tamu', @json($booking->nama_tamu));
+        sessionStorage.setItem('res_guest', @json($maxOrang . ' Dewasa'));
+        sessionStorage.setItem('res_total', @json($formattedTotal));
+        sessionStorage.setItem('res_akoId', @json((string) ($isCorporate ? $booking->corporate_package_id : ($booking->accommodation_id ?? 0))));
+        sessionStorage.setItem('res_corporate_package_id', @json((string) ($isCorporate ? $booking->corporate_package_id : 0)));
+        sessionStorage.setItem('res_is_corporate', @json($isCorporate ? '1' : '0'));
+        sessionStorage.setItem('res_payment_status', @json($booking->status));
+        sessionStorage.setItem('res_payment_method', @json($booking->metode_pembayaran));
+        sessionStorage.setItem('res_malam', @json((string) $booking->malam));
+        sessionStorage.setItem('res_booking_id', @json((string) $booking->id));
+        sessionStorage.setItem('res_checkin_raw', @json((string) $booking->check_in_date));
+        sessionStorage.setItem('res_checkin', @json($ciStr));
+        sessionStorage.setItem('res_checkout', @json($coStr));
+        @if($unit)
+        dbUnitData = {
+            isCorporate: @json($isCorporate),
+            judul: @json($unit->judul ?? ''),
+            kasur: @json($unit->kasur ?? ''),
+            maxOrang: @json($maxOrang),
+            fasilitas: @json($unitFasilitas),
+            makanan: @json($unitMakanan),
+            gambar: @json($firstImage)
+        };
+        @endif
         @if($isCorporate && $booking->corporatePackage)
-        sessionStorage.setItem('res_corp_judul', '{{ addslashes($booking->corporatePackage->judul) }}');
-        sessionStorage.setItem('res_corp_fasilitas', JSON.stringify({!! json_encode($booking->corporatePackage->fasilitas ?? []) !!}));
-        sessionStorage.setItem('res_corp_makanan', JSON.stringify({!! json_encode($booking->corporatePackage->makanan ?? []) !!}));
-        sessionStorage.setItem('res_corp_gambar', '{{ addslashes(is_array($booking->corporatePackage->gambar) && count($booking->corporatePackage->gambar) > 0 ? $booking->corporatePackage->gambar[0] : "") }}');
+        sessionStorage.setItem('res_corp_judul', @json($booking->corporatePackage->judul ?? ''));
+        sessionStorage.setItem('res_corp_fasilitas', JSON.stringify(@json($unitFasilitas)));
+        sessionStorage.setItem('res_corp_makanan', JSON.stringify(@json($unitMakanan)));
+        sessionStorage.setItem('res_corp_gambar', @json($firstImage));
         @endif
     @endif
 
@@ -789,25 +848,41 @@
     const dMalam   = parseInt(sessionStorage.getItem('res_malam')) || 1;
 
     const selectedMethod = sessionStorage.getItem('res_va')
+                        || sessionStorage.getItem('res_wallet')
                         || sessionStorage.getItem('res_payment_method')
                         || sessionStorage.getItem('res_minimarket')
                         || 'Virtual Account';
 
-    // ── Update DB status ────────────────────────────────────────────────────
+    const isSandboxMode = @json($isSandbox);
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+    // ── Update DB status / Verify Midtrans Production ────────────────────────
     const doUpdateStatus = (dBooking && dBooking !== 'XXXXXXXXXX');
-    if (doUpdateStatus && !fromPesanan && !fromMidtrans && !urlStatus) {
+    if (doUpdateStatus && !fromPesanan && !fromMidtrans && !urlStatus && isSandboxMode) {
         fetch('/reservasi/update-status', {
             method:'POST',
-            headers:{'Content-Type':'application/json','X-CSRF-TOKEN':document.querySelector('meta[name="csrf-token"]').getAttribute('content')},
+            headers:{'Content-Type':'application/json','X-CSRF-TOKEN':csrfToken},
             body: JSON.stringify({no_pesanan:dBooking, status: status === 'success' ? 'success' : (status === 'pending' ? 'pending' : 'failed'), metode_pembayaran:selectedMethod})
         }).then(r=>r.json()).then(d=>console.log('Status updated:',d)).catch(e=>console.error(e));
     }
     if (fromMidtrans && doUpdateStatus) {
-        fetch('/reservasi/update-status', {
-            method:'POST',
-            headers:{'Content-Type':'application/json','X-CSRF-TOKEN':document.querySelector('meta[name="csrf-token"]').getAttribute('content')},
-            body: JSON.stringify({no_pesanan:dBooking, status: status === 'success' ? 'success' : (status === 'pending' ? 'pending' : 'failed'), metode_pembayaran:selectedMethod})
-        }).then(r=>r.json()).then(d=>console.log('Midtrans status updated:',d)).catch(e=>console.error(e));
+        if (!isSandboxMode && status !== 'failed') {
+            fetch('/reservasi/check-payment-status', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken},
+                body: JSON.stringify({ no_pesanan: dBooking })
+            }).then(r => r.json()).then(d => {
+                if (d && d.status && d.status !== status) {
+                    window.location.href = '/reservasi/konfirmasi?booking_no=' + encodeURIComponent(dBooking);
+                }
+            }).catch(e => console.error(e));
+        } else {
+            fetch('/reservasi/update-status', {
+                method:'POST',
+                headers:{'Content-Type':'application/json','X-CSRF-TOKEN':csrfToken},
+                body: JSON.stringify({no_pesanan:dBooking, status: status === 'success' ? 'success' : (status === 'pending' ? 'pending' : 'failed'), metode_pembayaran:selectedMethod})
+            }).then(r=>r.json()).then(d=>console.log('Midtrans status updated:',d)).catch(e=>console.error(e));
+        }
     }
 
     // ── Topbar booking number ───────────────────────────────────────────────
@@ -837,6 +912,8 @@
     const successLike = ['success','reschedule_pending','rescheduled','reschedule_rejected'];
     const isOk = successLike.includes(status);
 
+    const pendingActionsEl = document.getElementById('dynPendingActions');
+
     if (isOk) {
         // Success: Green Checkmark
         iconWrap.className = 'kf-icon kf-icon-success';
@@ -846,10 +923,11 @@
         titleEl.textContent = 'Pembayaran berhasil';
         amtLabelEl.textContent = 'Total dibayar';
         amountEl.className  = 'kf-amount kf-amount-success';
-        noteEl.innerHTML    = `E-Invoice telah dikirim ke <strong>${dEmail}</strong> dan WhatsApp Anda.`;
+        noteEl.innerHTML    = `E-Invoice telah dikirim ke <strong>${escapeHtml(dEmail)}</strong> dan WhatsApp Anda.`;
         noteEl.style.display = 'block';
         failedCard.style.display = 'none';
         btnInvoice.style.display = 'inline-flex';
+        if (pendingActionsEl) pendingActionsEl.style.display = 'none';
 
         // Reschedule button states
         if (btnResched) {
@@ -874,10 +952,11 @@
         titleEl.textContent = 'Menunggu Pembayaran';
         amtLabelEl.textContent = 'Total tagihan';
         amountEl.className  = 'kf-amount kf-amount-pending';
-        noteEl.innerHTML    = `Selesaikan pembayaran sebelum batas waktu. Konfirmasi otomatis akan dikirim ke <strong>${dEmail}</strong>.`;
+        noteEl.innerHTML    = `Selesaikan pembayaran sebelum batas waktu 30 menit. Konfirmasi otomatis akan dikirim ke <strong>${escapeHtml(dEmail)}</strong>.`;
         noteEl.style.display = 'block';
         failedCard.style.display = 'none';
         btnInvoice.style.display = 'none';
+        if (pendingActionsEl) pendingActionsEl.style.display = 'flex';
         if (btnResched) btnResched.style.display = 'none';
 
     } else {
@@ -892,55 +971,62 @@
         noteEl.style.display = 'none';
         failedCard.style.display = 'block';
         btnInvoice.style.display = 'none';
+        if (pendingActionsEl) pendingActionsEl.style.display = 'none';
         if (btnResched) btnResched.style.display = 'none';
     }
 
-    // ── Room / Package Data ─────────────────────────────────────────────────
-    const isCorporate = sessionStorage.getItem('res_is_corporate') === '1';
+    // ── Room / Package Data (Prefer live DB attributes, fallback to AKOMODASI_DATA) ──
+    const isCorporate = dbUnitData ? dbUnitData.isCorporate : (sessionStorage.getItem('res_is_corporate') === '1');
 
-    if (isCorporate) {
-        const corpJudul    = sessionStorage.getItem('res_corp_judul') || 'Paket Corporate';
-        const corpFasilitas = JSON.parse(sessionStorage.getItem('res_corp_fasilitas') || '[]');
-        const corpMakanan  = JSON.parse(sessionStorage.getItem('res_corp_makanan') || '[]');
-        const corpGambar   = sessionStorage.getItem('res_corp_gambar') || '';
+    function renderUnitDetails(judul, kasur, maxOrangText, fasilitas, makanan, gambarUrl) {
+        document.getElementById('dynRoomName').textContent = judul || 'Akomodasi';
 
-        document.getElementById('dynRoomName').textContent = corpJudul;
-        document.getElementById('dynRoomMeta').style.display = 'none';
-
-        const half = Math.ceil(corpFasilitas.length / 2);
-        document.getElementById('dynFasilitas1').innerHTML = corpFasilitas.slice(0,half).map(f=>`<li>${f}</li>`).join('');
-        document.getElementById('dynFasilitas2').innerHTML = corpFasilitas.slice(half).map(f=>`<li>${f}</li>`).join('');
-        document.getElementById('dynMakanan').innerHTML    = corpMakanan.map(m=>`<li>${m}</li>`).join('');
-
-        if (corpGambar) {
-            document.getElementById('dynRoomImg').src = corpGambar.startsWith('http') || corpGambar.startsWith('/') ? corpGambar : '/' + corpGambar;
+        if (isCorporate) {
+            document.getElementById('dynRoomMeta').style.display = 'none';
+        } else {
+            document.getElementById('dynBed').innerHTML = kasur
+                ? `<iconify-icon icon="lucide:bed-double"></iconify-icon> ${escapeHtml(kasur)}`
+                : '';
+            if (maxOrangText) {
+                document.getElementById('dynMetaDot').style.display = 'inline-block';
+                document.getElementById('dynGuestCount').innerHTML = `<iconify-icon icon="lucide:users"></iconify-icon> ${escapeHtml(maxOrangText)}`;
+            } else {
+                document.getElementById('dynMetaDot').style.display = 'none';
+            }
         }
+
+        const facList = Array.isArray(fasilitas) ? fasilitas : [];
+        const foodList = Array.isArray(makanan) ? makanan : [];
+        const half = Math.ceil(facList.length / 2);
+        document.getElementById('dynFasilitas1').innerHTML = facList.slice(0, half).map(f => `<li>${escapeHtml(f)}</li>`).join('');
+        document.getElementById('dynFasilitas2').innerHTML = facList.slice(half).map(f => `<li>${escapeHtml(f)}</li>`).join('');
+        document.getElementById('dynMakanan').innerHTML    = foodList.map(m => `<li>${escapeHtml(m)}</li>`).join('');
+
+        if (gambarUrl) {
+            document.getElementById('dynRoomImg').src = (gambarUrl.startsWith('http') || gambarUrl.startsWith('/'))
+                ? gambarUrl
+                : '/' + gambarUrl;
+        }
+    }
+
+    if (dbUnitData && dbUnitData.judul) {
+        const guestText = dbUnitData.maxOrang ? `${dbUnitData.maxOrang} Dewasa` : (sessionStorage.getItem('res_guest') || '');
+        renderUnitDetails(dbUnitData.judul, dbUnitData.kasur, guestText, dbUnitData.fasilitas, dbUnitData.makanan, dbUnitData.gambar);
+    } else if (isCorporate) {
+        const corpJudul     = sessionStorage.getItem('res_corp_judul') || 'Paket Corporate';
+        const corpFasilitas = JSON.parse(sessionStorage.getItem('res_corp_fasilitas') || '[]');
+        const corpMakanan   = JSON.parse(sessionStorage.getItem('res_corp_makanan') || '[]');
+        const corpGambar    = sessionStorage.getItem('res_corp_gambar') || '';
+        renderUnitDetails(corpJudul, '', '', corpFasilitas, corpMakanan, corpGambar);
     } else {
         const akoItem = (typeof AKOMODASI_DATA !== 'undefined')
             ? AKOMODASI_DATA.find(d => d.id === akoId)
             : null;
-
         if (akoItem) {
-            document.getElementById('dynRoomName').textContent = akoItem.judul;
-            document.getElementById('dynBed').innerHTML = `<iconify-icon icon="lucide:bed-double"></iconify-icon> ${akoItem.kasur}`;
-
             const dGuestVal = sessionStorage.getItem('res_guest');
             const guestText = akoItem.max_orang ? `${akoItem.max_orang} Dewasa` : (dGuestVal || '');
-            if (guestText) {
-                document.getElementById('dynMetaDot').style.display = 'inline-block';
-                document.getElementById('dynGuestCount').innerHTML = `<iconify-icon icon="lucide:users"></iconify-icon> ${guestText}`;
-            } else {
-                document.getElementById('dynMetaDot').style.display = 'none';
-            }
-
-            const half = Math.ceil(akoItem.fasilitas.length / 2);
-            document.getElementById('dynFasilitas1').innerHTML = akoItem.fasilitas.slice(0,half).map(f=>`<li>${f}</li>`).join('');
-            document.getElementById('dynFasilitas2').innerHTML = akoItem.fasilitas.slice(half).map(f=>`<li>${f}</li>`).join('');
-            document.getElementById('dynMakanan').innerHTML    = akoItem.makanan.map(m=>`<li>${m}</li>`).join('');
-
-            if (akoItem.gambar) {
-                document.getElementById('dynRoomImg').src = '/images/akomodasi/' + akoItem.gambar + '/a.webp';
-            }
+            const akoImg = akoItem.gambar ? '/images/akomodasi/' + akoItem.gambar + '/a.webp' : '';
+            renderUnitDetails(akoItem.judul, akoItem.kasur, guestText, akoItem.fasilitas, akoItem.makanan, akoImg);
         }
     }
 
@@ -1007,6 +1093,39 @@ function unduhPdf() {
     const no = document.getElementById('dynBookingNo').textContent;
     if (!no || no === 'XXXXXXXXXX') { alert('Gagal mendapatkan nomor pesanan.'); btn.innerHTML = orig; btn.disabled = false; return; }
     setTimeout(() => { window.open('/invoice/' + no + '/download', '_blank'); btn.innerHTML = orig; btn.disabled = false; }, 500);
+}
+
+async function cekStatusPembayaranKonfirmasi() {
+    const btn = document.getElementById('btnCekStatusKonfirmasi');
+    const no = document.getElementById('dynBookingNo').textContent.trim();
+    if (!btn || !no || no === 'XXXXXXXXXX') return;
+
+    const orig = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = 'Memeriksa…';
+
+    try {
+        const res = await fetch('/reservasi/check-payment-status', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+            },
+            body: JSON.stringify({ no_pesanan: no })
+        });
+        const data = await res.json();
+        if (data.status === 'success' || data.status === 'failed') {
+            window.location.href = '/reservasi/konfirmasi?booking_no=' + encodeURIComponent(no);
+            return;
+        }
+        alert(data.message || 'Pembayaran masih berstatus menunggu (pending).');
+    } catch (err) {
+        alert('Gagal memeriksa status pembayaran. Silakan coba lagi.');
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = orig;
+    }
 }
 
 // ── Reschedule Logic ──────────────────────────────────────────────────────────

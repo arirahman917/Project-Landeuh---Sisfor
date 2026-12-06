@@ -11,6 +11,8 @@ class Booking extends Model
 
     protected $fillable = [
         'no_pesanan',
+        'midtrans_order_id',
+        'midtrans_transaction_id',
         'accommodation_id',
         'corporate_package_id',
         'pemesan_nama',
@@ -27,6 +29,8 @@ class Booking extends Model
         'tambahan_dewasa',
         'total',
         'metode_pembayaran',
+        'payment_payload',
+        'payment_expired_at',
         'status',
     ];
 
@@ -35,6 +39,8 @@ class Booking extends Model
         'check_out_date' => 'date:Y-m-d',
         'reschedule_check_in' => 'date:Y-m-d',
         'reschedule_check_out' => 'date:Y-m-d',
+        'payment_payload' => 'array',
+        'payment_expired_at' => 'datetime',
     ];
 
     public function accommodation()

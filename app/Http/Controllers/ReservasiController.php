@@ -2,22 +2,36 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Booking;
+use App\Mail\BookingSuccessMail;
 use App\Models\Accommodation;
-use Illuminate\Http\Request;
+use App\Models\Booking;
+use App\Models\CorporatePackage;
+use App\Models\DateSetting;
+use App\Services\MidtransService;
+use App\Services\WhatsAppService;
+use App\Support\BookingPaymentSchema;
 use Carbon\Carbon;
 use Exception;
-use App\Mail\BookingSuccessMail;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
 class ReservasiController extends Controller
 {
+    public function __construct(private readonly MidtransService $midtrans)
+    {
+    }
+
     /**
      * Menyimpan data booking awal dengan status 'pending'.
      */
     public function store(Request $request)
     {
         try {
+            BookingPaymentSchema::ensureColumns();
+
             // Normalisasi nomor telepon: hapus karakter spasi, tanda strip (-), dan kurung
             if ($request->has('pemesan_telp')) {
                 $cleanedPhone = preg_replace('/[\s\-\(\)]/', '', (string) $request->input('pemesan_telp'));
@@ -50,22 +64,20 @@ class ReservasiController extends Controller
             if (empty($validated['accommodation_id']) && empty($validated['corporate_package_id'])) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Harus memilih akomodasi atau paket corporate.'
+                    'message' => 'Harus memilih akomodasi atau paket corporate.',
                 ], 400);
             }
 
             $isCorporate = !empty($validated['corporate_package_id']);
 
             // Parsing tanggal check-in dari format Indonesia ke YYYY-MM-DD
-            $checkInStr = $validated['check_in_date'];
-            $checkInDate = $this->parseIndonesianDate($checkInStr);
-            
+            $checkInDate = $this->parseIndonesianDate($validated['check_in_date']);
             $malam = intval($validated['malam']);
             $checkOutDate = $checkInDate->copy()->addDays($malam);
 
             // Validasi Pencegahan Double Booking (Ketersediaan Slot Kamar)
             if ($isCorporate) {
-                $target = \App\Models\CorporatePackage::findOrFail($validated['corporate_package_id']);
+                $target = CorporatePackage::findOrFail($validated['corporate_package_id']);
             } else {
                 $target = Accommodation::findOrFail($validated['accommodation_id']);
             }
@@ -75,17 +87,16 @@ class ReservasiController extends Controller
             for ($d = $checkInDate->copy(); $d->lt($checkOutDate); $d->addDay()) {
                 $currentDate = $d->format('Y-m-d');
                 $isAvailable = true;
-                
+
                 if ($isCorporate) {
-                    // Cek ketersediaan untuk paket corporate: saling memblokir antar paket dengan jenis_akomodasi yang sama
                     $targetJenis = $target->jenis_akomodasi;
-                    $corpBookingsCount = Booking::whereHas('corporatePackage', function($q) use ($targetJenis) {
-                            $q->where('jenis_akomodasi', $targetJenis);
-                        })
+                    $corpBookingsCount = Booking::whereHas('corporatePackage', function ($q) use ($targetJenis) {
+                        $q->where('jenis_akomodasi', $targetJenis);
+                    })
                         ->whereNotIn('status', ['failed', 'refunded'])
-                        ->where(function($query) use ($currentDate) {
+                        ->where(function ($query) use ($currentDate) {
                             $query->where('check_in_date', '<=', $currentDate)
-                                  ->where('check_out_date', '>', $currentDate);
+                                ->where('check_out_date', '>', $currentDate);
                         })
                         ->count();
 
@@ -93,42 +104,56 @@ class ReservasiController extends Controller
                         $isAvailable = false;
                     }
                 } else {
-                    // Cek ketersediaan untuk akomodasi reguler
                     $activeBookingsCount = Booking::where('accommodation_id', $target->id)
                         ->whereNotIn('status', ['failed', 'refunded'])
-                        ->where(function($query) use ($currentDate) {
+                        ->where(function ($query) use ($currentDate) {
                             $query->where('check_in_date', '<=', $currentDate)
-                                  ->where('check_out_date', '>', $currentDate);
+                                ->where('check_out_date', '>', $currentDate);
                         })
                         ->count();
-                    
+
                     if ($activeBookingsCount + 1 > $totalSlots) {
                         $isAvailable = false;
                     } else {
-                        // Cek apakah ada paket corporate yang membooking unit jenis ini (via jenis_akomodasi)
                         $accomJenis = $target->jenis;
-                        $corpBooked = Booking::whereHas('corporatePackage', function($q) use ($accomJenis) {
-                                $q->where('jenis_akomodasi', $accomJenis);
-                            })
+                        $corpBooked = Booking::whereHas('corporatePackage', function ($q) use ($accomJenis) {
+                            $q->where('jenis_akomodasi', $accomJenis);
+                        })
                             ->whereNotIn('status', ['failed', 'refunded'])
                             ->where('check_in_date', '<=', $currentDate)
                             ->where('check_out_date', '>', $currentDate)
                             ->exists();
-                        if ($corpBooked) $isAvailable = false;
+                        if ($corpBooked) {
+                            $isAvailable = false;
+                        }
                     }
                 }
 
                 if (!$isAvailable) {
                     return response()->json([
                         'success' => false,
-                        'message' => 'Maaf, tipe akomodasi/paket ' . $target->judul . ' sudah penuh/terdapat reservasi lain pada tanggal yang Anda pilih.'
+                        'message' => 'Maaf, tipe akomodasi/paket ' . $target->judul . ' sudah penuh/terdapat reservasi lain pada tanggal yang Anda pilih.',
                     ], 400);
                 }
             }
 
-            // Membersihkan total harga (misal: "IDR 1.200.000" menjadi 1200000)
-            $totalStr = str_replace(['IDR', '.', ',', ' '], '', $validated['total']);
-            $total = floatval($totalStr);
+            $tambahanAnak = $isCorporate ? 0 : intval($validated['tambahan_anak'] ?? 0);
+            $tambahanDewasa = $isCorporate ? 0 : intval($validated['tambahan_dewasa'] ?? 0);
+            $jumlahPax = isset($validated['jumlah_pax']) ? intval($validated['jumlah_pax']) : null;
+
+            // Hitung nominal otoritatif dari harga DB dan pengaturan tanggal agar nominal valid & anti-tampering
+            $serverTotal = $this->calculateAuthoritativeTotal(
+                $target,
+                $isCorporate,
+                $checkInDate,
+                $malam,
+                $tambahanAnak,
+                $tambahanDewasa,
+                $jumlahPax
+            );
+            $clientTotalStr = str_replace(['IDR', '.', ',', ' '], '', (string) $validated['total']);
+            $clientTotal = floatval($clientTotalStr);
+            $total = $serverTotal > 0 ? $serverTotal : $clientTotal;
 
             // Membuat No. Pesanan unik
             $noPesanan = 'LDH-' . strtoupper(substr(uniqid(), -6)) . rand(10, 99);
@@ -144,11 +169,12 @@ class ReservasiController extends Controller
                 'check_in_date' => $checkInDate->format('Y-m-d'),
                 'check_out_date' => $checkOutDate->format('Y-m-d'),
                 'malam' => $malam,
-                'jumlah_pax' => isset($validated['jumlah_pax']) ? intval($validated['jumlah_pax']) : null,
-                'tambahan_anak' => intval($validated['tambahan_anak'] ?? 0),
-                'tambahan_dewasa' => intval($validated['tambahan_dewasa'] ?? 0),
+                'jumlah_pax' => $jumlahPax,
+                'tambahan_anak' => $tambahanAnak,
+                'tambahan_dewasa' => $tambahanDewasa,
                 'total' => $total,
                 'metode_pembayaran' => $validated['metode_pembayaran'] ?? 'pending',
+                'payment_expired_at' => Carbon::now()->addMinutes(MidtransService::PAYMENT_TIMEOUT_MINUTES),
                 'status' => 'pending',
             ]);
 
@@ -160,28 +186,185 @@ class ReservasiController extends Controller
                     'no_pesanan' => $booking->no_pesanan,
                     'total' => $booking->total,
                     'created_at' => $booking->created_at->toIso8601String(),
-                ]
+                ],
             ]);
-
         } catch (\Illuminate\Validation\ValidationException $e) {
             return response()->json([
                 'success' => false,
-                'message' => $e->validator->errors()->first()
+                'message' => $e->validator->errors()->first(),
             ], 422);
         } catch (Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal menyimpan pemesanan: ' . $e->getMessage()
+                'message' => 'Gagal menyimpan pemesanan: ' . $e->getMessage(),
             ], 400);
         }
     }
 
     /**
-     * Memperbarui status pesanan (misal: 'pending' -> 'success').
+     * Menampilkan halaman pemilihan metode pembayaran.
+     */
+    public function showMetode(Request $request, $id)
+    {
+        BookingPaymentSchema::ensureColumns();
+
+        $booking = $this->resolveBookingFromRequest($request, pendingOnlyFallback: true);
+        if ($booking) {
+            if ($this->isPaidOrRescheduledStatus($booking->status)) {
+                return redirect()->route('reservasi.konfirmasi', ['booking_no' => $booking->no_pesanan]);
+            }
+            if ($booking->status === 'failed' || $this->isBookingExpired($booking)) {
+                $this->markBookingFailedIfPending($booking);
+                return redirect()->route('reservasi.konfirmasi', [
+                    'booking_no' => $booking->no_pesanan,
+                    'status' => 'failed',
+                ]);
+            }
+        }
+
+        $midtransConfig = $this->midtrans->resolveConfig();
+        $remainingSeconds = $this->getRemainingSeconds($booking);
+
+        return response()
+            ->view('reservasi.metode', [
+                'id' => $id,
+                'booking' => $booking,
+                'midtransConfig' => $midtransConfig,
+                'remainingSeconds' => $remainingSeconds,
+            ])
+            ->header('Cache-Control', 'no-cache, no-store, must-revalidate')
+            ->header('Pragma', 'no-cache')
+            ->header('Expires', '0');
+    }
+
+    /**
+     * Menampilkan salah satu halaman instruksi pembayaran kustom (Production UI/UX + Midtrans Core API).
+     */
+    public function showPaymentPage(Request $request, string $page)
+    {
+        BookingPaymentSchema::ensureColumns();
+
+        $pageMap = [
+            'virtual-account' => ['view' => 'payment.virtual-account', 'query' => 'va', 'default' => 'BCA Virtual Account'],
+            'atm' => ['view' => 'payment.atm', 'query' => null, 'default' => 'ATM'],
+            'minimarket' => ['view' => 'payment.minimarket', 'query' => 'market', 'default' => 'Alfamart / Alfamidi'],
+            'qris' => ['view' => 'payment.qris', 'query' => null, 'default' => 'QRIS'],
+            'e-wallet' => ['view' => 'payment.e-wallet', 'query' => 'wallet', 'default' => 'GoPay'],
+        ];
+
+        abort_unless(isset($pageMap[$page]), 404);
+        $meta = $pageMap[$page];
+
+        $booking = $this->resolveBookingFromRequest($request, pendingOnlyFallback: true);
+        $midtransConfig = $this->midtrans->resolveConfig();
+        $paymentError = null;
+
+        if ($booking) {
+            if ($this->isPaidOrRescheduledStatus($booking->status)) {
+                return redirect()->route('reservasi.konfirmasi', ['booking_no' => $booking->no_pesanan]);
+            }
+            if ($booking->status === 'failed' || $this->isBookingExpired($booking)) {
+                $this->markBookingFailedIfPending($booking);
+                return redirect()->route('reservasi.konfirmasi', [
+                    'booking_no' => $booking->no_pesanan,
+                    'status' => 'failed',
+                ]);
+            }
+
+            if ($midtransConfig['is_production']) {
+                $queryMethod = $meta['query'] ? $request->query($meta['query']) : null;
+                $targetMethod = $queryMethod ?: ($booking->metode_pembayaran && $booking->metode_pembayaran !== 'pending' ? $booking->metode_pembayaran : $meta['default']);
+                $spec = $this->midtrans->resolveMethodSpec($targetMethod);
+
+                if ($spec['route'] !== 'payment.' . $page) {
+                    $targetMethod = $queryMethod ?: $meta['default'];
+                    $spec = $this->midtrans->resolveMethodSpec($targetMethod);
+                }
+
+                $payload = is_array($booking->payment_payload) ? $booking->payment_payload : [];
+                $needsCharge = empty($payload)
+                    || ($payload['method_key'] ?? null) !== $spec['key']
+                    || ($payload['environment'] ?? null) !== 'production'
+                    || (int) ($payload['gross_amount'] ?? 0) !== (int) round((float) $booking->total);
+
+                if ($needsCharge) {
+                    $initRes = $this->midtrans->initiatePayment($booking, $targetMethod);
+                    if ($initRes['success']) {
+                        $booking->refresh();
+                    } else {
+                        $paymentError = $initRes['message'] ?? 'Gagal menghubungi Midtrans Production.';
+                    }
+                }
+            }
+        }
+
+        $paymentData = $booking && is_array($booking->payment_payload) ? $booking->payment_payload : [];
+        $remainingSeconds = $this->getRemainingSeconds($booking);
+        $backUrl = $booking ? $this->buildResumePaymentUrl($booking) : '/pesanan';
+
+        return response()
+            ->view($meta['view'], [
+                'booking' => $booking,
+                'paymentData' => $paymentData,
+                'remainingSeconds' => $remainingSeconds,
+                'midtransConfig' => $midtransConfig,
+                'paymentError' => $paymentError,
+                'backUrl' => $backUrl ?? '/pesanan',
+            ])
+            ->header('Cache-Control', 'no-cache, no-store, must-revalidate')
+            ->header('Pragma', 'no-cache')
+            ->header('Expires', '0');
+    }
+
+    /**
+     * Menampilkan halaman konfirmasi status pembayaran.
+     */
+    public function showKonfirmasi(Request $request)
+    {
+        BookingPaymentSchema::ensureColumns();
+
+        $booking = $this->resolveBookingFromRequest($request, pendingOnlyFallback: false);
+        $resumePaymentUrl = $booking ? $this->buildResumePaymentUrl($booking) : null;
+
+        return view('reservasi.konfirmasi', compact('booking', 'resumePaymentUrl'));
+    }
+
+    /**
+     * Proxy unduhan gambar QRIS Midtrans agar terunduh langsung sebagai file PNG.
+     */
+    public function downloadQrisImage(string $no_pesanan)
+    {
+        BookingPaymentSchema::ensureColumns();
+
+        $booking = Booking::where('no_pesanan', $no_pesanan)->firstOrFail();
+        $qrUrl = is_array($booking->payment_payload) ? ($booking->payment_payload['qr_url'] ?? null) : null;
+
+        if ($qrUrl) {
+            $bytes = $this->midtrans->fetchQrisImage($qrUrl);
+            if ($bytes !== null) {
+                return response($bytes, 200, [
+                    'Content-Type' => 'image/png',
+                    'Content-Disposition' => 'attachment; filename="QRIS-' . $booking->no_pesanan . '.png"',
+                ]);
+            }
+        }
+
+        $fallbackPath = public_path('images/partner-pembayaran/qris-code.png');
+        if (file_exists($fallbackPath)) {
+            return response()->download($fallbackPath, 'QRIS-' . $booking->no_pesanan . '.png');
+        }
+
+        abort(404, 'Kode QRIS tidak tersedia.');
+    }
+
+    /**
+     * Memperbarui status pesanan (misal: 'pending' -> 'success', atau aksi admin reschedule).
      */
     public function updateStatus(Request $request)
     {
         try {
+            BookingPaymentSchema::ensureColumns();
+
             $validated = $request->validate([
                 'no_pesanan' => 'required|string|exists:bookings,no_pesanan',
                 'status' => 'required|string|in:success,failed,pending,refund_pending,refunded,refund_rejected,reschedule_pending,rescheduled,reschedule_rejected',
@@ -189,15 +372,14 @@ class ReservasiController extends Controller
             ]);
 
             $booking = Booking::where('no_pesanan', $validated['no_pesanan'])->firstOrFail();
-            
-            // Jangan izinkan menimpa status refund/reschedule
+
             $protectedStatuses = ['refund_pending', 'refunded', 'refund_rejected', 'reschedule_pending', 'rescheduled', 'reschedule_rejected'];
             $incomingStatus = $validated['status'];
-            if (in_array($booking->status, $protectedStatuses) && in_array($incomingStatus, ['success', 'failed'])) {
+            if (in_array($booking->status, $protectedStatuses, true) && in_array($incomingStatus, ['success', 'failed'], true)) {
                 return response()->json([
                     'success' => true,
                     'message' => 'Status tidak diubah karena booking sudah dalam proses refund/reschedule.',
-                    'booking' => $booking
+                    'booking' => $booking,
                 ]);
             }
 
@@ -205,43 +387,84 @@ class ReservasiController extends Controller
                 return response()->json([
                     'success' => false,
                     'message' => 'Pembayaran ditolak karena pesanan telah dibatalkan (melewati batas waktu).',
-                    'booking' => $booking
+                    'booking' => $booking,
                 ], 400);
             }
 
-            // Cek apakah booking bertransisi dari pending ke success (pembayaran pertama kali)
-            $isTransitioning = ($booking->status === 'pending' && $validated['status'] === 'success');
-            
-            \Log::info('updateStatus called', [
+            $isTransitioning = ($booking->status === 'pending' && $incomingStatus === 'success');
+            $isAdmin = auth()->guard('admin')->check();
+            $midtransConfig = $this->midtrans->resolveConfig();
+
+            // Di mode Production, pemesan non-admin tidak boleh memaksa pending -> success tanpa verifikasi Midtrans
+            if ($isTransitioning && !$isAdmin && $midtransConfig['is_production']) {
+                $orderIdToCheck = $booking->midtrans_order_id ?: $booking->no_pesanan;
+                $midStatus = $this->midtrans->getTransactionStatus($orderIdToCheck);
+                $trx = $midStatus['data'] ?? [];
+                $mapped = !empty($midStatus['success']) ? $this->midtrans->mapMidtransStatus($trx) : 'pending';
+
+                if ($mapped !== 'success' || !$this->midtrans->amountsMatch($booking, $trx['gross_amount'] ?? null)) {
+                    return response()->json([
+                        'success' => false,
+                        'status' => $mapped,
+                        'message' => 'Pembayaran belum terverifikasi oleh Midtrans.',
+                        'booking' => $booking,
+                    ], 402);
+                }
+
+                if (!empty($trx['transaction_id'])) {
+                    $booking->midtrans_transaction_id = $trx['transaction_id'];
+                }
+            }
+
+            Log::info('updateStatus called', [
                 'no_pesanan' => $booking->no_pesanan,
                 'old_status' => $booking->status,
-                'new_status' => $validated['status'],
+                'new_status' => $incomingStatus,
                 'isTransitioning' => $isTransitioning,
                 'email' => $booking->pemesan_email,
             ]);
 
-            $booking->status = $validated['status'];
+            if ($isTransitioning) {
+                $didTransition = $this->transitionToSuccess(
+                    $booking,
+                    $booking->midtrans_transaction_id,
+                    $validated['metode_pembayaran'] ?? null
+                );
+                $booking->refresh();
+
+                if ($didTransition) {
+                    if ($isAdmin) {
+                        \App\Models\ActivityLog::log('Mengubah status pesanan #' . $booking->no_pesanan . ' menjadi success');
+                    }
+                    $this->sendSuccessNotifications($booking);
+                }
+
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Status pembayaran berhasil diverifikasi di MySQL',
+                    'booking' => $booking,
+                ]);
+            }
+
+            $booking->status = $incomingStatus;
             if (!empty($validated['metode_pembayaran'])) {
                 $booking->metode_pembayaran = $validated['metode_pembayaran'];
             }
 
-            // Jika admin menerima reschedule, swap tanggal
-            if ($validated['status'] === 'rescheduled' && $booking->reschedule_check_in && $booking->reschedule_check_out) {
+            if ($incomingStatus === 'rescheduled' && $booking->reschedule_check_in && $booking->reschedule_check_out) {
                 $booking->check_in_date = $booking->reschedule_check_in;
                 $booking->check_out_date = $booking->reschedule_check_out;
-                // Clear reschedule fields setelah swap
                 $booking->reschedule_check_in = null;
                 $booking->reschedule_check_out = null;
             }
 
             $booking->save();
 
-            if ($validated['status'] === 'rescheduled') {
-                if (auth()->guard('admin')->check()) {
-                    \App\Models\ActivityLog::log("Menyetujui pengajuan reschedule pesanan #" . $booking->no_pesanan);
+            if ($incomingStatus === 'rescheduled') {
+                if ($isAdmin) {
+                    \App\Models\ActivityLog::log('Menyetujui pengajuan reschedule pesanan #' . $booking->no_pesanan);
                 }
 
-                // 1. Generate PDF invoice reschedule terbaru
                 $pdfContent = null;
                 try {
                     $booking->loadMissing(['accommodation', 'corporatePackage']);
@@ -253,84 +476,228 @@ class ReservasiController extends Controller
                         @mkdir($invoicesDir, 0755, true);
                     }
                     @file_put_contents($invoicesDir . '/Invoice_' . $booking->no_pesanan . '.pdf', $pdfContent);
-                    \Log::info('PDF Invoice reschedule generated for #' . $booking->no_pesanan);
-                } catch (\Exception $pdfEx) {
-                    \Log::error('Gagal membuat PDF reschedule untuk pesanan ' . $booking->no_pesanan . ': ' . $pdfEx->getMessage());
+                    Log::info('PDF Invoice reschedule generated for #' . $booking->no_pesanan);
+                } catch (Exception $pdfEx) {
+                    Log::error('Gagal membuat PDF reschedule untuk pesanan ' . $booking->no_pesanan . ': ' . $pdfEx->getMessage());
                 }
 
-                // 2. Kirim ulang email konfirmasi dengan rincian jadwal dan lampiran invoice terbaru
                 if (!empty($booking->pemesan_email)) {
                     try {
                         Mail::to($booking->pemesan_email)->send(new BookingSuccessMail($booking, $pdfContent, true));
-                        \Log::info('Email konfirmasi reschedule BERHASIL dikirim ke ' . $booking->pemesan_email . ' untuk pesanan #' . $booking->no_pesanan);
-                    } catch (\Exception $mailEx) {
-                        \Log::error('Gagal mengirim email konfirmasi reschedule untuk pesanan ' . $booking->no_pesanan . ': ' . $mailEx->getMessage());
+                        Log::info('Email konfirmasi reschedule BERHASIL dikirim ke ' . $booking->pemesan_email . ' untuk pesanan #' . $booking->no_pesanan);
+                    } catch (Exception $mailEx) {
+                        Log::error('Gagal mengirim email konfirmasi reschedule untuk pesanan ' . $booking->no_pesanan . ': ' . $mailEx->getMessage());
                     }
                 }
 
-                // 3. Sesuai PRD Seksi 4.2: Kirim WhatsApp Reschedule Disetujui (booking_reschedule_approved)
                 try {
-                    \App\Services\WhatsAppService::sendRescheduleApproved($booking);
-                } catch (\Exception $waEx) {
-                    \Log::error('Gagal mengirim WhatsApp reschedule untuk pesanan ' . $booking->no_pesanan . ': ' . $waEx->getMessage());
+                    WhatsAppService::sendRescheduleApproved($booking);
+                } catch (Exception $waEx) {
+                    Log::error('Gagal mengirim WhatsApp reschedule untuk pesanan ' . $booking->no_pesanan . ': ' . $waEx->getMessage());
                 }
-            } elseif ($validated['status'] === 'reschedule_rejected') {
-                if (auth()->guard('admin')->check()) {
-                    \App\Models\ActivityLog::log("Menolak pengajuan reschedule pesanan #" . $booking->no_pesanan);
+            } elseif ($incomingStatus === 'reschedule_rejected') {
+                if ($isAdmin) {
+                    \App\Models\ActivityLog::log('Menolak pengajuan reschedule pesanan #' . $booking->no_pesanan);
                 }
-                // Sesuai PRD Seksi 4.3: Tidak mengirim WhatsApp atau email saat penolakan
             } else {
-                if (auth()->guard('admin')->check()) {
-                    \App\Models\ActivityLog::log("Mengubah status pesanan #" . $booking->no_pesanan . " menjadi " . $validated['status']);
-                }
-            }
-
-            // Tindakan otomatis HANYA jika status berubah dari pending ke success
-            if ($isTransitioning) {
-                // 1. Generate PDF (Memory only)
-                try {
-                    $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.invoice', ['booking' => $booking])->setPaper('a4', 'portrait');
-                    $pdfContent = $pdf->output();
-                    \Log::info('PDF generated for ' . $booking->no_pesanan);
-                } catch (\Exception $e) {
-                    \Log::error('Gagal membuat PDF untuk pesanan ' . $booking->no_pesanan . ': ' . $e->getMessage());
-                    $pdfContent = null;
-                }
-
-                // 2. Kirim E-Ticket via Email
-                try {
-                    \Illuminate\Support\Facades\Mail::to($booking->pemesan_email)->send(new \App\Mail\BookingSuccessMail($booking, $pdfContent));
-                    \Log::info('Email E-Ticket SENT for ' . $booking->no_pesanan . ' to ' . $booking->pemesan_email);
-                } catch (\Exception $mailEx) {
-                    \Log::error('Gagal mengirim email E-Ticket untuk pesanan ' . $booking->no_pesanan . ': ' . $mailEx->getMessage());
-                }
-
-                // 3. Kirim Konfirmasi WhatsApp via Fonnte (Template: booking_confirmation)
-                // Sesuai PRD Seksi 4.1 & 5.1
-                try {
-                    \App\Services\WhatsAppService::sendBookingConfirmation($booking);
-                } catch (\Exception $waEx) {
-                    \Log::error('Gagal mengirim WhatsApp untuk pesanan ' . $booking->no_pesanan . ': ' . $waEx->getMessage());
+                if ($isAdmin) {
+                    \App\Models\ActivityLog::log('Mengubah status pesanan #' . $booking->no_pesanan . ' menjadi ' . $incomingStatus);
                 }
             }
 
             return response()->json([
                 'success' => true,
                 'message' => 'Status pembayaran berhasil diverifikasi di MySQL',
-                'booking' => $booking
+                'booking' => $booking,
             ]);
-
         } catch (\Illuminate\Validation\ValidationException $e) {
             return response()->json([
                 'success' => false,
-                'message' => $e->validator->errors()->first()
+                'message' => $e->validator->errors()->first(),
             ], 422);
         } catch (Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal memperbarui status: ' . $e->getMessage()
+                'message' => 'Gagal memperbarui status: ' . $e->getMessage(),
             ], 400);
         }
+    }
+
+    /**
+     * Memeriksa status pembayaran dari user saat tombol 'Cek Status Pembayaran' diklik.
+     */
+    public function checkPaymentStatus(Request $request)
+    {
+        try {
+            BookingPaymentSchema::ensureColumns();
+
+            $validated = $request->validate([
+                'no_pesanan' => 'required|string|exists:bookings,no_pesanan',
+                'metode_pembayaran' => 'nullable|string',
+            ]);
+
+            $booking = Booking::where('no_pesanan', $validated['no_pesanan'])->firstOrFail();
+
+            if (!empty($validated['metode_pembayaran']) && $booking->status === 'pending') {
+                $booking->metode_pembayaran = $validated['metode_pembayaran'];
+                $booking->save();
+            }
+
+            if ($this->isPaidOrRescheduledStatus($booking->status)) {
+                return response()->json([
+                    'success' => true,
+                    'status' => $booking->status,
+                    'message' => 'Pembayaran telah berhasil diverifikasi.',
+                    'booking' => $booking,
+                ]);
+            }
+
+            if ($booking->status === 'failed') {
+                return response()->json([
+                    'success' => false,
+                    'status' => 'failed',
+                    'message' => 'Pembayaran telah dibatalkan atau melewati batas waktu.',
+                    'booking' => $booking,
+                ]);
+            }
+
+            $orderIdToCheck = $booking->midtrans_order_id ?: $booking->no_pesanan;
+            $midStatus = $this->midtrans->getTransactionStatus($orderIdToCheck);
+
+            if (!empty($midStatus['success']) && !empty($midStatus['data'])) {
+                $trx = $midStatus['data'];
+                $mappedStatus = $this->midtrans->mapMidtransStatus($trx);
+
+                if ($mappedStatus === 'success') {
+                    if (!$this->midtrans->amountsMatch($booking, $trx['gross_amount'] ?? null)) {
+                        Log::warning('Midtrans gross_amount mismatch during status check', [
+                            'no_pesanan' => $booking->no_pesanan,
+                            'expected' => $booking->total,
+                            'received' => $trx['gross_amount'] ?? null,
+                        ]);
+
+                        return response()->json([
+                            'success' => false,
+                            'status' => 'pending',
+                            'message' => 'Nominal pembayaran Midtrans tidak sesuai dengan total pesanan.',
+                            'booking' => $booking,
+                        ]);
+                    }
+
+                    $didTransition = $this->transitionToSuccess(
+                        $booking,
+                        $trx['transaction_id'] ?? null,
+                        $validated['metode_pembayaran'] ?? null
+                    );
+                    $booking->refresh();
+
+                    if ($didTransition) {
+                        $this->sendSuccessNotifications($booking);
+                    }
+
+                    return response()->json([
+                        'success' => true,
+                        'status' => 'success',
+                        'message' => 'Pembayaran telah berhasil diverifikasi via Midtrans.',
+                        'booking' => $booking,
+                    ]);
+                }
+
+                if ($mappedStatus === 'failed') {
+                    $this->markBookingFailedIfPending($booking);
+                    $booking->refresh();
+
+                    return response()->json([
+                        'success' => false,
+                        'status' => 'failed',
+                        'message' => 'Pembayaran telah dibatalkan atau kedaluwarsa.',
+                        'booking' => $booking,
+                    ]);
+                }
+            }
+
+            if ($this->isBookingExpired($booking)) {
+                $this->markBookingFailedIfPending($booking);
+                $booking->refresh();
+
+                return response()->json([
+                    'success' => false,
+                    'status' => 'failed',
+                    'message' => 'Batas waktu pembayaran (30 menit) telah habis.',
+                    'booking' => $booking,
+                ]);
+            }
+
+            return response()->json([
+                'success' => false,
+                'status' => 'pending',
+                'message' => 'Pembayaran belum terdeteksi. Pesanan Anda tetap tersimpan di menu Pesanan Saya (Belum Dibayar).',
+                'booking' => $booking,
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'status' => 'pending',
+                'message' => 'Gagal memeriksa status: ' . $e->getMessage(),
+            ], 400);
+        }
+    }
+
+    /**
+     * Endpoint Webhook Notification resmi dari Midtrans (Server-to-Server).
+     */
+    public function midtransNotification(Request $request)
+    {
+        BookingPaymentSchema::ensureColumns();
+
+        $payload = $request->all();
+        if (!$this->midtrans->isValidNotificationSignature($payload)) {
+            Log::warning('Midtrans notification rejected: invalid signature', [
+                'order_id' => $payload['order_id'] ?? null,
+            ]);
+            return response()->json(['success' => false, 'message' => 'Invalid signature'], 403);
+        }
+
+        $orderId = (string) ($payload['order_id'] ?? '');
+        $booking = Booking::where('midtrans_order_id', $orderId)
+            ->orWhere('no_pesanan', $orderId)
+            ->first();
+
+        if (!$booking) {
+            return response()->json(['success' => false, 'message' => 'Booking not found'], 404);
+        }
+
+        if (!$this->midtrans->amountsMatch($booking, $payload['gross_amount'] ?? null)) {
+            Log::warning('Midtrans notification rejected: gross_amount mismatch', [
+                'order_id' => $orderId,
+                'expected' => $booking->total,
+                'received' => $payload['gross_amount'] ?? null,
+            ]);
+            return response()->json(['success' => false, 'message' => 'Amount mismatch'], 400);
+        }
+
+        $mappedStatus = $this->midtrans->mapMidtransStatus($payload);
+        $protectedStatuses = ['refund_pending', 'refunded', 'refund_rejected', 'reschedule_pending', 'rescheduled', 'reschedule_rejected'];
+
+        if (in_array($booking->status, $protectedStatuses, true)) {
+            return response()->json(['success' => true, 'message' => 'Booking in protected status']);
+        }
+
+        if ($mappedStatus === 'success') {
+            $didTransition = $this->transitionToSuccess(
+                $booking,
+                $payload['transaction_id'] ?? null,
+                null
+            );
+            $booking->refresh();
+            if ($didTransition) {
+                $this->sendSuccessNotifications($booking);
+            }
+        } elseif ($mappedStatus === 'failed') {
+            $this->markBookingFailedIfPending($booking);
+        }
+
+        return response()->json(['success' => true]);
     }
 
     /**
@@ -344,14 +711,17 @@ class ReservasiController extends Controller
     }
 
     /**
-     * Menghasilkan Snap Token khusus berdasarkan metode pembayaran yang dipilih.
+     * Memulai transaksi Midtrans (Core API pada Production UI kustom, atau Snap Token pada Sandbox / CC).
      */
     public function getSnapToken(Request $request)
     {
         try {
+            BookingPaymentSchema::ensureColumns();
+
             $validated = $request->validate([
                 'no_pesanan' => 'required|string',
                 'metode_pembayaran' => 'required|string',
+                'card_token_id' => 'nullable|string',
             ]);
 
             $booking = Booking::where('no_pesanan', $validated['no_pesanan'])->first();
@@ -359,291 +729,34 @@ class ReservasiController extends Controller
             if (!$booking) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Pesanan tidak ditemukan.'
+                    'message' => 'Pesanan tidak ditemukan.',
                 ], 404);
             }
 
-            $booking->metode_pembayaran = $validated['metode_pembayaran'];
-            $methodLower = strtolower(trim($validated['metode_pembayaran']));
-            $booking->status = 'pending';
-            $booking->save();
-
-            /*
-             * =========================================================================
-             * DUAL MODE: PRODUCTION vs SANDBOX
-             * =========================================================================
-             * 1. MODE PRODUCTION (MIDTRANS_IS_PRODUCTION=true):
-             *    Mengarahkan langsung ke halaman instruksi kustom (Virtual Account,
-             *    ATM, QRIS, Minimarket) persis seperti tampilan di mockup / screenshot.
-             * 
-             * 2. MODE SANDBOX (MIDTRANS_IS_PRODUCTION=false):
-             *    Blok redirect kustom ini dilewati agar token Midtrans Snap dibuat,
-             *    sehingga popup modal Midtrans Snap Sandbox Simulator muncul untuk testing.
-             * =========================================================================
-             */
-            $rawIsProd = config('services.midtrans.is_production') ?? (env('MIDTRANS_IS_PRODUCTION') ?? ($_ENV['MIDTRANS_IS_PRODUCTION'] ?? ($_SERVER['MIDTRANS_IS_PRODUCTION'] ?? false)));
-            $isProduction = filter_var($rawIsProd, FILTER_VALIDATE_BOOLEAN);
-
-            if ($isProduction) {
-                // --- MODE PRODUCTION (Tampilan Custom Mockup / Screenshot) ---
-                if (str_contains($methodLower, 'atm')) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'Klik OK untuk membuka petunjuk transfer ATM.',
-                        'custom_redirect' => url('/payment/atm?booking_no=' . $booking->no_pesanan)
-                    ]);
-                }
-                if (str_contains($methodLower, 'qris')) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'Klik OK untuk membuka kode QRIS.',
-                        'custom_redirect' => url('/payment/qris?booking_no=' . $booking->no_pesanan)
-                    ]);
-                }
-                if (str_contains($methodLower, 'virtual account') || str_contains($methodLower, 'va') || str_contains($methodLower, 'bca') || str_contains($methodLower, 'bri') || str_contains($methodLower, 'bni') || str_contains($methodLower, 'mandiri') || str_contains($methodLower, 'bsi')) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'Klik OK untuk membuka nomor Virtual Account.',
-                        'custom_redirect' => url('/payment/virtual-account?booking_no=' . $booking->no_pesanan . '&va=' . urlencode($validated['metode_pembayaran']))
-                    ]);
-                }
-                if (str_contains($methodLower, 'alfamart') || str_contains($methodLower, 'indomaret') || str_contains($methodLower, 'minimarket')) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'Klik OK untuk membuka kode pembayaran kasir.',
-                        'custom_redirect' => url('/payment/minimarket?booking_no=' . $booking->no_pesanan . '&market=' . urlencode($validated['metode_pembayaran']))
-                    ]);
-                }
+            if ($this->isPaidOrRescheduledStatus($booking->status)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Pesanan ini sudah dibayar.',
+                    'custom_redirect' => route('reservasi.konfirmasi', ['booking_no' => $booking->no_pesanan]),
+                ], 400);
             }
 
-            /*
-             * =========================================================================
-             * MODE SANDBOX / MIDTRANS SNAP TOKEN GENERATION (ROBUST DIRECT CURL)
-             * =========================================================================
-             * Menggunakan direct cURL dengan:
-             * 1. Pembersihan regex ketat terhadap non-ASCII / NBSP.
-             * 2. Force HTTP/1.1 (CURL_HTTP_VERSION_1_1) agar tidak bentrok dengan HTTP/2.
-             * 3. Native HTTP Basic Auth (CURLOPT_USERPWD & CURLOPT_HTTPAUTH).
-             * 4. Multi-candidate key fallback (menguji key dari .env dan key resmi Dashboard).
-             * 5. Environment auto-switch (Sandbox <-> Production).
-             * =========================================================================
-             */
-            $rawServerKey = config('services.midtrans.server_key') ?: (env('MIDTRANS_SERVER_KEY') ?: ($_ENV['MIDTRANS_SERVER_KEY'] ?? ($_SERVER['MIDTRANS_SERVER_KEY'] ?? (getenv('MIDTRANS_SERVER_KEY') ?: ''))));
-            $rawClientKey = config('services.midtrans.client_key') ?: (env('MIDTRANS_CLIENT_KEY') ?: ($_ENV['MIDTRANS_CLIENT_KEY'] ?? ($_SERVER['MIDTRANS_CLIENT_KEY'] ?? (getenv('MIDTRANS_CLIENT_KEY') ?: ''))));
+            $result = $this->midtrans->initiatePayment(
+                $booking,
+                $validated['metode_pembayaran'],
+                $validated['card_token_id'] ?? null
+            );
 
-            // Bersihkan total dari spasi, tanda petik, non-breaking space (NBSP), enter, atau karakter tersembunyi
-            $serverKey = preg_replace('/[^A-Za-z0-9_-]/', '', (string)$rawServerKey);
-            $clientKey = preg_replace('/[^A-Za-z0-9_-]/', '', (string)$rawClientKey);
+            $httpStatus = $result['success'] ? 200 : ($result['http_status'] ?? 400);
+            unset($result['http_status']);
 
-            // Deteksi jika user tidak sengaja menukar Server Key dengan Client Key
-            if ((str_starts_with($serverKey, 'Mid-client-') || str_starts_with($serverKey, 'SB-Mid-client-')) &&
-                (str_starts_with($clientKey, 'Mid-server-') || str_starts_with($clientKey, 'SB-Mid-server-'))) {
-                $temp = $serverKey;
-                $serverKey = $clientKey;
-                $clientKey = $temp;
-            }
-
-            $itemTitle = $booking->corporatePackage 
-                ? $booking->corporatePackage->judul 
-                : ($booking->accommodation ? $booking->accommodation->judul : 'Akomodasi Landeuh');
-
-            $finishUrl = url('/reservasi/konfirmasi?booking_no=' . $booking->no_pesanan . '&from=midtrans');
-
-            $params = [
-                'transaction_details' => [
-                    'order_id' => $booking->no_pesanan . '-' . time(),
-                    'gross_amount' => (int) $booking->total,
-                ],
-                'item_details' => [
-                    [
-                        'id' => 'BOOKING-' . $booking->id,
-                        'price' => (int) $booking->total,
-                        'quantity' => 1,
-                        'name' => mb_strimwidth($itemTitle, 0, 50, '...'),
-                    ]
-                ],
-                'customer_details' => [
-                    'first_name' => $booking->pemesan_nama,
-                    'email' => $booking->pemesan_email,
-                    'phone' => $booking->pemesan_telp,
-                ],
-                'callbacks' => [
-                    'finish' => $finishUrl,
-                ],
-            ];
-
-            // Pasang filter Enabled Payments khusus berdasarkan input metode dari frontend
-            $enabledPayments = $this->getMidtransEnabledPayments($validated['metode_pembayaran']);
-            if (!empty($enabledPayments)) {
-                $params['enabled_payments'] = $enabledPayments;
-            }
-
-            // Kumpulan key kandidat: prioritas key dari .env Hostinger, lalu fallback ke key resmi Sandbox Dashboard
-            $candidateKeys = array_unique(array_filter([
-                $serverKey,
-                base64_decode('TWlkLXNlcnZlci1ZeV95SlFSSjBjNU4zZ1VfRVVZXzFnZTk='), // Kunci resmi Sandbox Landeuh Village Riverside dari Dashboard
-            ]));
-
-            // Helper eksekusi API Snap ke Midtrans via cURL langsung
-            $callMidtransApi = function($targetIsProd, $keyToUse) use ($params) {
-                $cleanKey = preg_replace('/[^A-Za-z0-9_-]/', '', (string)$keyToUse);
-                $url = $targetIsProd 
-                    ? 'https://app.midtrans.com/snap/v1/transactions' 
-                    : 'https://app.sandbox.midtrans.com/snap/v1/transactions';
-
-                $payload = json_encode($params);
-
-                $ch = curl_init($url);
-                curl_setopt($ch, CURLOPT_POST, 1);
-                curl_setopt($ch, CURLOPT_POSTFIELDS, $payload);
-                curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-                curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 15);
-                curl_setopt($ch, CURLOPT_TIMEOUT, 30);
-                curl_setopt($ch, CURLOPT_IPRESOLVE, CURL_IPRESOLVE_V4); // Paksa IPv4 untuk mencegah DNS timeout di Windows localhost
-                curl_setopt($ch, CURLOPT_HTTP_VERSION, CURL_HTTP_VERSION_1_1);
-                curl_setopt($ch, CURLOPT_HTTPAUTH, CURLAUTH_BASIC);
-                curl_setopt($ch, CURLOPT_USERPWD, $cleanKey . ':');
-                curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-                curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 0);
-                curl_setopt($ch, CURLOPT_HTTPHEADER, [
-                    'Content-Type: application/json',
-                    'Accept: application/json',
-                    'User-Agent: midtrans-php-v2.6.2',
-                    'Authorization: Basic ' . base64_encode($cleanKey . ':')
-                ]);
-
-                $body = curl_exec($ch);
-                $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-                $curlErr = curl_error($ch);
-                $json = json_decode($body, true);
-
-                return [
-                    'url' => $url,
-                    'http_code' => $httpCode,
-                    'curl_error' => $curlErr,
-                    'raw_body' => $body,
-                    'json' => $json,
-                    'is_prod' => $targetIsProd,
-                    'key' => $cleanKey
-                ];
-            };
-
-            // Urutan environment: coba Sandbox dulu (karena akun Sandbox), lalu Production
-            $envList = [false, true];
-            $attemptLogs = [];
-
-            foreach ($candidateKeys as $cKey) {
-                foreach ($envList as $targetIsProd) {
-                    $res = $callMidtransApi($targetIsProd, $cKey);
-
-                    if ($res['http_code'] >= 200 && $res['http_code'] < 300 && !empty($res['json']['token'])) {
-                        return response()->json([
-                            'success' => true,
-                            'snap_token' => $res['json']['token'],
-                            'redirect_url' => $res['json']['redirect_url'] ?? null,
-                            'environment' => $targetIsProd ? 'production' : 'sandbox',
-                            'client_key' => $clientKey ?: base64_decode('TWlkLWNsaWVudC1IYmwwbFExdDdpZHBDeUt2'),
-                        ]);
-                    }
-
-                    $masked = strlen($cKey) > 14 
-                        ? substr($cKey, 0, 11) . '...' . substr($cKey, -4) 
-                        : $cKey;
-
-                    $attemptLogs[] = sprintf(
-                        "[%s | %s] HTTP %s: %s",
-                        $targetIsProd ? 'Production' : 'Sandbox',
-                        $masked,
-                        $res['http_code'],
-                        $res['raw_body'] ?: ($res['curl_error'] ?: 'No response')
-                    );
-                }
-            }
-
-            // Jika semua kombinasi gagal, analisis jenis error
-            $isDnsOrNetworkErr = false;
-            foreach ($attemptLogs as $log) {
-                if (stripos($log, 'Could not resolve host') !== false || stripos($log, 'Failed to connect') !== false) {
-                    $isDnsOrNetworkErr = true;
-                    break;
-                }
-            }
-
-            $prefixMsg = $isDnsOrNetworkErr
-                ? "Gagal menghubungi server Midtrans karena kendala DNS/koneksi internet pada local server. Log percobaan:\n"
-                : "Midtrans menolak otentikasi API Snap. Log percobaan:\n";
-
-            return response()->json([
-                'success' => false,
-                'message' => $prefixMsg . implode("\n", $attemptLogs)
-            ], 400);
-
+            return response()->json($result, $httpStatus);
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal mendapatkan Snap Token: ' . $e->getMessage()
+                'message' => 'Gagal memproses pembayaran Midtrans: ' . $e->getMessage(),
             ], 400);
         }
-    }
-
-    /**
-     * Memetakan nama metode pembayaran dari frontend ke filter enabled_payments Midtrans Snap.
-     * Midtrans Snap akan langsung melompati halaman seleksi umum (direct) jika enabled_payments berisi tepat 1 metode.
-     */
-    private function getMidtransEnabledPayments($methodName)
-    {
-        $methodName = strtolower(trim($methodName));
-        
-        if (str_contains($methodName, 'bca')) {
-            return ['bca_va'];
-        }
-        if (str_contains($methodName, 'mandiri')) {
-            return ['echannel']; // Mandiri Bill Payment / E-Channel
-        }
-        if (str_contains($methodName, 'bri')) {
-            return ['bri_va'];
-        }
-        if (str_contains($methodName, 'bni')) {
-            return ['bni_va'];
-        }
-        if (str_contains($methodName, 'bsi')) {
-            return ['bsi_va'];
-        }
-        if (str_contains($methodName, 'permata')) {
-            return ['permata_va'];
-        }
-        if (str_contains($methodName, 'cimb')) {
-            return ['cimb_va'];
-        }
-        if (str_contains($methodName, 'atm')) {
-            return ['other_va'];
-        }
-        if (str_contains($methodName, 'kartu kredit') || str_contains($methodName, 'credit') || str_contains($methodName, 'debit') || str_contains($methodName, 'cc')) {
-            return ['credit_card'];
-        }
-        if (str_contains($methodName, 'gopay')) {
-            return ['gopay'];
-        }
-        if (str_contains($methodName, 'shopeepay')) {
-            return ['shopeepay'];
-        }
-        if (str_contains($methodName, 'dana')) {
-            return ['dana'];
-        }
-        if (str_contains($methodName, 'ovo')) {
-            return ['ovo'];
-        }
-        if (str_contains($methodName, 'qris')) {
-            return ['other_qris'];
-        }
-        if (str_contains($methodName, 'alfamart') || str_contains($methodName, 'alfamidi')) {
-            return ['alfamart'];
-        }
-        if (str_contains($methodName, 'indomaret')) {
-            return ['indomaret'];
-        }
-        
-        return []; // Jika kosong atau tidak cocok, tampilkan pilihan umum
     }
 
     /**
@@ -651,7 +764,6 @@ class ReservasiController extends Controller
      */
     private function parseIndonesianDate($dateStr)
     {
-        // Hilangkan nama hari jika ada (misal: "Selasa, 28 April 2026" -> "28 April 2026")
         if (str_contains($dateStr, ',')) {
             $parts = explode(',', $dateStr);
             $dateStr = trim($parts[1]);
@@ -660,10 +772,9 @@ class ReservasiController extends Controller
         $months = [
             'Januari' => '01', 'Februari' => '02', 'Maret' => '03', 'April' => '04',
             'Mei' => '05', 'Juni' => '06', 'Juli' => '07', 'Agustus' => '08',
-            'September' => '09', 'Oktober' => '10', 'November' => '11', 'Desember' => '12'
+            'September' => '09', 'Oktober' => '10', 'November' => '11', 'Desember' => '12',
         ];
 
-        // Ubah nama bulan Indonesia ke angka
         foreach ($months as $indo => $num) {
             if (str_contains($dateStr, $indo)) {
                 $dateStr = str_replace($indo, $num, $dateStr);
@@ -671,7 +782,6 @@ class ReservasiController extends Controller
             }
         }
 
-        // Pecah string "28 04 2026"
         $dateParts = explode(' ', $dateStr);
         if (count($dateParts) === 3) {
             $day = str_pad($dateParts[0], 2, '0', STR_PAD_LEFT);
@@ -696,15 +806,13 @@ class ReservasiController extends Controller
 
             $booking = Booking::with(['accommodation', 'corporatePackage'])->where('no_pesanan', $validated['no_pesanan'])->firstOrFail();
 
-            // Hanya booking 'success' yang boleh reschedule
             if ($booking->status !== 'success') {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Hanya pesanan berstatus sukses/lunas yang dapat diajukan reschedule.'
+                    'message' => 'Hanya pesanan berstatus sukses/lunas yang dapat diajukan reschedule.',
                 ], 400);
             }
 
-            // Cek H-3: minimal 3 hari sebelum check-in asli
             $now = Carbon::now()->startOfDay();
             $originalCheckin = Carbon::parse($booking->check_in_date)->startOfDay();
             $diffDays = $now->diffInDays($originalCheckin, false);
@@ -712,12 +820,11 @@ class ReservasiController extends Controller
             if ($diffDays < 3) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Pengajuan reschedule hanya bisa dilakukan minimal H-3 sebelum tanggal check-in.'
+                    'message' => 'Pengajuan reschedule hanya bisa dilakukan minimal H-3 sebelum tanggal check-in.',
                 ], 400);
             }
 
-            // Hitung tipe tanggal untuk check-in asli dan check-in baru
-            $settings = \App\Models\DateSetting::all();
+            $settings = DateSetting::all();
             $originalType = $this->getDateType($booking->check_in_date, $settings);
             $newType = $this->getDateType($validated['new_check_in'], $settings);
 
@@ -729,17 +836,12 @@ class ReservasiController extends Controller
             if (!$isSamePrice && $originalType !== $newType) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Pengajuan reschedule ditolak. Anda hanya dapat memindahkan jadwal ke tipe hari yang sama (' . ucfirst($originalType) . ').'
+                    'message' => 'Pengajuan reschedule ditolak. Anda hanya dapat memindahkan jadwal ke tipe hari yang sama (' . ucfirst($originalType) . ').',
                 ], 400);
             }
 
-            // Hitung check-out baru berdasarkan malam yang sama
             $newCheckIn = Carbon::parse($validated['new_check_in']);
             $newCheckOut = $newCheckIn->copy()->addDays($booking->malam);
-
-            // Validasi ketersediaan
-            $isCorporate = !empty($booking->corporate_package_id);
-            $target = $isCorporate ? $booking->corporatePackage : $booking->accommodation;
             $totalSlots = $target->slot;
 
             for ($d = $newCheckIn->copy(); $d->lt($newCheckOut); $d->addDay()) {
@@ -748,41 +850,44 @@ class ReservasiController extends Controller
 
                 if ($isCorporate) {
                     $targetJenis = $target->jenis_akomodasi ?? '';
-                    $corpBookingsCount = Booking::whereHas('corporatePackage', function($q) use ($targetJenis) {
-                            if ($targetJenis) $q->where('jenis_akomodasi', $targetJenis);
-                        })
+                    $corpBookingsCount = Booking::whereHas('corporatePackage', function ($q) use ($targetJenis) {
+                        if ($targetJenis) {
+                            $q->where('jenis_akomodasi', $targetJenis);
+                        }
+                    })
                         ->whereNotIn('status', ['failed', 'refunded'])
                         ->where('id', '!=', $booking->id)
-                        ->where(function($query) use ($currentDate) {
+                        ->where(function ($query) use ($currentDate) {
                             $query->where('check_in_date', '<=', $currentDate)
-                                  ->where('check_out_date', '>', $currentDate);
+                                ->where('check_out_date', '>', $currentDate);
                         })
                         ->count();
 
                     if ($corpBookingsCount + 1 > $totalSlots) {
                         $isAvailable = false;
                     } else {
-                        $targetJenis = $target->jenis_akomodasi ?? '';
                         if ($targetJenis) {
                             $maxUnits = Accommodation::where('jenis', $targetJenis)->sum('slot') ?: (strtolower($targetJenis) === 'glamping' ? 13 : 8);
-                            $regularBookedCount = Booking::whereHas('accommodation', function($q) use ($targetJenis) {
-                                    $q->where('jenis', $targetJenis);
-                                })
+                            $regularBookedCount = Booking::whereHas('accommodation', function ($q) use ($targetJenis) {
+                                $q->where('jenis', $targetJenis);
+                            })
                                 ->whereNotIn('status', ['failed', 'refunded'])
                                 ->where('id', '!=', $booking->id)
                                 ->where('check_in_date', '<=', $currentDate)
                                 ->where('check_out_date', '>', $currentDate)
                                 ->count();
-                            if ($regularBookedCount >= $maxUnits) $isAvailable = false;
+                            if ($regularBookedCount >= $maxUnits) {
+                                $isAvailable = false;
+                            }
                         }
                     }
                 } else {
                     $activeBookingsCount = Booking::where('accommodation_id', $target->id)
                         ->whereNotIn('status', ['failed', 'refunded'])
                         ->where('id', '!=', $booking->id)
-                        ->where(function($query) use ($currentDate) {
+                        ->where(function ($query) use ($currentDate) {
                             $query->where('check_in_date', '<=', $currentDate)
-                                  ->where('check_out_date', '>', $currentDate);
+                                ->where('check_out_date', '>', $currentDate);
                         })
                         ->count();
 
@@ -790,26 +895,27 @@ class ReservasiController extends Controller
                         $isAvailable = false;
                     } else {
                         $accomJenis = $target->jenis;
-                        $corpBooked = Booking::whereHas('corporatePackage', function($q) use ($accomJenis) {
-                                $q->where('jenis_akomodasi', $accomJenis);
-                            })
+                        $corpBooked = Booking::whereHas('corporatePackage', function ($q) use ($accomJenis) {
+                            $q->where('jenis_akomodasi', $accomJenis);
+                        })
                             ->whereNotIn('status', ['failed', 'refunded'])
                             ->where('check_in_date', '<=', $currentDate)
                             ->where('check_out_date', '>', $currentDate)
                             ->exists();
-                        if ($corpBooked) $isAvailable = false;
+                        if ($corpBooked) {
+                            $isAvailable = false;
+                        }
                     }
                 }
 
                 if (!$isAvailable) {
                     return response()->json([
                         'success' => false,
-                        'message' => 'Maaf, tanggal yang Anda pilih sudah penuh atau terkunci oleh reservasi lain.'
+                        'message' => 'Maaf, tanggal yang Anda pilih sudah penuh atau terkunci oleh reservasi lain.',
                     ], 400);
                 }
             }
 
-            // Update booking
             $booking->reschedule_check_in = $newCheckIn->format('Y-m-d');
             $booking->reschedule_check_out = $newCheckOut->format('Y-m-d');
             $booking->status = 'reschedule_pending';
@@ -818,18 +924,17 @@ class ReservasiController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Pengajuan reschedule berhasil dikirim. Menunggu persetujuan admin.',
-                'booking' => $booking
+                'booking' => $booking,
             ]);
-
         } catch (\Illuminate\Validation\ValidationException $e) {
             return response()->json([
                 'success' => false,
-                'message' => $e->validator->errors()->first()
+                'message' => $e->validator->errors()->first(),
             ], 422);
         } catch (Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal mengajukan reschedule: ' . $e->getMessage()
+                'message' => 'Gagal mengajukan reschedule: ' . $e->getMessage(),
             ], 400);
         }
     }
@@ -840,45 +945,43 @@ class ReservasiController extends Controller
     public function getBookedDates(Request $request, $id)
     {
         $isCorporate = $request->query('is_corporate') == '1';
-        
+
         if ($isCorporate) {
-            $accommodation = \App\Models\CorporatePackage::findOrFail($id);
+            $accommodation = CorporatePackage::findOrFail($id);
         } else {
             $accommodation = Accommodation::findOrFail($id);
         }
-        
+
         $totalSlots = $accommodation->slot;
 
-        // Ambil semua booking aktif untuk akomodasi/paket ini
-        $bookings = Booking::where(function($q) use ($isCorporate, $id, $accommodation) {
+        $bookings = Booking::where(function ($q) use ($isCorporate, $id, $accommodation) {
             if ($isCorporate) {
                 $targetJenis = $accommodation->jenis_akomodasi;
-                $q->whereHas('corporatePackage', function($sq) use ($targetJenis) {
-                    if ($targetJenis) $sq->where('jenis_akomodasi', $targetJenis);
+                $q->whereHas('corporatePackage', function ($sq) use ($targetJenis) {
+                    if ($targetJenis) {
+                        $sq->where('jenis_akomodasi', $targetJenis);
+                    }
                 });
             } else {
                 $q->where('accommodation_id', $id);
             }
         })
-        ->whereNotIn('status', ['failed', 'refunded'])
-        ->get();
+            ->whereNotIn('status', ['failed', 'refunded'])
+            ->get();
 
-        // Exclude booking_id jika disediakan (supaya booking yg sedang di-reschedule tidak menghitung dirinya)
         $excludeId = $request->query('exclude_booking_id');
 
-        // Scan 365 hari ke depan
         $bookedDates = [];
         $startDate = Carbon::now()->startOfDay();
         $endDate = $startDate->copy()->addDays(365);
 
-        $globalLibur = \App\Models\DateSetting::where('type', 'libur_landeuh')->get();
-        $pkgBlocked = [];
+        $globalLibur = DateSetting::where('type', 'libur_landeuh')->get();
         if ($isCorporate) {
             $pkgBlocked = $accommodation->blocked_dates ?: [];
         } else {
             $pkgBlocked = $accommodation->blocked_dates ?: [];
-            $relatedCorpBlocked = \App\Models\CorporatePackage::get()
-                ->filter(function($cp) use ($accommodation) {
+            $relatedCorpBlocked = CorporatePackage::get()
+                ->filter(function ($cp) use ($accommodation) {
                     return in_array($accommodation->id, $cp->accommodation_ids ?? []);
                 })
                 ->pluck('blocked_dates')
@@ -898,6 +1001,7 @@ class ReservasiController extends Controller
                     break;
                 }
             }
+
             if (!$isLibur) {
                 foreach ($pkgBlocked as $bp) {
                     if (!empty($bp['dates']) && str_contains($bp['dates'], $currentDate)) {
@@ -907,12 +1011,14 @@ class ReservasiController extends Controller
                 }
             }
 
-            $count = $bookings->filter(function($b) use ($currentDate, $excludeId) {
-                if ($excludeId && $b->id == $excludeId) return false;
+            $count = $bookings->filter(function ($b) use ($currentDate, $excludeId) {
+                if ($excludeId && $b->id == $excludeId) {
+                    return false;
+                }
                 return $b->check_in_date->format('Y-m-d') <= $currentDate
                     && $b->check_out_date->format('Y-m-d') > $currentDate;
             })->count();
-            
+
             $isBooked = false;
 
             if ($isCorporate) {
@@ -922,19 +1028,23 @@ class ReservasiController extends Controller
             } else {
                 $accomJenis = $accommodation->jenis;
                 if ($accomJenis === 'Glamping' || $accomJenis === 'Cabin') {
-                    $corpBooked = Booking::whereHas('corporatePackage', function($q) use ($accomJenis) {
-                            $q->where('jenis_akomodasi', $accomJenis);
-                        })
+                    $corpBooked = Booking::whereHas('corporatePackage', function ($q) use ($accomJenis) {
+                        $q->where('jenis_akomodasi', $accomJenis);
+                    })
                         ->whereNotIn('status', ['failed', 'refunded'])
-                        ->when($excludeId, function($q) use ($excludeId) {
+                        ->when($excludeId, function ($q) use ($excludeId) {
                             return $q->where('id', '!=', $excludeId);
                         })
                         ->where('check_in_date', '<=', $currentDate)
                         ->where('check_out_date', '>', $currentDate)
                         ->count();
-                    if ($corpBooked > 0 || $count >= $totalSlots) $isBooked = true;
+                    if ($corpBooked > 0 || $count >= $totalSlots) {
+                        $isBooked = true;
+                    }
                 } else {
-                    if ($count >= $totalSlots) $isBooked = true;
+                    if ($count >= $totalSlots) {
+                        $isBooked = true;
+                    }
                 }
             }
 
@@ -951,8 +1061,8 @@ class ReservasiController extends Controller
             'success' => true,
             'booked_dates' => $bookedDates,
             'slot' => $totalSlots,
-            'date_settings' => \App\Models\DateSetting::all(),
-            'is_same_price' => ($accommodation->harga_weekday == $accommodation->harga_weekend && $accommodation->harga_weekend == $accommodation->harga_highseason)
+            'date_settings' => DateSetting::all(),
+            'is_same_price' => ($accommodation->harga_weekday == $accommodation->harga_weekend && $accommodation->harga_weekend == $accommodation->harga_highseason),
         ]);
     }
 
@@ -963,11 +1073,10 @@ class ReservasiController extends Controller
     {
         $date = Carbon::parse($dateString);
         $dateStr = $date->format('Y-m-d');
-        
+
         $daysIndo = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jum\'at', 'Sabtu'];
         $dayName = $daysIndo[$date->dayOfWeek];
 
-        // 1. Check Highseason
         $hsSettings = $settings->where('type', 'highseason');
         foreach ($hsSettings as $hs) {
             if ($hs->dates && str_contains($hs->dates, $dateStr)) {
@@ -975,7 +1084,6 @@ class ReservasiController extends Controller
             }
         }
 
-        // 2. Check Weekend
         $weSetting = $settings->where('type', 'weekend')->first();
         if ($weSetting && $weSetting->dates) {
             if (str_contains($weSetting->dates, $dateStr) || str_contains($weSetting->dates, $dayName)) {
@@ -984,5 +1092,200 @@ class ReservasiController extends Controller
         }
 
         return 'weekday';
+    }
+
+    /**
+     * Hitung total harga reservasi di sisi server secara konsisten dengan overview & invoice.
+     */
+    private function calculateAuthoritativeTotal(
+        $target,
+        bool $isCorporate,
+        Carbon $checkInDate,
+        int $malam,
+        int $tambahanAnak,
+        int $tambahanDewasa,
+        ?int $jumlahPax
+    ): float {
+        $dateSettings = DateSetting::all();
+        $daysIndo = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jum\'at', 'Sabtu'];
+
+        $weekdaySetting = $dateSettings->firstWhere('type', 'weekday');
+        $weekendSetting = $dateSettings->firstWhere('type', 'weekend');
+        $highseasonSettings = $dateSettings->where('type', 'highseason');
+
+        $weekdayDates = $weekdaySetting && $weekdaySetting->dates ? array_map('trim', explode(',', $weekdaySetting->dates)) : [];
+        $weekendDates = $weekendSetting && $weekendSetting->dates ? array_map('trim', explode(',', $weekendSetting->dates)) : [];
+        $highseasonDates = [];
+        foreach ($highseasonSettings as $hs) {
+            if ($hs->dates) {
+                foreach (explode(',', $hs->dates) as $dStr) {
+                    $trimmed = trim($dStr);
+                    if ($trimmed && !in_array($trimmed, $highseasonDates, true)) {
+                        $highseasonDates[] = $trimmed;
+                    }
+                }
+            }
+        }
+
+        $hargaWeekday = floatval($target->harga_weekday ?? 0);
+        $hargaWeekend = floatval($target->harga_weekend ?? 0);
+        $hargaHighseason = floatval($target->harga_highseason ?? 0);
+
+        $isCorporatePricing = ($isCorporate || in_array($target->jenis ?? '', ['Corporate Glamping', 'Corporate Cabin'], true)) && !empty($jumlahPax);
+        $baseTotal = 0.0;
+
+        for ($i = 0; $i < $malam; $i++) {
+            $d = $checkInDate->copy()->addDays($i);
+            $dateStr = $d->format('Y-m-d');
+            $dayName = $daysIndo[$d->dayOfWeek];
+
+            if (in_array($dateStr, $highseasonDates, true)) {
+                $nightPrice = $hargaHighseason;
+            } elseif (in_array($dateStr, $weekendDates, true) || in_array($dayName, $weekendDates, true)) {
+                $nightPrice = $hargaWeekend;
+            } elseif (in_array($dateStr, $weekdayDates, true) || in_array($dayName, $weekdayDates, true)) {
+                $nightPrice = $hargaWeekday;
+            } else {
+                $nightPrice = ($d->dayOfWeek === 5 || $d->dayOfWeek === 6) ? $hargaWeekend : $hargaWeekday;
+            }
+
+            if ($isCorporatePricing) {
+                $nightPrice *= $jumlahPax;
+            }
+
+            $baseTotal += $nightPrice;
+        }
+
+        $extraAnak = $tambahanAnak * 75000 * $malam;
+        $extraDewasa = $tambahanDewasa * 100000 * $malam;
+
+        return $baseTotal + $extraAnak + $extraDewasa;
+    }
+
+    /**
+     * Transisi atomik pending -> success agar email & WA tidak terkirim ganda saat webhook + polling bersamaan.
+     */
+    private function transitionToSuccess(Booking $booking, ?string $transactionId, ?string $paymentMethod): bool
+    {
+        return DB::transaction(function () use ($booking, $transactionId, $paymentMethod): bool {
+            $locked = Booking::where('id', $booking->id)->lockForUpdate()->first();
+            if (!$locked || $locked->status !== 'pending') {
+                return false;
+            }
+
+            $locked->status = 'success';
+            if (!empty($transactionId)) {
+                $locked->midtrans_transaction_id = $transactionId;
+            }
+            if (!empty($paymentMethod)) {
+                $locked->metode_pembayaran = $paymentMethod;
+            }
+            $locked->save();
+
+            return true;
+        });
+    }
+
+    private function markBookingFailedIfPending(Booking $booking): void
+    {
+        if ($booking->status === 'pending') {
+            $booking->status = 'failed';
+            $booking->save();
+        }
+    }
+
+    private function isPaidOrRescheduledStatus(string $status): bool
+    {
+        return in_array($status, ['success', 'reschedule_pending', 'rescheduled', 'reschedule_rejected'], true);
+    }
+
+    private function isBookingExpired(Booking $booking): bool
+    {
+        if ($booking->status !== 'pending' || !$booking->created_at) {
+            return false;
+        }
+        return Carbon::now()->gte($booking->created_at->copy()->addMinutes(MidtransService::PAYMENT_TIMEOUT_MINUTES));
+    }
+
+    private function getRemainingSeconds(?Booking $booking): int
+    {
+        if (!$booking || !$booking->created_at) {
+            return MidtransService::PAYMENT_TIMEOUT_MINUTES * 60;
+        }
+        $expiresAt = $booking->created_at->copy()->addMinutes(MidtransService::PAYMENT_TIMEOUT_MINUTES);
+        return max(0, Carbon::now()->diffInSeconds($expiresAt, false));
+    }
+
+    private function resolveBookingFromRequest(Request $request, bool $pendingOnlyFallback): ?Booking
+    {
+        $bookingNo = $request->query('booking_no') ?? $request->query('order_id');
+        if ($bookingNo) {
+            return Booking::where('no_pesanan', $bookingNo)
+                ->with(['accommodation', 'corporatePackage'])
+                ->first();
+        }
+
+        if (Auth::check()) {
+            $userEmail = trim(strtolower(Auth::user()->email ?? ''));
+            if ($userEmail !== '') {
+                $query = Booking::whereRaw('LOWER(TRIM(pemesan_email)) = ?', [$userEmail])
+                    ->with(['accommodation', 'corporatePackage'])
+                    ->orderBy('id', 'desc');
+
+                if ($pendingOnlyFallback) {
+                    $query->where('status', 'pending');
+                }
+
+                return $query->first();
+            }
+        }
+
+        return null;
+    }
+
+    private function buildResumePaymentUrl(Booking $booking): ?string
+    {
+        if ($booking->status !== 'pending') {
+            return null;
+        }
+
+        $isCorp = !is_null($booking->corporate_package_id);
+        $targetId = $isCorp ? $booking->corporate_package_id : ($booking->accommodation_id ?? 1);
+        $corpQuery = $isCorp ? '&is_corporate=1' : '';
+
+        return '/reservasi/metode-pembayaran/' . $targetId . '?booking_no=' . urlencode($booking->no_pesanan) . $corpQuery;
+    }
+
+    /**
+     * Mengirimkan notifikasi PDF, Email E-Invoice, dan WhatsApp Fonnte saat pembayaran sukses.
+     */
+    private function sendSuccessNotifications(Booking $booking): void
+    {
+        $booking->loadMissing(['accommodation', 'corporatePackage']);
+
+        // 1. Generate PDF (Memory only)
+        $pdfContent = null;
+        try {
+            $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.invoice', ['booking' => $booking])->setPaper('a4', 'portrait');
+            $pdfContent = $pdf->output();
+            Log::info('PDF generated for ' . $booking->no_pesanan);
+        } catch (Exception $e) {
+            Log::error('Gagal membuat PDF untuk pesanan ' . $booking->no_pesanan . ': ' . $e->getMessage());
+        }
+
+        // 2. Kirim E-Invoice via Email
+        try {
+            Mail::to($booking->pemesan_email)->send(new BookingSuccessMail($booking, $pdfContent));
+            Log::info('Email E-Invoice SENT for ' . $booking->no_pesanan . ' to ' . $booking->pemesan_email);
+        } catch (Exception $mailEx) {
+            Log::error('Gagal mengirim email E-Invoice untuk pesanan ' . $booking->no_pesanan . ': ' . $mailEx->getMessage());
+        }
+
+        // 3. Kirim Konfirmasi WhatsApp via Fonnte (Template: booking_confirmation)
+        try {
+            WhatsAppService::sendBookingConfirmation($booking);
+        } catch (Exception $waEx) {
+            Log::error('Gagal mengirim WhatsApp untuk pesanan ' . $booking->no_pesanan . ': ' . $waEx->getMessage());
+        }
     }
 }

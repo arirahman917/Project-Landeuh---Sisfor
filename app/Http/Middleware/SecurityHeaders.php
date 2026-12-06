@@ -32,13 +32,13 @@ class SecurityHeaders
         $devWs  = app()->isLocal() ? ' ws://localhost:5173 ws://127.0.0.1:5173' : '';
 
         $csp = "default-src 'self'; " .
-               "script-src 'self' 'unsafe-inline' 'unsafe-eval'{$devSrc} https://cdn.jsdelivr.net https://npmcdn.com https://unpkg.com https://code.iconify.design https://app.sandbox.midtrans.com https://app.midtrans.com; " .
+               "script-src 'self' 'unsafe-inline' 'unsafe-eval'{$devSrc} https://cdn.jsdelivr.net https://npmcdn.com https://unpkg.com https://code.iconify.design https://app.sandbox.midtrans.com https://app.midtrans.com https://api.sandbox.midtrans.com https://api.midtrans.com; " .
                "style-src 'self' 'unsafe-inline'{$devSrc} https://unpkg.com https://fonts.bunny.net https://cdn.jsdelivr.net; " .
                "font-src 'self' https://fonts.bunny.net data:; " .
                "img-src 'self' data: https: blob: placehold.co res.cloudinary.com; " .
                "connect-src 'self' https: wss:{$devWs}{$devSrc}; " .
                "worker-src 'self' blob:; " .
-               "frame-src 'self' https://app.sandbox.midtrans.com https://app.midtrans.com https://www.google.com https://maps.google.com;";
+               "frame-src 'self' https://app.sandbox.midtrans.com https://app.midtrans.com https://api.sandbox.midtrans.com https://api.midtrans.com https://www.google.com https://maps.google.com;";
 
         $response->headers->set('Content-Security-Policy', $csp);
 

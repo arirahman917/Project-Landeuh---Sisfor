@@ -907,9 +907,17 @@ function closeValidationModal() {
         sessionStorage.removeItem('res_va');
         sessionStorage.removeItem('res_payment_method');
         sessionStorage.removeItem('res_minimarket');
+        sessionStorage.removeItem('res_wallet');
+        sessionStorage.removeItem('res_market');
         sessionStorage.removeItem('res_payment_status');
         sessionStorage.removeItem('res_snap_token');
         sessionStorage.removeItem('res_booking_no');
+        if (!isCorp) {
+            sessionStorage.removeItem('res_corp_judul');
+            sessionStorage.removeItem('res_corp_fasilitas');
+            sessionStorage.removeItem('res_corp_makanan');
+            sessionStorage.removeItem('res_corp_gambar');
+        }
         
         const guestName = chkSaya ? nama : untukSiapa;
 
@@ -942,9 +950,17 @@ function closeValidationModal() {
             },
             body: JSON.stringify(payload)
         })
-        .then(response => {
+        .then(async response => {
+            const isJson = response.headers.get('content-type')?.includes('application/json');
             if(!response.ok) {
-                return response.json().then(err => { throw err; });
+                if (isJson) {
+                    const err = await response.json();
+                    throw err;
+                }
+                throw new Error('Server mengembalikan kesalahan (HTTP ' + response.status + '). Pastikan database MySQL aktif.');
+            }
+            if (!isJson) {
+                throw new Error('Respon server bukan format JSON.');
             }
             return response.json();
         })
@@ -963,7 +979,10 @@ function closeValidationModal() {
                 sessionStorage.setItem('res_malam', malam);
                 sessionStorage.setItem('res_checkin', document.getElementById('dynCheckin').textContent);
                 sessionStorage.setItem('res_checkout', document.getElementById('dynCheckout').textContent);
-                sessionStorage.setItem('res_total', document.getElementById('totalHarga').textContent);
+                const authoritativeTotalText = (data.booking && data.booking.total != null)
+                    ? ('IDR ' + Number(data.booking.total).toLocaleString('id-ID'))
+                    : document.getElementById('totalHarga').textContent;
+                sessionStorage.setItem('res_total', authoritativeTotalText);
                 sessionStorage.setItem('res_akoId', akoId);
                 sessionStorage.setItem('res_is_corporate', isCorp ? '1' : '0');
                 
@@ -980,7 +999,7 @@ function closeValidationModal() {
                 sessionStorage.setItem('res_created_at', data.booking.created_at);
 
                 setTimeout(() => {
-                    window.location.href = '/reservasi/metode-pembayaran/' + akoId;
+                    window.location.href = '/reservasi/metode-pembayaran/' + akoId + '?booking_no=' + encodeURIComponent(data.booking.no_pesanan) + (isCorp ? '&is_corporate=1' : '');
                 }, 1000);
             } else {
                 showValidationModal('Perhatian', data.message || 'Gagal menyimpan pesanan.');

@@ -1,6 +1,23 @@
 @extends('layouts.booking')
 @section('title', 'Metode Pembayaran - Landeuh Village Riverside')
 @section('content')
+@php
+    $midtransIsProd = (bool) ($midtransConfig['is_production'] ?? config('services.midtrans.is_production', false));
+    $midtransClientKey = (string) ($midtransConfig['client_key'] ?? config('services.midtrans.client_key', ''));
+    $snapScriptUrl = (string) ($midtransConfig['snap_script_url'] ?? ($midtransIsProd ? 'https://app.midtrans.com/snap/snap.js' : 'https://app.sandbox.midtrans.com/snap/snap.js'));
+    $threeDsScriptUrl = (string) ($midtransConfig['3ds_script_url'] ?? 'https://api.midtrans.com/v2/assets/js/midtrans-new-3ds.min.js');
+
+    $isCorpBooking = isset($booking) && !is_null($booking->corporate_package_id);
+    $bookingUnit = isset($booking) ? ($isCorpBooking ? $booking->corporatePackage : $booking->accommodation) : null;
+    $bookingJudul = $bookingUnit->judul ?? 'Akomodasi';
+    $maxOrang = $bookingUnit->max_orang ?? 0;
+    $bookingAkoId = isset($booking) ? ($isCorpBooking ? $booking->corporate_package_id : ($booking->accommodation_id ?? 0)) : ($id ?? 1);
+    $remainingSecVal = (int) ($remainingSeconds ?? 1800);
+    $initH = str_pad((string) intdiv($remainingSecVal, 3600), 2, '0', STR_PAD_LEFT);
+    $initM = str_pad((string) intdiv($remainingSecVal % 3600, 60), 2, '0', STR_PAD_LEFT);
+    $initS = str_pad((string) ($remainingSecVal % 60), 2, '0', STR_PAD_LEFT);
+    $initialCountdownText = "{$initH}:{$initM}:{$initS}";
+@endphp
 <style>
 .pay-page{background:#F8EDD8;min-height:100vh;position:relative;overflow-x:clip;width:100%;max-width:100vw}
 .pay-header{background:rgba(248,237,216,0.97);border-bottom:1px solid rgba(0,0,0,0.08);padding:0.75rem 1rem;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;transform:translateZ(0);will-change:transform}
@@ -117,7 +134,7 @@
             <a href="/" class="flex items-center shrink-0">
                 <img src="{{ asset('images/logo-landeuh.png') }}" alt="Logo">
             </a>
-            <div class="pay-header-title-desk" id="dynJudulDesk">{{ $judul ?? 'Cabin 1' }}</div>
+            <div class="pay-header-title-desk" id="dynJudulDesk">{{ $bookingJudul }}</div>
         </div>
         <div class="pay-steps shrink-0">
             <div style="display:flex;align-items:center;gap:0.35rem"><div class="num done">1</div> Review</div>
@@ -128,12 +145,12 @@
 
     {{-- Nama Layanan Terpilih (Centered below top bar) --}}
     <div class="pay-service-title relative z-10 max-w-7xl mx-auto px-4">
-        <h1><span id="dynJudul">Cabin 1</span></h1>
+        <h1><span id="dynJudul">{{ $bookingJudul }}</span></h1>
     </div>
 
     <div class="max-w-7xl mx-auto px-4 py-1 relative z-10">
         <div class="pay-back" onclick="window.location.href = '/pesanan'">← Kembali</div>
-        <div class="pay-timer-bar"><span class="whitespace-nowrap">Selesaikan pembayaran dalam</span> <span class="timer shrink-0" id="countdownTimer">00:30:00</span></div>
+        <div class="pay-timer-bar"><span class="whitespace-nowrap">Selesaikan pembayaran dalam</span> <span class="timer shrink-0" id="countdownTimer">{{ $initialCountdownText }}</span></div>
 
         <div class="pay-grid" style="display:flex;gap:1.5rem;align-items:flex-start;width:100%">
             {{-- LEFT --}}
@@ -224,13 +241,34 @@
                                 @endif
                                 @if(!empty($m['cc']))
                                 <div class="cc-fields" style="margin-top:0.5rem">
-                                    <div><label style="font-size:0.8rem;font-weight:600">Nomor Kartu Kredit/Debit</label><input type="text" placeholder="Nomor Kartu Kredit / Debit"></div>
+                                    @if(!$midtransIsProd)
+                                    <div style="background:#eaf4ea; border:1px solid #b7dcb7; padding:0.5rem 0.75rem; border-radius:0.4rem; font-size:0.75rem; color:#2e5b2e; margin-bottom:0.25rem;">
+                                        <strong>Mode Sandbox:</strong> Data kartu akan diproses melalui simulasi Midtrans Snap.
+                                    </div>
+                                    @else
+                                    <div style="background:#f5f7f5; border:1px solid #d7e2d7; padding:0.5rem 0.75rem; border-radius:0.4rem; font-size:0.75rem; color:#334e33; margin-bottom:0.25rem;">
+                                        Masukkan detail kartu Visa / Mastercard / JCB Anda, atau kosongkan untuk melanjutkan lewat jendela aman Midtrans Snap 3D Secure.
+                                    </div>
+                                    @endif
+                                    <div>
+                                        <label style="font-size:0.8rem;font-weight:600">Nomor Kartu Kredit/Debit</label>
+                                        <input type="text" id="ccNumber" value="" placeholder="1234 5678 9012 3456" autocomplete="cc-number" inputmode="numeric">
+                                    </div>
                                     <div class="row" style="align-items:flex-end">
-                                        <div style="flex:1"><label style="font-size:0.8rem;font-weight:600">Masa Berlaku</label><input type="text" placeholder="MM / YY"></div>
-                                        <div style="flex:1"><label style="font-size:0.8rem;font-weight:600">CVV/CVN</label><input type="text" placeholder="3 - 4 Digit"></div>
+                                        <div style="flex:1">
+                                            <label style="font-size:0.8rem;font-weight:600">Masa Berlaku</label>
+                                            <input type="text" id="ccExp" value="" placeholder="MM / YY" autocomplete="cc-exp" inputmode="numeric">
+                                        </div>
+                                        <div style="flex:1">
+                                            <label style="font-size:0.8rem;font-weight:600">CVV/CVN</label>
+                                            <input type="password" id="ccCvv" value="" placeholder="123" autocomplete="cc-csc" inputmode="numeric" maxlength="4">
+                                        </div>
                                         <div style="flex-shrink:0"><img src="{{ asset('images/partner-pembayaran/cvv.png') }}" alt="CVV" style="height:45px;object-fit:contain" onerror="this.style.display='none'"></div>
                                     </div>
-                                    <div><label style="font-size:0.8rem;font-weight:600">Nama di Kartu</label><input type="text" placeholder="Nama yang Tertera di Kartu"></div>
+                                    <div>
+                                        <label style="font-size:0.8rem;font-weight:600">Nama di Kartu</label>
+                                        <input type="text" id="ccName" value="{{ $booking->pemesan_nama ?? '' }}" placeholder="Nama yang Tertera di Kartu" autocomplete="cc-name">
+                                    </div>
                                 </div>
                                 @endif
                             </div>
@@ -351,7 +389,10 @@
 @push('scripts')
 <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
 <script src="{{ asset('js/akomodasi-data.js') }}"></script>
-<script type="text/javascript" src="{{ config('services.midtrans.is_production') ? 'https://app.midtrans.com/snap/snap.js' : 'https://app.sandbox.midtrans.com/snap/snap.js' }}" data-client-key="{{ config('services.midtrans.client_key') }}"></script>
+<script type="text/javascript" src="{{ $snapScriptUrl }}" data-client-key="{{ $midtransClientKey }}"></script>
+@if($midtransIsProd && !empty($midtransClientKey))
+<script id="midtrans-script" type="text/javascript" src="{{ $threeDsScriptUrl }}" data-environment="production" data-client-key="{{ $midtransClientKey }}"></script>
+@endif
 <script>
 function toggleAccordion(key) {
     const row = document.getElementById('row-' + key);
@@ -391,13 +432,15 @@ function processPayment() {
     const akoId = parseInt(urlParts[urlParts.length - 1]) || 1;
     sessionStorage.setItem('res_akoId', akoId);
 
-    // Ambil No Pesanan yang tersimpan dari database MySQL
-    const bookingNo = sessionStorage.getItem('res_booking_no') || '{{ $booking->no_pesanan ?? "" }}';
-    
-    if(!bookingNo) {
-        alert("Terjadi kesalahan. Nomor pesanan tidak ditemukan.");
+    const serverBookingNo = @json($booking->no_pesanan ?? '');
+    const urlBookingNo = new URLSearchParams(window.location.search).get('booking_no') || '';
+    const bookingNo = serverBookingNo || urlBookingNo || sessionStorage.getItem('res_booking_no') || '';
+    if (!bookingNo) {
+        alert('Nomor pesanan tidak ditemukan. Silakan ulangi proses reservasi.');
+        window.location.href = '/pesanan';
         return;
     }
+    sessionStorage.setItem('res_booking_no', bookingNo);
 
     isSubmittingPayment = true;
     const btn = document.querySelector('.pay-btn');
@@ -413,177 +456,223 @@ function processPayment() {
         btn.style.opacity = '1';
     }
 
-    // Periksa metode pembayaran kustom (VA Bank, ATM, QRIS, Minimarket)
     const methodClean = (method || '').trim();
     const methodLower = methodClean.toLowerCase();
     const isVa = methodLower.includes('virtual account') || methodLower.includes('va') || methodLower.includes('bca') || methodLower.includes('bri') || methodLower.includes('bni') || methodLower.includes('mandiri') || methodLower.includes('bsi');
-    const isAtm = methodLower.includes('atm');
-    const isQris = methodLower.includes('qris');
     const isMinimarket = methodLower.includes('alfamart') || methodLower.includes('indomaret') || methodLower.includes('minimarket') || methodLower.includes('alfamidi');
+    const isWallet = methodLower.includes('dana') || methodLower.includes('gopay') || methodLower.includes('ovo') || methodLower.includes('shopeepay') || methodLower.includes('wallet') || methodLower.includes('e-wallet');
+    const isCc = methodLower.includes('kartu') || methodLower.includes('credit') || methodLower.includes('debit');
 
-    /*
-     * =========================================================================
-     * DUAL MODE: PRODUCTION vs SANDBOX
-     * =========================================================================
-     * 1. MODE PRODUCTION (isProductionMode = true):
-     *    Sistem langsung me-redirect ke halaman instruksi pembayaran kustom
-     *    (Virtual Account, ATM, QRIS, Minimarket) persis seperti pada screenshot.
-     * 
-     * 2. MODE SANDBOX (isProductionMode = false):
-     *    Blok redirect kustom ini dilewati, sehingga alur memanggil API Snap Midtrans
-     *    dan memunculkan popup modal Midtrans Snap Sandbox Simulator secara interaktif.
-     * =========================================================================
-     */
-    const isProductionMode = {{ config('services.midtrans.is_production', false) ? 'true' : 'false' }};
+    sessionStorage.setItem('res_payment_method', methodClean);
+    if (isVa) sessionStorage.setItem('res_va', methodClean);
+    if (isMinimarket) sessionStorage.setItem('res_market', methodClean);
+    if (isWallet) sessionStorage.setItem('res_wallet', methodClean);
 
-    if (isProductionMode && (isVa || isAtm || isQris || isMinimarket)) {
-        sessionStorage.setItem('res_payment_method', methodClean);
-        
-        let targetUrl = '';
-        if (isVa) {
-            sessionStorage.setItem('res_va', methodClean);
-            targetUrl = `/payment/virtual-account?booking_no=${encodeURIComponent(bookingNo)}&va=${encodeURIComponent(methodClean)}`;
-        } else if (isAtm) {
-            targetUrl = `/payment/atm?booking_no=${encodeURIComponent(bookingNo)}`;
-        } else if (isQris) {
-            targetUrl = `/payment/qris?booking_no=${encodeURIComponent(bookingNo)}`;
-        } else if (isMinimarket) {
-            sessionStorage.setItem('res_market', methodClean);
-            targetUrl = `/payment/minimarket?booking_no=${encodeURIComponent(bookingNo)}&market=${encodeURIComponent(methodClean)}`;
-        }
+    const isProductionMode = @json($midtransIsProd);
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
 
-        // Update status pending ke backend
-        try {
-            fetch('/reservasi/update-status', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                },
-                body: JSON.stringify({
-                    no_pesanan: bookingNo,
-                    status: 'pending',
-                    metode_pembayaran: methodClean
-                }),
-                keepalive: true
-            }).catch(() => {});
-        } catch(e) {}
-
-        // Langsung redirect ke halaman instruksi mockup kustom
-        window.location.href = targetUrl;
-        return;
+    function verifyMidtransAndRedirect(bNo, mClean, fallbackStatus) {
+        fetch('/reservasi/check-payment-status', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': csrfToken
+            },
+            body: JSON.stringify({
+                no_pesanan: bNo,
+                metode_pembayaran: mClean
+            })
+        })
+        .then(r => r.json())
+        .then(res => {
+            const finalStatus = res.status || fallbackStatus || 'pending';
+            window.location.href = `/reservasi/konfirmasi?booking_no=${encodeURIComponent(bNo)}&status=${encodeURIComponent(finalStatus)}`;
+        })
+        .catch(() => {
+            window.location.href = `/reservasi/konfirmasi?booking_no=${encodeURIComponent(bNo)}&status=${encodeURIComponent(fallbackStatus || 'pending')}`;
+        });
     }
 
-    // Fetch Snap Token ke Backend
-    fetch('/reservasi/get-snap-token', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': '{{ csrf_token() }}'
-        },
-        body: JSON.stringify({
-            no_pesanan: bookingNo,
-            metode_pembayaran: method
-        })
-    })
-    .then(res => res.json())
-    .then(data => {
-        if (data.custom_redirect) {
-            window.location.href = data.custom_redirect;
+    function openSnapCheckout(data, fallbackClientKey) {
+        const isProd = (data.environment === 'production');
+        const targetScriptSrc = isProd ? 'https://app.midtrans.com/snap/snap.js' : 'https://app.sandbox.midtrans.com/snap/snap.js';
+        const clientKey = data.client_key || fallbackClientKey;
+
+        function launchModal() {
+            try {
+                window.snap.pay(data.snap_token, {
+                    onSuccess: function(result) {
+                        resetBtn();
+                        if (isProd) {
+                            verifyMidtransAndRedirect(bookingNo, methodClean, 'success');
+                        } else {
+                            updateBookingStatus(bookingNo, 'success', methodClean, result);
+                        }
+                    },
+                    onPending: function(result) {
+                        resetBtn();
+                        if (isProd) {
+                            verifyMidtransAndRedirect(bookingNo, methodClean, 'pending');
+                        } else {
+                            updateBookingStatus(bookingNo, 'pending', methodClean, result);
+                        }
+                    },
+                    onError: function(result) {
+                        resetBtn();
+                        if (isProd) {
+                            verifyMidtransAndRedirect(bookingNo, methodClean, 'failed');
+                        } else {
+                            updateBookingStatus(bookingNo, 'failed', methodClean, result);
+                        }
+                    },
+                    onClose: function() {
+                        resetBtn();
+                        if (confirm('Anda menutup jendela pembayaran sebelum menyelesaikannya.\n\nPesanan Anda (No. ' + bookingNo + ') tetap tersimpan di tab "Belum Dibayar".\n\nApakah Anda ingin melihat pesanan Anda di menu "Pesanan Saya"?')) {
+                            window.location.href = '/pesanan';
+                        }
+                    }
+                });
+            } catch (snapErr) {
+                resetBtn();
+                alert('Gagal membuka jendela pembayaran Midtrans Snap: ' + (snapErr.message || 'Pastikan browser mengizinkan popup.'));
+            }
+        }
+
+        const existingScript = document.querySelector('script[src*="midtrans.com/snap/snap.js"]');
+        const scriptMatches = existingScript && existingScript.src.includes(isProd ? 'app.midtrans.com' : 'app.sandbox.midtrans.com');
+
+        if (window.snap && scriptMatches) {
+            launchModal();
             return;
         }
 
-        const mLower = (method || '').toLowerCase();
-        let fallbackUrl = null;
-        if(mLower.includes('atm')) fallbackUrl = `/payment/atm?booking_no=${encodeURIComponent(bookingNo)}`;
-        else if(mLower.includes('qris')) fallbackUrl = `/payment/qris?booking_no=${encodeURIComponent(bookingNo)}`;
-        else if(mLower.includes('va') || mLower.includes('virtual account')) fallbackUrl = `/payment/virtual-account?booking_no=${encodeURIComponent(bookingNo)}&va=${encodeURIComponent(method)}`;
-        else if(mLower.includes('alfamart') || mLower.includes('indomaret') || mLower.includes('minimarket')) fallbackUrl = `/payment/minimarket?booking_no=${encodeURIComponent(bookingNo)}&market=${encodeURIComponent(method)}`;
+        if (existingScript) existingScript.remove();
+        delete window.snap;
 
-        if(data.success && data.snap_token) {
-            // Panggil Popup Midtrans Snap (Sandbox Simulator atau Production)
-            const isProd = (data.environment === 'production');
-            const targetScriptSrc = isProd ? 'https://app.midtrans.com/snap/snap.js' : 'https://app.sandbox.midtrans.com/snap/snap.js';
-            const clientKey = data.client_key || '{{ config("services.midtrans.client_key") }}';
-
-            function openSnapModal() {
-                try {
-                    window.snap.pay(data.snap_token, {
-                        onSuccess: function(result){
-                            resetBtn();
-                            updateBookingStatus(bookingNo, 'success', method, result);
-                        },
-                        onPending: function(result){
-                            resetBtn();
-                            updateBookingStatus(bookingNo, 'pending', method, result);
-                        },
-                        onError: function(result){
-                            resetBtn();
-                            updateBookingStatus(bookingNo, 'failed', method, result);
-                        },
-                        onClose: function(){
-                            resetBtn();
-                            alert('Anda menutup popup pembayaran sebelum menyelesaikannya.');
-                        }
-                    });
-                } catch (snapErr) {
-                    console.warn("Snap pay error:", snapErr);
-                    resetBtn();
-                    if (isProductionMode && fallbackUrl) {
-                        window.location.href = fallbackUrl;
-                    } else {
-                        alert('Gagal membuka popup Midtrans Snap: ' + (snapErr.message || 'Silakan pastikan browser mengizinkan popup.'));
-                    }
-                }
-            }
-
-            // Pastikan script snap sesuai dengan environment token yang dihasilkan
-            const existingScript = document.querySelector('script[src*="midtrans.com/snap/snap.js"]');
-            const scriptMatches = existingScript && existingScript.src.includes(isProd ? 'app.midtrans.com' : 'app.sandbox.midtrans.com');
-
-            if (window.snap && scriptMatches) {
-                openSnapModal();
-            } else {
-                if (existingScript) existingScript.remove();
-                delete window.snap;
-
-                const newScript = document.createElement('script');
-                newScript.src = targetScriptSrc;
-                if (clientKey) newScript.setAttribute('data-client-key', clientKey);
-                newScript.onload = function() {
-                    openSnapModal();
-                };
-                newScript.onerror = function() {
-                    resetBtn();
-                    alert('Gagal memuat script Midtrans Snap (' + targetScriptSrc + '). Periksa koneksi internet Anda.');
-                };
-                document.head.appendChild(newScript);
-            }
-        } else {
+        const newScript = document.createElement('script');
+        newScript.src = targetScriptSrc;
+        if (clientKey) newScript.setAttribute('data-client-key', clientKey);
+        newScript.onload = launchModal;
+        newScript.onerror = function() {
             resetBtn();
-            if (isProductionMode && fallbackUrl) {
-                window.location.href = fallbackUrl;
+            alert('Gagal memuat script Midtrans Snap (' + targetScriptSrc + '). Periksa koneksi internet Anda.');
+        };
+        document.head.appendChild(newScript);
+    }
+
+    function submitMidtransCharge(cardTokenId) {
+        const bodyPayload = {
+            no_pesanan: bookingNo,
+            metode_pembayaran: methodClean
+        };
+        if (cardTokenId) {
+            bodyPayload.card_token_id = cardTokenId;
+        }
+
+        fetch('/reservasi/get-snap-token', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': csrfToken
+            },
+            body: JSON.stringify(bodyPayload)
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.custom_redirect) {
+                window.location.href = data.custom_redirect;
                 return;
             }
-            if (confirm("Gagal terhubung ke Midtrans Simulator!\n\nPesan: " + (data.message || "Unknown error") + "\n\nApakah Anda ingin diarahkan ke halaman Konfirmasi dengan status 'pending'?")) {
-                window.location.href = `/reservasi/konfirmasi?booking_no=${bookingNo}&status=pending`;
-            }
-        }
-    })
-    .catch(err => {
-        resetBtn();
-        if (isProductionMode) {
-            const mLower = (method || '').toLowerCase();
-            if(mLower.includes('atm')) { window.location.href = `/payment/atm?booking_no=${encodeURIComponent(bookingNo)}`; return; }
-            if(mLower.includes('qris')) { window.location.href = `/payment/qris?booking_no=${encodeURIComponent(bookingNo)}`; return; }
-            if(mLower.includes('va') || mLower.includes('virtual account')) { window.location.href = `/payment/virtual-account?booking_no=${encodeURIComponent(bookingNo)}&va=${encodeURIComponent(method)}`; return; }
-            if(mLower.includes('alfamart') || mLower.includes('indomaret') || mLower.includes('minimarket')) { window.location.href = `/payment/minimarket?booking_no=${encodeURIComponent(bookingNo)}&market=${encodeURIComponent(method)}`; return; }
-        }
 
-        if (confirm("Terjadi kesalahan saat memanggil server Midtrans: " + err.message + "\n\nApakah Anda ingin diarahkan ke halaman Konfirmasi dengan status 'pending'?")) {
-             window.location.href = `/reservasi/konfirmasi?booking_no=${bookingNo}&status=pending`;
+            if (data.success && data.mode === 'cc_3ds' && data.redirect_url) {
+                if (window.MidtransNew3ds && typeof window.MidtransNew3ds.authenticate === 'function') {
+                    window.MidtransNew3ds.authenticate(data.redirect_url, {
+                        onSuccess: function() {
+                            verifyMidtransAndRedirect(bookingNo, methodClean, 'success');
+                        },
+                        onPending: function() {
+                            verifyMidtransAndRedirect(bookingNo, methodClean, 'pending');
+                        },
+                        onFailure: function(res3ds) {
+                            resetBtn();
+                            alert((res3ds && res3ds.status_message) || 'Autentikasi 3D Secure gagal. Silakan coba lagi.');
+                        }
+                    });
+                } else {
+                    window.location.href = data.redirect_url;
+                }
+                return;
+            }
+
+            if (data.success && data.mode === 'cc_3ds') {
+                verifyMidtransAndRedirect(bookingNo, methodClean, 'success');
+                return;
+            }
+
+            if (data.success && data.snap_token) {
+                openSnapCheckout(data, @json($midtransClientKey));
+                return;
+            }
+
+            resetBtn();
+            alert(data.message || 'Gagal menghubungkan metode pembayaran ke Midtrans.');
+        })
+        .catch(err => {
+            resetBtn();
+            alert('Terjadi kesalahan saat menghubungi server pembayaran: ' + (err.message || 'Silakan coba lagi.'));
+        });
+    }
+
+    if (isProductionMode && isCc) {
+        const rawNumber = (document.getElementById('ccNumber')?.value || '').replace(/\D+/g, '');
+        const rawExp = (document.getElementById('ccExp')?.value || '').trim();
+        const rawCvv = (document.getElementById('ccCvv')?.value || '').replace(/\D+/g, '');
+
+        if (rawNumber || rawExp || rawCvv) {
+            const expParts = rawExp.split('/').map(p => p.trim());
+            const expMonth = (expParts[0] || '').padStart(2, '0');
+            let expYear = expParts[1] || '';
+            if (expYear.length === 2) expYear = '20' + expYear;
+
+            if (rawNumber.length < 13 || expMonth.length !== 2 || expYear.length !== 4 || rawCvv.length < 3) {
+                resetBtn();
+                alert('Pastikan nomor kartu (minimal 13 digit), masa berlaku (MM/YY), dan CVV terisi dengan benar.');
+                return;
+            }
+
+            if (!window.MidtransNew3ds || typeof window.MidtransNew3ds.getCardToken !== 'function') {
+                // Fallback safely ke Midtrans Snap apabila script 3DS gagal dimuat oleh browser
+                submitMidtransCharge(null);
+                return;
+            }
+
+            window.MidtransNew3ds.getCardToken({
+                card_number: rawNumber,
+                card_exp_month: expMonth,
+                card_exp_year: expYear,
+                card_cvv: rawCvv
+            }, {
+                onSuccess: function(response) {
+                    if (response && response.token_id) {
+                        submitMidtransCharge(response.token_id);
+                    } else {
+                        resetBtn();
+                        alert('Gagal memvalidasi token kartu dengan Midtrans.');
+                    }
+                },
+                onFailure: function(response) {
+                    resetBtn();
+                    const errMsg = (response && response.status_message) || 'Data kartu kredit/debit ditolak oleh Midtrans.';
+                    alert(errMsg);
+                }
+            });
+            return;
         }
-    });
+    }
+
+    submitMidtransCharge(null);
 }
 
 // Fungsi untuk update status ke backend ketika Midtrans selesai
@@ -626,167 +715,188 @@ function updateBookingStatus(bookingNo, status, method, result) {
         window.location.href = `/reservasi/konfirmasi?booking_no=${bookingNo}&status=${status}`;
     });
 }
-// Countdown timer
+// Countdown timer & Booking Hydration (30 menit konsisten dengan AppServiceProvider & Midtrans)
 (function(){
+    function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, function (ch) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[ch];
+        });
+    }
+
+    let dbSidebarUnit = null;
+    const hasServerBooking = @json(isset($booking));
+    const serverRemainingSeconds = @json($remainingSecVal);
+
     @if(isset($booking))
-        @php
-            $isCorporate = !is_null($booking->corporate_package_id);
-            $unit = $isCorporate ? $booking->corporatePackage : $booking->accommodation;
-            $judul = $unit ? addslashes($unit->judul) : '';
-            $maxOrang = $unit ? $unit->max_orang : 0;
-            $akoId = $isCorporate ? $booking->corporate_package_id : ($booking->accommodation_id ?? 0);
-        @endphp
-        // Populate sessionStorage with the database booking data
-        sessionStorage.setItem('res_booking_no', '{{ $booking->no_pesanan }}');
-        sessionStorage.setItem('res_judul', '{{ $judul }}');
-        sessionStorage.setItem('res_nama', '{{ $booking->pemesan_nama }}');
-        sessionStorage.setItem('res_hp', '{{ $booking->pemesan_telp }}');
-        sessionStorage.setItem('res_email', '{{ $booking->pemesan_email }}');
-        sessionStorage.setItem('res_tamu', '{{ $booking->nama_tamu }}');
-        sessionStorage.setItem('res_guest', '{{ $maxOrang }} Dewasa');
-        sessionStorage.setItem('res_malam', '{{ $booking->malam }}');
-        sessionStorage.setItem('res_akoId', '{{ $akoId }}');
-        sessionStorage.setItem('res_is_corporate', '{{ $isCorporate ? "1" : "0" }}');
-        
-        @if($isCorporate && $booking->corporatePackage)
-        sessionStorage.setItem('res_corp_judul', '{{ addslashes($booking->corporatePackage->judul) }}');
-        @endif
         @php
             $days = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
             $mNames = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
             
-            $ci = $booking->check_in_date;
+            $ci = \Carbon\Carbon::parse($booking->check_in_date);
             $ciDay = $days[$ci->dayOfWeek] ?? 'Minggu';
             $ciMonth = $mNames[$ci->month - 1] ?? 'Januari';
             $ciStr = "{$ciDay}, {$ci->day} {$ciMonth} {$ci->year}";
             
-            $co = $booking->check_out_date;
+            $co = \Carbon\Carbon::parse($booking->check_out_date);
             $coDay = $days[$co->dayOfWeek] ?? 'Senin';
             $coMonth = $mNames[$co->month - 1] ?? 'Januari';
             $coStr = "{$coDay}, {$co->day} {$coMonth} {$co->year}";
             
             $formattedTotal = 'IDR ' . number_format($booking->total, 0, ',', '.');
+            $unitFasilitas = $bookingUnit && is_array($bookingUnit->fasilitas ?? null) ? $bookingUnit->fasilitas : [];
+            $unitMakanan = $bookingUnit && is_array($bookingUnit->makanan ?? null) ? $bookingUnit->makanan : [];
         @endphp
-        
-        sessionStorage.setItem('res_checkin', '{{ $ciStr }}');
-        sessionStorage.setItem('res_checkout', '{{ $coStr }}');
-        sessionStorage.setItem('res_total', '{{ $formattedTotal }}');
-        sessionStorage.setItem('res_created_at', '{{ $booking->created_at->toIso8601String() }}');
+        sessionStorage.setItem('res_booking_no', @json($booking->no_pesanan));
+        sessionStorage.setItem('res_judul', @json($bookingJudul));
+        sessionStorage.setItem('res_nama', @json($booking->pemesan_nama));
+        sessionStorage.setItem('res_hp', @json($booking->pemesan_telp));
+        sessionStorage.setItem('res_email', @json($booking->pemesan_email));
+        sessionStorage.setItem('res_tamu', @json($booking->nama_tamu));
+        sessionStorage.setItem('res_guest', @json($maxOrang . ' Dewasa'));
+        sessionStorage.setItem('res_malam', @json((string) $booking->malam));
+        sessionStorage.setItem('res_akoId', @json((string) $bookingAkoId));
+        sessionStorage.setItem('res_is_corporate', @json($isCorpBooking ? '1' : '0'));
+        sessionStorage.setItem('res_checkin', @json($ciStr));
+        sessionStorage.setItem('res_checkout', @json($coStr));
+        sessionStorage.setItem('res_total', @json($formattedTotal));
+        sessionStorage.setItem('res_created_at', @json($booking->created_at->toIso8601String()));
+
+        @if($bookingUnit)
+        dbSidebarUnit = {
+            isCorporate: @json($isCorpBooking),
+            kasur: @json($bookingUnit->kasur ?? ''),
+            merokok: @json((bool) ($bookingUnit->merokok ?? false)),
+            fasilitas: @json($unitFasilitas),
+            makanan: @json($unitMakanan)
+        };
+        @endif
+
+        @if($isCorpBooking && $booking->corporatePackage)
+        sessionStorage.setItem('res_corp_judul', @json($booking->corporatePackage->judul ?? ''));
+        sessionStorage.setItem('res_corp_fasilitas', JSON.stringify(@json($unitFasilitas)));
+        sessionStorage.setItem('res_corp_makanan', JSON.stringify(@json($unitMakanan)));
+        @endif
     @endif
 
     let expireTime = 0;
-    const createdAtStr = sessionStorage.getItem('res_created_at');
-    if (createdAtStr) {
-        const createdTime = new Date(createdAtStr).getTime();
-        expireTime = createdTime + 30 * 60 * 1000;
+    if (hasServerBooking) {
+        expireTime = Date.now() + (Math.max(0, serverRemainingSeconds) * 1000);
+    } else {
+        const createdAtStr = sessionStorage.getItem('res_created_at');
+        if (createdAtStr) {
+            const createdTime = new Date(createdAtStr).getTime();
+            if (!isNaN(createdTime)) {
+                expireTime = createdTime + 30 * 60 * 1000;
+            }
+        }
     }
 
     const el = document.getElementById('countdownTimer');
-    
+    let expiryTriggered = false;
+
+    function showExpiredModal() {
+        const modal = document.getElementById('timeoutModal');
+        const box = document.getElementById('timeoutBox');
+        modal.classList.remove('hidden');
+        void modal.offsetWidth;
+        modal.style.opacity = '1';
+        box.classList.remove('scale-95');
+        box.classList.add('scale-100');
+    }
+
     function updateTimer() {
-        const now = new Date().getTime();
-        let seconds = 0;
-        
-        if (expireTime > 0) {
-            seconds = Math.max(0, Math.floor((expireTime - now) / 1000));
-        } else {
-            // Fallback for missing data
-            seconds = 30 * 60;
-        }
+        const now = Date.now();
+        const seconds = expireTime > 0
+            ? Math.max(0, Math.floor((expireTime - now) / 1000))
+            : 30 * 60;
 
         if (seconds <= 0 && expireTime > 0) {
             el.textContent = '00:00:00';
-            
-            // Automatically mark as failed/expired in the database
-            const bookingNo = sessionStorage.getItem('res_booking_no');
-            if (bookingNo) {
-                fetch('/reservasi/update-status', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-                    },
-                    body: JSON.stringify({
-                        no_pesanan: bookingNo,
-                        status: 'failed'
-                    })
-                })
-                .then(() => {
-                    const modal = document.getElementById('timeoutModal');
-                    const box = document.getElementById('timeoutBox');
-                    modal.classList.remove('hidden');
-                    
-                    // Trigger reflow to apply animation
-                    void modal.offsetWidth;
-                    
-                    modal.style.opacity = '1';
-                    box.classList.remove('scale-95');
-                    box.classList.add('scale-100');
-                });
-            } else {
-                const modal = document.getElementById('timeoutModal');
-                const box = document.getElementById('timeoutBox');
-                modal.classList.remove('hidden');
-                void modal.offsetWidth;
-                modal.style.opacity = '1';
-                box.classList.remove('scale-95');
-                box.classList.add('scale-100');
+            if (!expiryTriggered) {
+                expiryTriggered = true;
+                const bookingNo = sessionStorage.getItem('res_booking_no');
+                if (bookingNo) {
+                    fetch('/reservasi/update-status', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                        },
+                        body: JSON.stringify({
+                            no_pesanan: bookingNo,
+                            status: 'failed'
+                        })
+                    }).finally(showExpiredModal);
+                } else {
+                    showExpiredModal();
+                }
             }
-            return true; // indicates timer finished
+            return true;
         }
-        
-        const m = String(Math.floor(seconds / 60)).padStart(2, '0');
+
+        const h = String(Math.floor(seconds / 3600)).padStart(2, '0');
+        const m = String(Math.floor((seconds % 3600) / 60)).padStart(2, '0');
         const s = String(seconds % 60).padStart(2, '0');
-        el.textContent = '00:' + m + ':' + s;
+        el.textContent = `${h}:${m}:${s}`;
         return false;
     }
-    
-    // Initial call
-    const isFinished = updateTimer();
-    
-    if (!isFinished) {
+
+    if (!updateTimer()) {
         const interval = setInterval(() => {
             if (updateTimer()) {
                 clearInterval(interval);
             }
         }, 1000);
     }
-    
-    const isCorporate = sessionStorage.getItem('res_is_corporate') === '1';
+
+    const isCorporate = dbSidebarUnit
+        ? dbSidebarUnit.isCorporate
+        : (sessionStorage.getItem('res_is_corporate') === '1');
 
     if (isCorporate) {
         const bedEl = document.getElementById('dynBed');
-        if (bedEl) {
+        if (bedEl && bedEl.closest('.sb-bed')) {
             bedEl.closest('.sb-bed').style.display = 'none';
         }
-        
-        const corpFasilitas = JSON.parse(sessionStorage.getItem('res_corp_fasilitas') || '[]');
-        const corpMakanan  = JSON.parse(sessionStorage.getItem('res_corp_makanan') || '[]');
-        
+        const corpFasilitas = dbSidebarUnit ? dbSidebarUnit.fasilitas : JSON.parse(sessionStorage.getItem('res_corp_fasilitas') || '[]');
+        const corpMakanan = dbSidebarUnit ? dbSidebarUnit.makanan : JSON.parse(sessionStorage.getItem('res_corp_makanan') || '[]');
+
         const elFas1 = document.getElementById('dynFasilitas1');
-        if (elFas1) elFas1.innerHTML = corpFasilitas.map(f => `<li>${f}</li>`).join('');
+        if (elFas1) elFas1.innerHTML = corpFasilitas.map(f => `<li>${escapeHtml(f)}</li>`).join('');
         const elFas2 = document.getElementById('dynFasilitas2');
         if (elFas2) elFas2.innerHTML = '';
-        document.getElementById('dynMakanan').innerHTML = corpMakanan.map(m => `<li>${m}</li>`).join('');
-    } else {
-        // Parse accommodation ID from URL
-        const urlParts = window.location.pathname.split('/');
-        const akoId = parseInt(urlParts[urlParts.length - 1]) || 1;
-        const akoItem = AKOMODASI_DATA.find(d => d.id === akoId) || AKOMODASI_DATA[0];
-
-        // Populasikan rincian bed dan fasilitas
-        document.getElementById('dynBed').innerHTML = `<iconify-icon icon="lucide:bed-double" class="text-lg"></iconify-icon> ${akoItem.kasur}`;
+        document.getElementById('dynMakanan').innerHTML = corpMakanan.map(m => `<li>${escapeHtml(m)}</li>`).join('');
+    } else if (dbSidebarUnit) {
+        document.getElementById('dynBed').innerHTML = dbSidebarUnit.kasur
+            ? `<iconify-icon icon="lucide:bed-double" class="text-lg"></iconify-icon> ${escapeHtml(dbSidebarUnit.kasur)}`
+            : '';
         const smokingEl = document.getElementById('dynSmoking');
         if (smokingEl) {
-            smokingEl.innerHTML = `<iconify-icon icon="${akoItem.merokok ? 'lucide:cigarette' : 'lucide:cigarette-off'}" class="text-lg"></iconify-icon> ${akoItem.merokok ? 'Boleh merokok di kamar' : 'Dilarang merokok'}`;
+            smokingEl.innerHTML = `<iconify-icon icon="${dbSidebarUnit.merokok ? 'lucide:cigarette' : 'lucide:cigarette-off'}" class="text-lg"></iconify-icon> ${dbSidebarUnit.merokok ? 'Boleh merokok di kamar' : 'Dilarang merokok'}`;
         }
-        
-        // Seluruh fasilitas kamar di kebawahkan (1 kolom)
         const elFas1 = document.getElementById('dynFasilitas1');
-        if (elFas1) elFas1.innerHTML = akoItem.fasilitas.map(f => `<li>${f}</li>`).join('');
+        if (elFas1) elFas1.innerHTML = dbSidebarUnit.fasilitas.map(f => `<li>${escapeHtml(f)}</li>`).join('');
         const elFas2 = document.getElementById('dynFasilitas2');
         if (elFas2) elFas2.innerHTML = '';
-        document.getElementById('dynMakanan').innerHTML = akoItem.makanan.map(m => `<li>${m}</li>`).join('');
+        document.getElementById('dynMakanan').innerHTML = dbSidebarUnit.makanan.map(m => `<li>${escapeHtml(m)}</li>`).join('');
+    } else {
+        const urlParts = window.location.pathname.split('/');
+        const akoId = parseInt(urlParts[urlParts.length - 1], 10) || 1;
+        const akoItem = (typeof AKOMODASI_DATA !== 'undefined')
+            ? (AKOMODASI_DATA.find(d => d.id === akoId) || AKOMODASI_DATA[0])
+            : null;
+        if (akoItem) {
+            document.getElementById('dynBed').innerHTML = `<iconify-icon icon="lucide:bed-double" class="text-lg"></iconify-icon> ${escapeHtml(akoItem.kasur)}`;
+            const smokingEl = document.getElementById('dynSmoking');
+            if (smokingEl) {
+                smokingEl.innerHTML = `<iconify-icon icon="${akoItem.merokok ? 'lucide:cigarette' : 'lucide:cigarette-off'}" class="text-lg"></iconify-icon> ${akoItem.merokok ? 'Boleh merokok di kamar' : 'Dilarang merokok'}`;
+            }
+            const elFas1 = document.getElementById('dynFasilitas1');
+            if (elFas1) elFas1.innerHTML = akoItem.fasilitas.map(f => `<li>${escapeHtml(f)}</li>`).join('');
+            const elFas2 = document.getElementById('dynFasilitas2');
+            if (elFas2) elFas2.innerHTML = '';
+            document.getElementById('dynMakanan').innerHTML = akoItem.makanan.map(m => `<li>${escapeHtml(m)}</li>`).join('');
+        }
     }
     
     // Load dynamic user data from sessionStorage

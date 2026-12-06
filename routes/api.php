@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\ReservasiController;
 use App\Http\Controllers\WhatsAppWebhookController;
 
 /*
@@ -18,5 +19,12 @@ use App\Http\Controllers\WhatsAppWebhookController;
 // URL: https://landeuhvillage.com/api/webhook/fonnte
 // ========================================================
 Route::post('/webhook/fonnte', [WhatsAppWebhookController::class, 'handleFonnte']);
+
+// ========================================================
+// Webhook Midtrans Payment Notification
+// URL: https://landeuhvillage.com/api/midtrans/notification
+// ========================================================
+Route::post('/midtrans/notification', [ReservasiController::class, 'midtransNotification'])
+    ->name('midtrans.notification.api');
 
 
