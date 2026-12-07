@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Accommodation;
+use App\Models\ActivityLog;
 use App\Models\Booking;
 use App\Models\CorporatePackage;
 use App\Models\User;
@@ -455,5 +456,39 @@ class AdminCorporateHolidayTest extends TestCase
         $response->assertDontSee('Tersedia : <strong', false);
         $response->assertDontSee('Terisi : <strong', false);
         $response->assertDontSee('<span>${item.jenis}</span>', false);
+    }
+
+    public function test_activity_log_stays_within_mysql_varchar_limit_when_blocking_many_packages(): void
+    {
+        // Add extra custom package like in production ("Paket test glamping")
+        CorporatePackage::create([
+            'judul' => 'Paket test glamping tambahan dengan judul yang cukup panjang',
+            'jenis' => 'Corporate Glamping',
+            'jenis_akomodasi' => 'Glamping',
+            'accommodation_ids' => [$this->glampingUnit->id],
+            'slot' => 3,
+        ]);
+
+        $targetDate = now()->addDays(30)->format('Y-m-d');
+
+        $res = $this->actingAs($this->admin, 'admin')
+            ->postJson(route('admin.corporate.blocked-dates'), [
+                'action' => 'create',
+                'categories' => ['Cabin', 'Glamping'],
+                'name' => 'test libur 2 paket',
+                'dates' => $targetDate,
+            ]);
+
+        $res->assertStatus(200)->assertJson(['success' => true]);
+
+        $latestLog = ActivityLog::latest('id')->first();
+        $this->assertNotNull($latestLog);
+        $this->assertLessThanOrEqual(255, mb_strlen($latestLog->activity));
+        $this->assertStringContainsString('Cabin, Glamping', $latestLog->activity);
+
+        // Also ensure ActivityLog::log() safely truncates any >255 char string
+        ActivityLog::log(str_repeat('A', 400), $this->admin->id);
+        $truncatedLog = ActivityLog::latest('id')->first();
+        $this->assertLessThanOrEqual(255, mb_strlen($truncatedLog->activity));
     }
 }

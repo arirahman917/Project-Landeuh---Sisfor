@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 class ActivityLog extends Model
 {
@@ -27,7 +28,7 @@ class ActivityLog extends Model
         if ($id) {
             self::create([
                 'user_id' => $id,
-                'activity' => $activity,
+                'activity' => Str::limit($activity, 250, '...'),
             ]);
         }
     }

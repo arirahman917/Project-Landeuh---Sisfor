@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\CorporatePackage;
 use App\Models\Accommodation;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Cloudinary\Cloudinary;
 
 class CorporatePackageController extends Controller
@@ -282,26 +283,28 @@ class CorporatePackageController extends Controller
                 $groupedByCategory = $packages->groupBy(fn ($p) => $p->categoryKey() ?: ('pkg_' . $p->id));
                 $categoryNames = [];
 
-                foreach ($groupedByCategory as $catKey => $catPackages) {
-                    $blockId = uniqid();
-                    $categoryNames[] = $catKey;
-                    foreach ($catPackages as $pkg) {
-                        $blocked = $pkg->blocked_dates ?? [];
-                        $blocked[] = [
-                            'id' => $blockId,
-                            'category' => $pkg->categoryKey() ?: null,
-                            'name' => $validated['name'],
-                            'dates' => $validated['dates'],
-                            'created_at' => $nowStr,
-                        ];
-                        $pkg->blocked_dates = $blocked;
-                        $pkg->save();
+                DB::transaction(function () use ($groupedByCategory, $validated, $nowStr, $packages, &$categoryNames) {
+                    foreach ($groupedByCategory as $catKey => $catPackages) {
+                        $blockId = uniqid();
+                        $categoryNames[] = $catKey;
+                        foreach ($catPackages as $pkg) {
+                            $blocked = $pkg->blocked_dates ?? [];
+                            $blocked[] = [
+                                'id' => $blockId,
+                                'category' => $pkg->categoryKey() ?: null,
+                                'name' => $validated['name'],
+                                'dates' => $validated['dates'],
+                                'created_at' => $nowStr,
+                            ];
+                            $pkg->blocked_dates = $blocked;
+                            $pkg->save();
+                        }
                     }
-                }
 
-                \App\Models\ActivityLog::log(
-                    "Meliburkan paket corporate [" . implode(', ', $categoryNames) . "] (" . implode(', ', $packages->pluck('judul')->toArray()) . "): " . $validated['name']
-                );
+                    \App\Models\ActivityLog::log(
+                        "Meliburkan paket corporate kategori " . implode(', ', $categoryNames) . " ({$packages->count()} paket): " . $validated['name']
+                    );
+                });
 
                 return response()->json([
                     'success' => true,
@@ -317,20 +320,22 @@ class CorporatePackageController extends Controller
                 $pkg = CorporatePackage::findOrFail($validated['corporate_package_id']);
                 $siblings = $pkg->siblings();
 
-                foreach ($siblings as $sibling) {
-                    $blocked = $sibling->blocked_dates ?? [];
-                    $filtered = array_values(array_filter($blocked, function($b) use ($validated) {
-                        return ($b['id'] ?? '') !== $validated['block_id'];
-                    }));
+                DB::transaction(function () use ($siblings, $validated, $pkg) {
+                    foreach ($siblings as $sibling) {
+                        $blocked = $sibling->blocked_dates ?? [];
+                        $filtered = array_values(array_filter($blocked, function($b) use ($validated) {
+                            return ($b['id'] ?? '') !== $validated['block_id'];
+                        }));
 
-                    if (count($filtered) !== count($blocked)) {
-                        $sibling->blocked_dates = $filtered;
-                        $sibling->save();
+                        if (count($filtered) !== count($blocked)) {
+                            $sibling->blocked_dates = $filtered;
+                            $sibling->save();
+                        }
                     }
-                }
 
-                $catLabel = $pkg->categoryKey() ?: $pkg->judul;
-                \App\Models\ActivityLog::log("Menghapus libur paket corporate kategori " . $catLabel . " (" . $siblings->pluck('judul')->implode(', ') . ")");
+                    $catLabel = $pkg->categoryKey() ?: $pkg->judul;
+                    \App\Models\ActivityLog::log("Menghapus libur paket corporate kategori {$catLabel} ({$siblings->count()} paket)");
+                });
 
                 return response()->json([
                     'success' => true,
@@ -348,27 +353,29 @@ class CorporatePackageController extends Controller
                 $pkg = CorporatePackage::findOrFail($validated['corporate_package_id']);
                 $siblings = $pkg->siblings();
 
-                foreach ($siblings as $sibling) {
-                    $blocked = $sibling->blocked_dates ?? [];
-                    $changed = false;
+                DB::transaction(function () use ($siblings, $validated, $pkg) {
+                    foreach ($siblings as $sibling) {
+                        $blocked = $sibling->blocked_dates ?? [];
+                        $changed = false;
 
-                    foreach ($blocked as &$b) {
-                        if (($b['id'] ?? '') === $validated['block_id']) {
-                            $b['name'] = $validated['name'];
-                            $b['dates'] = $validated['dates'];
-                            $changed = true;
+                        foreach ($blocked as &$b) {
+                            if (($b['id'] ?? '') === $validated['block_id']) {
+                                $b['name'] = $validated['name'];
+                                $b['dates'] = $validated['dates'];
+                                $changed = true;
+                            }
+                        }
+                        unset($b);
+
+                        if ($changed) {
+                            $sibling->blocked_dates = $blocked;
+                            $sibling->save();
                         }
                     }
-                    unset($b);
 
-                    if ($changed) {
-                        $sibling->blocked_dates = $blocked;
-                        $sibling->save();
-                    }
-                }
-
-                $catLabel = $pkg->categoryKey() ?: $pkg->judul;
-                \App\Models\ActivityLog::log("Mengubah detail libur paket corporate kategori " . $catLabel . " menjadi: " . $validated['name']);
+                    $catLabel = $pkg->categoryKey() ?: $pkg->judul;
+                    \App\Models\ActivityLog::log("Mengubah detail libur paket corporate kategori " . $catLabel . ": " . $validated['name']);
+                });
 
                 return response()->json([
                     'success' => true,

@@ -2018,20 +2018,20 @@ window.submitDeleteCorp = async function() {
                 if (data.success) {
                     window.location.reload();
                 } else {
-                    alert('Gagal menyimpan: ' + (data.message || 'Terjadi kesalahan.'));
                     btn.disabled = false;
                     btn.innerHTML = '<iconify-icon icon="lucide:check" class="text-base"></iconify-icon> Terapkan Libur';
                     btnCleared.disabled = false;
                     btnCleared.innerHTML = 'Konflik Bersih, Simpan Libur';
+                    alert('Gagal menyimpan: ' + (data.message || 'Terjadi kesalahan.'));
                 }
             })
             .catch(err => {
                 console.error(err);
-                alert('Terjadi kesalahan jaringan.');
                 btn.disabled = false;
                 btn.innerHTML = '<iconify-icon icon="lucide:check" class="text-base"></iconify-icon> Terapkan Libur';
                 btnCleared.disabled = false;
                 btnCleared.innerHTML = 'Konflik Bersih, Simpan Libur';
+                alert('Terjadi kesalahan jaringan.');
             });
         };
 
