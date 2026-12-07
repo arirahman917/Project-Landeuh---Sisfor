@@ -10,7 +10,7 @@
         ['file'=>'permata.svg', 'name'=>'PermataBank',  'h'=>26],
     ];
 @endphp
-<section id="partner-pembayaran" class="partner-pembayaran-section relative py-16 overflow-hidden" style="background-color: #F8EDD8;">
+<section id="partner-pembayaran" class="partner-pembayaran-section relative z-0 py-16 overflow-x-clip" style="background-color: #F8EDD8;">
     <div class="relative z-10 max-w-6xl mx-auto px-6">
         <div class="text-center mb-10" data-partner-heading>
             <h2 class="font-sans text-3xl md:text-4xl font-bold text-[#2C1810] tracking-tight mb-2">

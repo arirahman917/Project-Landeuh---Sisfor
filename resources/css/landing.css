@@ -66,27 +66,8 @@ body {
     pointer-events: none;
 }
 
-/* Skip offscreen layout & paint work for static below-the-fold sections */
-#fasilitas {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 560px;
-}
-.jelajahi-section {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 420px;
-}
-#faq {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 760px;
-}
-#partner-pembayaran {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 340px;
-}
-.footer-root {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 520px;
-}
+/* Note: avoid content-visibility: auto on sections with overflowing batik ornaments
+   because paint containment clips decorative clouds across section boundaries. */
 
 /* ── Fasilitas Section (Composited animations only) ── */
 .fasilitas-section {

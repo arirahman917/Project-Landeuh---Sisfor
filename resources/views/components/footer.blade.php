@@ -1,4 +1,4 @@
-<footer class="footer-root relative" style="background-color: #F5EDD8;">
+<footer class="footer-root relative z-[5]" style="background-color: #F5EDD8;">
     <div class="absolute inset-0 pointer-events-none select-none z-0" aria-hidden="true">
         <img src="{{ asset('images/assets_lain/batik.webp') }}" alt="" width="256" height="132" loading="lazy" decoding="async"
              class="absolute -top-20 -right-10 w-48 md:w-64 opacity-50 rotate-[20deg] scale-x-[-1]">
