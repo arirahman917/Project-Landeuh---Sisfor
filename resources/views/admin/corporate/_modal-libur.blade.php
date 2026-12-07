@@ -2,9 +2,9 @@
 <div id="modalLiburkanPaket"
     class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm hidden"
 >
-    <div class="relative w-full max-w-xl mx-4 bg-[#fdf6e3] rounded-3xl shadow-2xl border border-amber-200/60
+    <div class="relative w-full max-w-xl mx-4 bg-[#fdf6e3] rounded-3xl shadow-2xl border border-amber-200/60 overflow-hidden
                 animate-[modalIn_0.25s_ease-out_forwards]" style="font-family:'Georgia',serif;">
-        <div class="h-1 w-full rounded-t-3xl bg-red-500"></div>
+        <div class="h-1 w-full bg-red-500"></div>
         <div class="flex items-center justify-between px-8 pt-7 pb-0">
             <div>
                 <h2 class="text-xl font-bold text-stone-800 tracking-tight">Liburkan Paket (Blokir Tanggal)</h2>
