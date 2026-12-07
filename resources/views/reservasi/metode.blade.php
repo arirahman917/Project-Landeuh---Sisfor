@@ -242,7 +242,8 @@
                                         <div class="method-limit-status">@if($isDisabled && !empty($elig['reason']))<span class="method-limit-badge">{{ $elig['reason'] }}</span>@elseif(!empty($elig['helper_note']))<span class="method-soft-note">{{ $elig['helper_note'] }}</span>@endif</div>
                                     </div>
                                     <div class="logo-wrapper">
-                                        <img src="{{ asset('images/partner-pembayaran/'.$item['logo']) }}" onerror="this.style.display='none'" alt="{{$item['val']}}" style="--logo-h: clamp({{$item['minH']}}px, 4.2vw, {{$item['maxH']}}px);">
+                                        @php $logoPath = 'images/partner-pembayaran/'.$item['logo']; @endphp
+                                        <img src="{{ asset($logoPath) }}?v={{ @filemtime(public_path($logoPath)) ?: '20261207' }}" onerror="this.style.display='none'" alt="{{$item['val']}}" style="--logo-h: clamp({{$item['minH']}}px, 4.2vw, {{$item['maxH']}}px);">
                                     </div>
                                 </div>
                                 @endforeach
@@ -280,7 +281,8 @@
                             <div class="logos" id="logos-{{$m['key']}}">
                                 @if(!empty($m['logos']))
                                     @foreach($m['logos'] as $logo)
-                                        <img src="{{ asset('images/partner-pembayaran/'.$logo['file']) }}" onerror="this.style.display='none'" alt="{{$m['title']}}" style="--logo-h: clamp({{$logo['minH']}}px, 4vw, {{$logo['maxH']}}px);">
+                                        @php $logoPath = 'images/partner-pembayaran/'.$logo['file']; @endphp
+                                        <img src="{{ asset($logoPath) }}?v={{ @filemtime(public_path($logoPath)) ?: '20261207' }}" onerror="this.style.display='none'" alt="{{$m['title']}}" style="--logo-h: clamp({{$logo['minH']}}px, 4vw, {{$logo['maxH']}}px);">
                                     @endforeach
                                 @endif
                             </div>
