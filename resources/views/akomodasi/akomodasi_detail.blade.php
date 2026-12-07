@@ -678,8 +678,8 @@
                     <!-- Bottom Row: Pilih Kamar -->
                     <div class="w-full mt-3 flex justify-end" id="btn-pilih-wrap-${item.id}">
                         ${item._isBooked 
-                            ? `<button disabled class="bg-gray-400 text-white text-sm font-bold w-full md:w-auto px-6 py-2.5 rounded-lg shadow cursor-not-allowed">Sudah Dibooking</button>`
-                            : `<button onclick="handlePilihKamar(${item.id})" id="btn-pilih-${item.id}" class="bg-[#3a523a] hover:bg-[#2c402c] text-white text-sm font-bold w-full md:w-auto px-6 py-2.5 rounded-lg transition shadow cursor-pointer">Pilih Kamar</button>`
+                            ? `<button type="button" id="btn-pilih-${item.id}" disabled class="bg-gray-600 text-white text-sm font-bold w-full md:w-auto px-6 py-2.5 rounded-lg shadow cursor-not-allowed">Sudah Dibooking</button>`
+                            : `<button type="button" onclick="handlePilihKamar(${item.id})" id="btn-pilih-${item.id}" class="bg-[#3a523a] hover:bg-[#2c402c] text-white text-sm font-bold w-full md:w-auto px-6 py-2.5 rounded-lg transition shadow cursor-pointer">Pilih Kamar</button>`
                         }
                     </div>
                 </div>
@@ -769,6 +769,7 @@
                     if (window.updateFpPopupFooter) {
                         window.updateFpPopupFooter(instance, selectedDates);
                     }
+                    syncRealtimeAkomodasi(false);
                 },
                 onChange: function(selectedDates, dateStr, instance) {
                     if (window.updateFpPopupFooter) {
@@ -934,6 +935,21 @@
         return isBooked(akomodasi, [dateObj]);
     };
 
+    function hasDateInBlockedEntries(entries, dateStr) {
+        if (!Array.isArray(entries) || !dateStr) return false;
+        for (const entry of entries) {
+            const raw = entry && entry.dates;
+            if (!raw) continue;
+            const tokens = Array.isArray(raw) ? raw : String(raw).split(',');
+            for (const token of tokens) {
+                if (String(token).trim() === dateStr) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     function isBooked(akomodasi, flatpickrDates, targetKamar = 1) {
         if (!flatpickrDates || flatpickrDates.length === 0) return false;
 
@@ -965,23 +981,9 @@
             const dateStr = `${y}-${m}-${r}`;
 
             const globalLibur = (typeof DATE_SETTINGS !== 'undefined' ? DATE_SETTINGS : []).filter(s => s.type === 'libur_landeuh');
-            let isLibur = false;
-            for (let gl of globalLibur) {
-                if (gl.dates && gl.dates.includes(dateStr)) {
-                    isLibur = true;
-                    break;
-                }
-            }
-            if (isLibur) return true;
+            if (hasDateInBlockedEntries(globalLibur, dateStr)) return true;
 
-            const specificBlocked = akomodasi.blocked_dates || [];
-            for (let sb of specificBlocked) {
-                if (sb.dates && sb.dates.includes(dateStr)) {
-                    isLibur = true;
-                    break;
-                }
-            }
-            if (isLibur) return true;
+            if (hasDateInBlockedEntries(akomodasi.blocked_dates || [], dateStr)) return true;
 
             // Count active bookings on this specific night
             let activeBookingsCount = 0;
@@ -1191,21 +1193,16 @@
     if (paramTgl) {
         const parts = paramTgl.split(' to ');
         if (parts.length === 2) {
-            const inDate = new Date(parts[0]);
-            const outDate = new Date(parts[1]);
+            const inDate = parseLocalNoon(parts[0]);
+            const outDate = parseLocalNoon(parts[1]);
             if (!isNaN(inDate) && !isNaN(outDate)) {
                 AKOMODASI_DATA.forEach(d => {
                     const diffTime = Math.abs(outDate - inDate);
                     const diffNights = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
-                    
-                    const isBookedStatus = isBooked(d, [inDate, outDate]);
-                    d._isBooked = isBookedStatus;
-                    
-                    // Only pre-fill dates for available accommodations
-                    if (!isBookedStatus) {
-                        window.akoDateState[d.id] = [new Date(inDate), new Date(outDate)];
-                        window.akoMalamState[d.id] = diffNights;
-                    }
+
+                    window.akoDateState[d.id] = [new Date(inDate), new Date(outDate)];
+                    window.akoMalamState[d.id] = diffNights;
+                    d._isBooked = isBooked(d, window.akoDateState[d.id]);
                 });
             }
         }
@@ -1307,16 +1304,18 @@
                 item.bookings = Array.isArray(entry.bookings) ? entry.bookings : [];
                 item.blocked_dates = Array.isArray(entry.blocked_dates) ? entry.blocked_dates : [];
 
-                syncCardAvailability(item);
-
                 const fp = window.akoFpInstances[item.id];
                 if (fp) {
                     if (fp.selectedDates && fp.selectedDates.length === 1 && window.isDateFullyBooked(item, fp.selectedDates[0])) {
                         fp.clear();
+                        delete window.akoDateState[item.id];
                         const btnTxt = document.getElementById(`btn-dates-text-${item.id}`);
                         if (btnTxt) btnTxt.innerText = 'Sesuaikan Tanggal';
                     }
+                    syncCardAvailability(item);
                     fp.redraw();
+                } else {
+                    syncCardAvailability(item);
                 }
             });
         } catch (err) {

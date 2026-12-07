@@ -2156,9 +2156,9 @@ window.submitDeleteCorp = async function() {
                     dates: dates
                 })
             })
-            .then(res => res.json())
-            .then(data => {
-                if (data.success) {
+            .then(async res => {
+                const data = await res.json().catch(() => ({}));
+                if (res.ok && data.success) {
                     window.location.reload();
                 } else {
                     btn.disabled = false;
@@ -2167,7 +2167,7 @@ window.submitDeleteCorp = async function() {
                     btnCleared.innerHTML = 'Konflik Bersih, Simpan Libur';
                     showLiburPaketAlert({
                         title: 'Gagal Menyimpan',
-                        message: data.message || 'Terjadi kesalahan saat menyimpan jadwal libur.',
+                        message: data.message || `Terjadi kesalahan (HTTP ${res.status}) saat menyimpan jadwal libur.`,
                         type: 'error',
                         btnText: 'Tutup'
                     });
@@ -2206,8 +2206,11 @@ window.submitDeleteCorp = async function() {
                 corporate_categories: selectedCategories
             })
         })
-        .then(res => res.json())
-        .then(data => {
+        .then(async res => {
+            const data = await res.json().catch(() => null);
+            if (!res.ok || !data) {
+                throw new Error(data?.message || `HTTP ${res.status}`);
+            }
             if (data.conflicts && data.conflicts.length > 0) {
                 showLiburPaketConflict(data.conflicts, dates, corporatePackageIds, selectedCategories, proceedSave);
             } else {
@@ -2262,7 +2265,7 @@ window.submitDeleteCorp = async function() {
         saveBtn.className = 'w-full py-3 rounded-xl font-bold text-xs text-stone-400 bg-stone-100 cursor-not-allowed';
 
         container.innerHTML = conflicts.map(p => {
-            const cleanPhone = p.pemesanTelp.replace(/^0/, '62').replace(/[-+\s]/g, '');
+            const cleanPhone = String(p.pemesanTelp || '').replace(/^0/, '62').replace(/[-+\s]/g, '');
             const waMsg = encodeURIComponent(`Halo Kak ${p.pemesanNama}, kami dari Landeuh Village. Mengenai pemesanan Kakak dengan nomor #${p.noPesanan} untuk akomodasi ${p.akomodasi} pada tanggal ${fmtDate(p.checkin)} s.d ${fmtDate(p.checkout)}, kami ingin menginfokan bahwa paket/kawasan tersebut sedang diliburkan. Apakah boleh kami bantu untuk reschedule ke tanggal alternatif? Terima kasih.`);
             const waUrl = `https://wa.me/${cleanPhone}?text=${waMsg}`;
 

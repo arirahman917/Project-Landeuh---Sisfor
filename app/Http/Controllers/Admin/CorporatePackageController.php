@@ -279,11 +279,20 @@ class CorporatePackageController extends Controller
                     ], 422);
                 }
 
+                $normalizedDates = CorporatePackage::normalizeDateTokens($validated['dates']);
+                if (empty($normalizedDates)) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Pilih tanggal libur yang valid terlebih dahulu.',
+                    ], 422);
+                }
+                $datesString = implode(', ', $normalizedDates);
+
                 $nowStr = now()->toDateTimeString();
                 $groupedByCategory = $packages->groupBy(fn ($p) => $p->categoryKey() ?: ('pkg_' . $p->id));
                 $categoryNames = [];
 
-                DB::transaction(function () use ($groupedByCategory, $validated, $nowStr, $packages, &$categoryNames) {
+                DB::transaction(function () use ($groupedByCategory, $validated, $datesString, $nowStr, $packages, &$categoryNames) {
                     foreach ($groupedByCategory as $catKey => $catPackages) {
                         $blockId = uniqid();
                         $categoryNames[] = $catKey;
@@ -293,7 +302,7 @@ class CorporatePackageController extends Controller
                                 'id' => $blockId,
                                 'category' => $pkg->categoryKey() ?: null,
                                 'name' => $validated['name'],
-                                'dates' => $validated['dates'],
+                                'dates' => $datesString,
                                 'created_at' => $nowStr,
                             ];
                             $pkg->blocked_dates = $blocked;
@@ -350,10 +359,19 @@ class CorporatePackageController extends Controller
                     'dates' => 'required|string',
                 ]);
 
+                $normalizedDates = CorporatePackage::normalizeDateTokens($validated['dates']);
+                if (empty($normalizedDates)) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Pilih tanggal libur yang valid terlebih dahulu.',
+                    ], 422);
+                }
+                $datesString = implode(', ', $normalizedDates);
+
                 $pkg = CorporatePackage::findOrFail($validated['corporate_package_id']);
                 $siblings = $pkg->siblings();
 
-                DB::transaction(function () use ($siblings, $validated, $pkg) {
+                DB::transaction(function () use ($siblings, $validated, $datesString, $pkg) {
                     foreach ($siblings as $sibling) {
                         $blocked = $sibling->blocked_dates ?? [];
                         $changed = false;
@@ -361,7 +379,7 @@ class CorporatePackageController extends Controller
                         foreach ($blocked as &$b) {
                             if (($b['id'] ?? '') === $validated['block_id']) {
                                 $b['name'] = $validated['name'];
-                                $b['dates'] = $validated['dates'];
+                                $b['dates'] = $datesString;
                                 $changed = true;
                             }
                         }

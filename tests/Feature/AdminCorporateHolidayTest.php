@@ -8,6 +8,7 @@ use App\Models\Booking;
 use App\Models\CorporatePackage;
 use App\Models\User;
 use App\Support\BookingPaymentSchema;
+use Carbon\Carbon;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
@@ -490,5 +491,165 @@ class AdminCorporateHolidayTest extends TestCase
         ActivityLog::log(str_repeat('A', 400), $this->admin->id);
         $truncatedLog = ActivityLog::latest('id')->first();
         $this->assertLessThanOrEqual(255, mb_strlen($truncatedLog->activity));
+    }
+
+    public function test_realtime_availability_updates_immediately_when_corporate_category_holidays_change_even_within_same_second(): void
+    {
+        Carbon::setTestNow('2026-12-01 12:00:00');
+        $targetDate = '2026-12-18';
+        $editedDate = '2026-12-19';
+
+        // Extra Cabin and Glamping units not explicitly listed in accommodation_ids must still inherit category holidays
+        $extraCabin = Accommodation::create([
+            'judul' => 'Cabin 9',
+            'jenis' => 'Cabin',
+            'slot' => 1,
+            'harga_weekday' => 800000,
+            'harga_weekend' => 1000000,
+            'harga_highseason' => 1200000,
+        ]);
+        $extraGlamping = Accommodation::create([
+            'judul' => 'Glamping Reguler',
+            'jenis' => 'Glamping',
+            'slot' => 6,
+            'harga_weekday' => 600000,
+            'harga_weekend' => 800000,
+            'harga_highseason' => 1000000,
+        ]);
+
+        $initialCorpRes = $this->getJson('/reservasi/realtime-availability?scope=corporate')->assertStatus(200);
+        $vCorp1 = $initialCorpRes->json('version');
+        $initialAkomRes = $this->getJson('/reservasi/realtime-availability?scope=akomodasi')->assertStatus(200);
+        $vAkom1 = $initialAkomRes->json('version');
+
+        // Create holiday for Paket Cabin within the exact same timestamp second
+        $this->actingAs($this->admin, 'admin')
+            ->postJson(route('admin.corporate.blocked-dates'), [
+                'action' => 'create',
+                'categories' => ['Cabin'],
+                'name' => 'Event Internal Cabin',
+                'dates' => " {$targetDate} , ",
+            ])
+            ->assertStatus(200)
+            ->assertJson(['success' => true]);
+
+        // Realtime poll with previous version must return updated payload, never unchanged:true
+        $afterCreateCorp = $this->getJson('/reservasi/realtime-availability?scope=corporate&v=' . $vCorp1)->assertStatus(200);
+        $afterCreateCorp->assertJsonMissing(['unchanged' => true]);
+        $vCorp2 = $afterCreateCorp->json('version');
+        $this->assertNotSame($vCorp1, $vCorp2);
+
+        foreach ($this->cabinPackages as $cabinPkg) {
+            $dates = $afterCreateCorp->json('corporate.pkg_' . $cabinPkg->id . '.blockedDates');
+            $this->assertTrue(CorporatePackage::isDateInBlockedList($dates ?? [], $targetDate));
+
+            $this->getJson('/reservasi/realtime-availability?scope=check&id=' . $cabinPkg->id . '&is_corporate=1&checkin=' . $targetDate . '&malam=1')
+                ->assertStatus(200)
+                ->assertJson(['available' => false, 'remaining_slots' => 0]);
+        }
+        foreach ($this->glampingPackages as $glampPkg) {
+            $dates = $afterCreateCorp->json('corporate.pkg_' . $glampPkg->id . '.blockedDates');
+            $this->assertFalse(CorporatePackage::isDateInBlockedList($dates ?? [], $targetDate));
+        }
+
+        // Regular Cabin units (including extraCabin) must immediately see the block in realtime scope=akomodasi & refresh
+        $afterCreateAkom = $this->getJson('/reservasi/realtime-availability?scope=akomodasi&v=' . $vAkom1)->assertStatus(200);
+        $this->assertNotSame($vAkom1, $afterCreateAkom->json('version'));
+        $this->assertTrue(CorporatePackage::isDateInBlockedList($afterCreateAkom->json('accommodations.' . $this->cabinUnit->id . '.blocked_dates') ?? [], $targetDate));
+        $this->assertTrue(CorporatePackage::isDateInBlockedList($afterCreateAkom->json('accommodations.' . $extraCabin->id . '.blocked_dates') ?? [], $targetDate));
+        $this->assertFalse(CorporatePackage::isDateInBlockedList($afterCreateAkom->json('accommodations.' . $this->glampingUnit->id . '.blocked_dates') ?? [], $targetDate));
+
+        $refreshAkom = $this->get(route('akomodasi.index'))->assertStatus(200)->viewData('accommodations');
+        $this->assertTrue(CorporatePackage::isDateInBlockedList($refreshAkom->firstWhere('id', $extraCabin->id)->blocked_dates ?? [], $targetDate));
+
+        // Edit holiday date across siblings and verify version changes even in the same second
+        $blockId = $this->cabinPackages[0]->fresh()->blocked_dates[0]['id'];
+        $this->actingAs($this->admin, 'admin')
+            ->postJson(route('admin.corporate.blocked-dates'), [
+                'action' => 'edit',
+                'corporate_package_id' => $this->cabinPackages[0]->id,
+                'block_id' => $blockId,
+                'name' => 'Event Internal Cabin Rescheduled',
+                'dates' => $editedDate,
+            ])
+            ->assertStatus(200);
+
+        $afterEditCorp = $this->getJson('/reservasi/realtime-availability?scope=corporate&v=' . $vCorp2)->assertStatus(200);
+        $vCorp3 = $afterEditCorp->json('version');
+        $this->assertNotSame($vCorp2, $vCorp3);
+        foreach ($this->cabinPackages as $cabinPkg) {
+            $dates = $afterEditCorp->json('corporate.pkg_' . $cabinPkg->id . '.blockedDates');
+            $this->assertFalse(CorporatePackage::isDateInBlockedList($dates ?? [], $targetDate));
+            $this->assertTrue(CorporatePackage::isDateInBlockedList($dates ?? [], $editedDate));
+        }
+
+        // Delete holiday and verify immediate unblock + Glamping holiday blocks all Glamping packages & units
+        $this->actingAs($this->admin, 'admin')
+            ->postJson(route('admin.corporate.blocked-dates'), [
+                'action' => 'delete',
+                'corporate_package_id' => $this->cabinPackages[0]->id,
+                'block_id' => $blockId,
+            ])
+            ->assertStatus(200);
+
+        $afterDeleteCorp = $this->getJson('/reservasi/realtime-availability?scope=corporate&v=' . $vCorp3)->assertStatus(200);
+        $this->assertNotSame($vCorp3, $afterDeleteCorp->json('version'));
+        foreach ($this->cabinPackages as $cabinPkg) {
+            $this->assertEmpty($afterDeleteCorp->json('corporate.pkg_' . $cabinPkg->id . '.blockedDates'));
+        }
+
+        $glampDate = '2026-12-22';
+        $this->actingAs($this->admin, 'admin')
+            ->postJson(route('admin.corporate.blocked-dates'), [
+                'action' => 'create',
+                'categories' => ['Glamping'],
+                'name' => 'Event Glamping Exclusive',
+                'dates' => $glampDate,
+            ])
+            ->assertStatus(200);
+
+        $glampCorp = $this->getJson('/reservasi/realtime-availability?scope=corporate')->assertStatus(200);
+        foreach ($this->glampingPackages as $glampPkg) {
+            $this->assertTrue(CorporatePackage::isDateInBlockedList($glampCorp->json('corporate.pkg_' . $glampPkg->id . '.blockedDates') ?? [], $glampDate));
+        }
+        $glampAkom = $this->getJson('/reservasi/realtime-availability?scope=akomodasi')->assertStatus(200);
+        $this->assertTrue(CorporatePackage::isDateInBlockedList($glampAkom->json('accommodations.' . $this->glampingUnit->id . '.blocked_dates') ?? [], $glampDate));
+        $this->assertTrue(CorporatePackage::isDateInBlockedList($glampAkom->json('accommodations.' . $extraGlamping->id . '.blocked_dates') ?? [], $glampDate));
+
+        Carbon::setTestNow();
+    }
+
+    public function test_conflict_check_ignores_expired_pending_drafts_on_corporate_category(): void
+    {
+        Carbon::setTestNow('2026-12-01 10:00:00');
+        $targetDate = '2026-12-27';
+
+        $staleDraft = Booking::create([
+            'no_pesanan' => 'LDH-STALE01',
+            'corporate_package_id' => $this->cabinPackages[1]->id,
+            'pemesan_nama' => 'Draft Lama',
+            'pemesan_telp' => '081234567890',
+            'pemesan_email' => 'stale@example.com',
+            'nama_tamu' => 'Draft Lama',
+            'check_in_date' => $targetDate,
+            'check_out_date' => '2026-12-28',
+            'malam' => 1,
+            'jumlah_pax' => 25,
+            'total' => 13750000,
+            'status' => 'pending',
+            'created_at' => Carbon::now()->subMinutes(45),
+            'payment_expired_at' => Carbon::now()->subMinutes(15),
+        ]);
+
+        $res = $this->actingAs($this->admin, 'admin')
+            ->postJson(route('admin.tanggal.checkConflicts'), [
+                'dates' => $targetDate,
+                'corporate_categories' => ['Cabin'],
+            ]);
+
+        $res->assertStatus(200)->assertJsonCount(0, 'conflicts');
+        $this->assertSame('failed', $staleDraft->fresh()->status);
+
+        Carbon::setTestNow();
     }
 }

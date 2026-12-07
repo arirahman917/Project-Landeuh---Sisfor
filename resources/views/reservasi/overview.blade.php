@@ -1346,6 +1346,18 @@ function closeValidationModal() {
         alertEl.appendChild(body);
     }
 
+    function lockOverviewSubmit(title, desc) {
+        ensureSlotAlertBanner(title, desc, false);
+        if (btnLanjutOverview) {
+            btnLanjutOverview.disabled = true;
+            btnLanjutOverview.textContent = 'Slot Tidak Tersedia';
+            btnLanjutOverview.style.opacity = '0.75';
+            btnLanjutOverview.style.cursor = 'not-allowed';
+            btnLanjutOverview.style.background = '#6b7280';
+        }
+        clearInterval(overviewPollTimer);
+    }
+
     const overviewPollTimer = setInterval(async function() {
         if (document.hidden || overviewRealtimeInFlight) return;
         overviewRealtimeInFlight = true;
@@ -1369,19 +1381,15 @@ function closeValidationModal() {
             if (activeBookingNo) {
                 if (data.booking_status && data.booking_status !== 'pending' && data.booking_status !== 'success') {
                     activeBookingNo = null;
-                    ensureSlotAlertBanner(
+                    lockOverviewSubmit(
                         'Batas Waktu Pemesanan Berakhir',
-                        'Pesanan sementara Anda telah kedaluwarsa atau dibatalkan sehingga slot dilepaskan. Silakan kembali untuk memilih ulang.',
-                        false
+                        'Pesanan sementara Anda telah kedaluwarsa atau dibatalkan sehingga slot dilepaskan. Silakan kembali untuk memilih ulang.'
                     );
-                    if (btnLanjutOverview) {
-                        btnLanjutOverview.disabled = true;
-                        btnLanjutOverview.textContent = 'Slot Tidak Tersedia';
-                        btnLanjutOverview.style.opacity = '0.75';
-                        btnLanjutOverview.style.cursor = 'not-allowed';
-                        btnLanjutOverview.style.background = '#6b7280';
-                    }
-                    clearInterval(overviewPollTimer);
+                } else if (data.available === false) {
+                    lockOverviewSubmit(
+                        'Tanggal Tidak Tersedia',
+                        data.message || 'Tanggal yang Anda pilih sedang diliburkan atau tidak tersedia lagi. Silakan kembali dan pilih tanggal lain.'
+                    );
                 }
             } else if (data.available && data.remaining_slots > 0) {
                 ensureSlotAlertBanner(

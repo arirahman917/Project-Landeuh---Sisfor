@@ -1358,30 +1358,10 @@ class ReservasiController extends Controller
     private function resolveEffectiveBlockedPeriods($target, bool $isCorporate): array
     {
         if ($isCorporate) {
-            $pkgBlocked = $target->effectiveBlockedDates();
-            $assocAccomIds = array_map('intval', (array) ($target->accommodation_ids ?? []));
-            $assocBlocked = empty($assocAccomIds)
-                ? []
-                : Accommodation::whereIn('id', $assocAccomIds)
-                    ->get()
-                    ->pluck('blocked_dates')
-                    ->filter()
-                    ->flatten(1)
-                    ->toArray();
-
-            return CorporatePackage::deduplicateBlockedDates(array_merge($pkgBlocked, $assocBlocked));
+            return $target->effectiveBlockedDatesWithUnits();
         }
 
-        $unitBlocked = (array) ($target->blocked_dates ?? []);
-        $allCorp = CorporatePackage::all();
-        $relatedCorpBlocked = [];
-        foreach ($allCorp as $cp) {
-            if (in_array((int) $target->id, array_map('intval', (array) ($cp->accommodation_ids ?? [])), true)) {
-                $relatedCorpBlocked = array_merge($relatedCorpBlocked, $cp->effectiveBlockedDates($allCorp));
-            }
-        }
-
-        return CorporatePackage::deduplicateBlockedDates(array_merge($unitBlocked, $relatedCorpBlocked));
+        return CorporatePackage::effectiveBlockedDatesForAccommodation($target);
     }
 
     /**

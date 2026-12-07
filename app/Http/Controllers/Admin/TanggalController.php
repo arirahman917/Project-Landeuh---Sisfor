@@ -74,19 +74,21 @@ class TanggalController extends Controller
 
     public function checkConflicts(Request $request)
     {
+        \App\Support\ReservationAvailability::expireStalePendingBookings();
+
         $datesInput = $request->input('dates');
         $accommodationIds = $request->input('accommodation_ids');
         $corporatePackageIds = (array) $request->input('corporate_package_ids', []);
         $corporateCategories = (array) $request->input('corporate_categories', []);
+        $allPkgs = \App\Models\CorporatePackage::all();
 
         if (!empty($corporateCategories)) {
-            $categoryPkgIds = \App\Models\CorporatePackage::forCategories($corporateCategories)
+            $categoryPkgIds = \App\Models\CorporatePackage::forCategories($corporateCategories, $allPkgs)
                 ->pluck('id')
                 ->all();
             $corporatePackageIds = array_values(array_unique(array_merge($corporatePackageIds, $categoryPkgIds)));
         } elseif (!empty($corporatePackageIds)) {
             // Ensure checking any corporate package also checks all sibling packages in the same category
-            $allPkgs = \App\Models\CorporatePackage::all();
             $cats = $allPkgs->whereIn('id', array_map('intval', $corporatePackageIds))
                 ->map(fn ($p) => $p->categoryKey())
                 ->filter()
@@ -114,7 +116,7 @@ class TanggalController extends Controller
             ->whereNotIn('status', ['failed', 'refunded']);
 
         if (!empty($accommodationIds) || !empty($corporatePackageIds)) {
-            $query->where(function($q) use ($accommodationIds, $corporatePackageIds) {
+            $query->where(function($q) use ($accommodationIds, $corporatePackageIds, $allPkgs) {
                 // If checking specific rooms
                 if (!empty($accommodationIds)) {
                     $q->orWhereIn('accommodation_id', $accommodationIds);
@@ -122,13 +124,12 @@ class TanggalController extends Controller
 
                 // If checking specific packages
                 if (!empty($corporatePackageIds)) {
-                    $accomIdsOfPackages = \App\Models\CorporatePackage::whereIn('id', $corporatePackageIds)
-                        ->get()
-                        ->pluck('accommodation_ids')
-                        ->filter()
-                        ->flatten(1)
-                        ->unique()
-                        ->toArray();
+                    $accomIdsOfPackages = [];
+                    $allAccoms = \App\Models\Accommodation::all(['id', 'jenis']);
+                    foreach ($allPkgs->whereIn('id', array_map('intval', $corporatePackageIds)) as $pkg) {
+                        $accomIdsOfPackages = array_merge($accomIdsOfPackages, $pkg->relatedAccommodationIds($allPkgs, $allAccoms));
+                    }
+                    $accomIdsOfPackages = array_values(array_unique($accomIdsOfPackages));
 
                     $q->orWhereIn('corporate_package_id', $corporatePackageIds);
                     if (!empty($accomIdsOfPackages)) {

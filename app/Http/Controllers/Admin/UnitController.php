@@ -23,10 +23,8 @@ class UnitController extends Controller
         }])->get();
 
         $accommodations->transform(function ($item) use ($corporatePackages) {
-            // Find corporate packages that include this accommodation
-            $relatedCorporatePackages = $corporatePackages->filter(function($cp) use ($item) {
-                return in_array($item->id, $cp->accommodation_ids ?? []);
-            });
+            // Find corporate packages covering this accommodation (explicit link or same category)
+            $relatedCorporatePackages = CorporatePackage::matchingAccommodation($item, $corporatePackages);
 
             // Inject corporate bookings into the item's bookings collection
             $myBlockedDates = $item->blocked_dates ?: [];
@@ -38,7 +36,7 @@ class UnitController extends Controller
                     $item->bookings->push($cb);
                 }
                 
-                $cpBlocked = $cp->blocked_dates ?: [];
+                $cpBlocked = $cp->effectiveBlockedDates($corporatePackages);
                 foreach ($cpBlocked as $bBlock) {
                     if (!is_array($bBlock)) {
                         continue;

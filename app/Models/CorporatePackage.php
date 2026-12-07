@@ -239,6 +239,67 @@ class CorporatePackage extends Model
     }
 
     /**
+     * Gather deduplicated blocked dates from this package category and any linked individual units.
+     */
+    public function effectiveBlockedDatesWithUnits(?Collection $allPackages = null, ?Collection $allAccommodations = null): array
+    {
+        $packages = $allPackages ?? static::all();
+        $merged = $this->effectiveBlockedDates($packages);
+        $relatedAccomIds = $this->relatedAccommodationIds($packages, $allAccommodations);
+
+        if (!empty($relatedAccomIds)) {
+            $accoms = $allAccommodations
+                ? $allAccommodations->whereIn('id', $relatedAccomIds)
+                : Accommodation::whereIn('id', $relatedAccomIds)->get(['id', 'blocked_dates']);
+
+            foreach ($accoms as $accom) {
+                foreach ((array) ($accom->blocked_dates ?? []) as $entry) {
+                    if (is_array($entry)) {
+                        $merged[] = $entry;
+                    }
+                }
+            }
+        }
+
+        return static::deduplicateBlockedDates($merged);
+    }
+
+    /**
+     * Resolve deduplicated blocked dates inherited by an individual unit from its own blocks and matching corporate categories.
+     */
+    public static function effectiveBlockedDatesForAccommodation(Accommodation $accommodation, ?Collection $allPackages = null): array
+    {
+        $merged = array_values(array_filter((array) ($accommodation->blocked_dates ?? []), 'is_array'));
+        $packages = $allPackages ?? static::all();
+
+        foreach (static::matchingAccommodation($accommodation, $packages) as $pkg) {
+            foreach ($pkg->effectiveBlockedDates($packages) as $entry) {
+                if (is_array($entry)) {
+                    $merged[] = $entry;
+                }
+            }
+        }
+
+        return static::deduplicateBlockedDates($merged);
+    }
+
+    /**
+     * Parse and normalize a comma-separated or array list of YYYY-MM-DD holiday dates.
+     */
+    public static function normalizeDateTokens(array|string|null $raw): array
+    {
+        $items = is_array($raw) ? $raw : explode(',', (string) ($raw ?? ''));
+        $tokens = [];
+        foreach ($items as $item) {
+            $trimmed = trim((string) $item);
+            if ($trimmed !== '' && !in_array($trimmed, $tokens, true)) {
+                $tokens[] = $trimmed;
+            }
+        }
+        return $tokens;
+    }
+
+    /**
      * Check whether a YYYY-MM-DD date exists inside a list of blocked period entries.
      */
     public static function isDateInBlockedList(array $blockedList, string $dateYmd): bool
@@ -247,12 +308,8 @@ class CorporatePackage extends Model
             if (!is_array($entry) || empty($entry['dates'])) {
                 continue;
             }
-            $raw = $entry['dates'];
-            $dateItems = is_array($raw) ? $raw : explode(',', (string) $raw);
-            foreach ($dateItems as $item) {
-                if (trim((string) $item) === $dateYmd) {
-                    return true;
-                }
+            if (in_array($dateYmd, static::normalizeDateTokens($entry['dates']), true)) {
+                return true;
             }
         }
         return false;

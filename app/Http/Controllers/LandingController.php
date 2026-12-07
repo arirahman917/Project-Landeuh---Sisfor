@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Accommodation;
+use App\Support\ReservationAvailability;
 use Illuminate\Http\Request;
 
 class LandingController extends Controller
@@ -14,6 +15,8 @@ class LandingController extends Controller
 
     public function akomodasi()
     {
+        ReservationAvailability::expireStalePendingBookings();
+
         $accommodations = Accommodation::with(['bookings' => function($query) {
                 $query->whereNotIn('status', ['failed', 'refunded']);
             }])->get();
@@ -33,13 +36,7 @@ class LandingController extends Controller
             $item->hargaHighseason = $item->harga_highseason;
             $item->maxOrang        = $item->max_orang;
 
-            $myBlockedDates = $item->blocked_dates ?: [];
-            foreach ($corpPackages as $cp) {
-                if (in_array((int) $item->id, array_map('intval', (array) ($cp->accommodation_ids ?? [])), true)) {
-                    $myBlockedDates = array_merge($myBlockedDates, $cp->effectiveBlockedDates($corpPackages));
-                }
-            }
-            $item->blocked_dates = \App\Models\CorporatePackage::deduplicateBlockedDates($myBlockedDates);
+            $item->blocked_dates = \App\Models\CorporatePackage::effectiveBlockedDatesForAccommodation($item, $corpPackages);
 
             // Inject active corporate bookings for matching category / overlapping packages as full unit occupancy
             $matchingPackages = \App\Models\CorporatePackage::matchingAccommodation($item, $corpPackages);
@@ -88,6 +85,8 @@ class LandingController extends Controller
 
     public function corporate()
     {
+        ReservationAvailability::expireStalePendingBookings();
+
         // Pastikan 6 paket corporate tersedia di database
         if (\App\Models\CorporatePackage::count() < 6) {
             try {
@@ -161,11 +160,13 @@ class LandingController extends Controller
             $item->setAttribute('total_unit_slots', $relatedUnitSlots > 0 ? (int) $relatedUnitSlots : (int) $item->slot);
             $item->setAttribute(
                 'assoc_blocked_dates',
-                $allIndividualAccoms->only(array_map('intval', (array) ($item->accommodation_ids ?? [])))
-                    ->pluck('blocked_dates')
-                    ->filter()
-                    ->flatten(1)
-                    ->toArray()
+                \App\Models\CorporatePackage::deduplicateBlockedDates(
+                    $allIndividualAccoms->only($relatedAccomIds)
+                        ->pluck('blocked_dates')
+                        ->filter()
+                        ->flatten(1)
+                        ->toArray()
+                )
             );
 
             // Map keys for JS compatibility

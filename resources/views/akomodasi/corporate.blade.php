@@ -817,6 +817,39 @@
         return fallback;
     }
 
+    function hasDateInBlockedEntries(entries, dateStr) {
+        if (!Array.isArray(entries) || !dateStr) return false;
+        for (var i = 0; i < entries.length; i++) {
+            var raw = entries[i] && entries[i].dates;
+            if (!raw) continue;
+            var tokens = Array.isArray(raw) ? raw : String(raw).split(',');
+            for (var j = 0; j < tokens.length; j++) {
+                if (String(tokens[j]).trim() === dateStr) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    function isNightHoliday(t, dateStr) {
+        if (hasDateInBlockedEntries(LIBUR_LANDEUH, dateStr)) return true;
+        return hasDateInBlockedEntries((CORP[t] && CORP[t].blockedDates) || [], dateStr);
+    }
+
+    function isRangeHoliday(t, dates) {
+        if (!dates || dates.length < 2) return false;
+        var s = parseLocalNoon(dates[0]);
+        var e = parseLocalNoon(dates[1]);
+        for (var dt = new Date(s); dt < e; dt.setDate(dt.getDate() + 1)) {
+            var y = dt.getFullYear();
+            var m = String(dt.getMonth() + 1).padStart(2, '0');
+            var r = String(dt.getDate()).padStart(2, '0');
+            if (isNightHoliday(t, y + '-' + m + '-' + r)) return true;
+        }
+        return false;
+    }
+
     function isBooked(t, dates){
         if(!dates||dates.length<2) return false;
         var s=parseLocalNoon(dates[0]);
@@ -825,27 +858,12 @@
         for(var dt=new Date(s); dt<e; dt.setDate(dt.getDate()+1)){
             var tp=dt.getTime();
 
-            // Blocked check
             var y = dt.getFullYear();
             var m = String(dt.getMonth() + 1).padStart(2, '0');
             var r = String(dt.getDate()).padStart(2, '0');
             var dateStr = y + '-' + m + '-' + r;
 
-            // Check global Libur Landeuh
-            var isLibur = false;
-            for (var idx = 0; idx < LIBUR_LANDEUH.length; idx++) {
-                var gl = LIBUR_LANDEUH[idx];
-                if (gl.dates && gl.dates.indexOf(dateStr) !== -1) { isLibur = true; break; }
-            }
-            if (isLibur) return true;
-
-            // Check specific package and unit blocked dates
-            var blocked = CORP[t].blockedDates || [];
-            for (var idx2 = 0; idx2 < blocked.length; idx2++) {
-                var sb = blocked[idx2];
-                if (sb.dates && sb.dates.indexOf(dateStr) !== -1) { isLibur = true; break; }
-            }
-            if (isLibur) return true;
+            if (isNightHoliday(t, dateStr)) return true;
 
             // Check direct corporate bookings
             for(var i=0;i<bks.length;i++){
@@ -902,18 +920,7 @@
         var r = String(d.getDate()).padStart(2, '0');
         var dateStr = y + '-' + m + '-' + r;
 
-        // Check global Libur Landeuh
-        for (var idx = 0; idx < LIBUR_LANDEUH.length; idx++) {
-            var gl = LIBUR_LANDEUH[idx];
-            if (gl.dates && gl.dates.indexOf(dateStr) !== -1) return true;
-        }
-
-        // Check specific package and unit blocked dates
-        var blocked = CORP[t].blockedDates || [];
-        for (var idx2 = 0; idx2 < blocked.length; idx2++) {
-            var sb = blocked[idx2];
-            if (sb.dates && sb.dates.indexOf(dateStr) !== -1) return true;
-        }
+        if (isNightHoliday(t, dateStr)) return true;
 
         var bks=CORP[t].bookings||[];
         // Check direct corporate bookings
@@ -1199,7 +1206,6 @@
         var loggedIn = {{ Auth::check() ? 'true' : 'false' }};
 
         var ctaEl = document.getElementById('btn-pilih-' + t);
-        var origBtnText = ctaEl ? ctaEl.textContent : 'Pilih Paket';
         if (ctaEl) {
             ctaEl.disabled = true;
             ctaEl.textContent = 'Memeriksa...';
@@ -1225,10 +1231,7 @@
         } catch (err) {
             // Fallback ke validasi transaksi server saat membuka Overview
         } finally {
-            if (ctaEl && !ctaEl.classList.contains('dis')) {
-                ctaEl.disabled = false;
-                ctaEl.textContent = origBtnText;
-            }
+            syncCorporateCardUi(t);
         }
 
         if (!loggedIn) {
@@ -1322,7 +1325,11 @@
 
         if (!sel || sel.length < 2) {
             if (bkEl) bkEl.style.display = 'none';
-            if (ctaEl) ctaEl.className = 'corp-btn green';
+            if (ctaEl) {
+                ctaEl.className = 'corp-btn green';
+                ctaEl.disabled = false;
+                ctaEl.textContent = 'Pilih Paket';
+            }
             if (availEl) {
                 availEl.textContent = 'Tersedia: ' + maxUnits + ' unit ' + unitName;
                 availEl.style.color = '#2c7a2c';
@@ -1332,9 +1339,19 @@
             return;
         }
 
-        var booked = isBooked(t, sel);
-        if (bkEl) bkEl.style.display = booked ? 'block' : 'none';
-        if (ctaEl) ctaEl.className = 'corp-btn ' + (booked ? 'dis' : 'green');
+        var holidayBlocked = isRangeHoliday(t, sel);
+        var booked = holidayBlocked || isBooked(t, sel);
+        if (bkEl) {
+            bkEl.innerHTML = holidayBlocked
+                ? '<iconify-icon icon="lucide:alert-circle"></iconify-icon> Tanggal ini sedang diliburkan, silakan pilih tanggal lain'
+                : '<iconify-icon icon="lucide:alert-circle"></iconify-icon> Tanggal ini sudah penuh, silakan pilih tanggal lain';
+            bkEl.style.display = booked ? 'block' : 'none';
+        }
+        if (ctaEl) {
+            ctaEl.className = 'corp-btn ' + (booked ? 'dis' : 'green');
+            ctaEl.disabled = booked;
+            ctaEl.textContent = booked ? (holidayBlocked ? 'Tanggal Diliburkan' : 'Sudah Dibooking') : 'Pilih Paket';
+        }
 
         if (availEl) {
             if (booked) {
@@ -1420,6 +1437,7 @@
                 if (window.updateFpPopupFooter) {
                     window.updateFpPopupFooter(instance, selectedDates);
                 }
+                syncRealtimeCorporate(false);
             },
             onChange:function(sel, dateStr, instance){
                 if (window.updateFpPopupFooter) {
@@ -1479,16 +1497,18 @@
                     CORP[key].maxUnits = entry.maxUnits;
                 }
 
-                syncCorporateCardUi(key);
-
                 var fp = fpInstances[key];
                 if (fp) {
                     if (fp.selectedDates && fp.selectedDates.length === 1 && isDayBooked(key, fp.selectedDates[0])) {
                         fp.clear();
+                        dateState[key] = null;
                         var txtEl = document.getElementById('date-text-' + key);
                         if (txtEl) txtEl.textContent = 'Sesuaikan Tanggal';
                     }
+                    syncCorporateCardUi(key);
                     fp.redraw();
+                } else {
+                    syncCorporateCardUi(key);
                 }
             }
         } catch (err) {

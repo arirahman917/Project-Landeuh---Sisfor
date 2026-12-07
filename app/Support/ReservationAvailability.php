@@ -219,6 +219,18 @@ class ReservationAvailability
     {
         $activeQuery = Booking::whereNotIn('status', ['failed', 'refunded']);
 
+        $corpDigest = md5((string) CorporatePackage::orderBy('id')
+            ->get(['id', 'jenis', 'jenis_akomodasi', 'accommodation_ids', 'blocked_dates', 'updated_at'])
+            ->toJson());
+
+        $accomDigest = md5((string) Accommodation::orderBy('id')
+            ->get(['id', 'jenis', 'slot', 'blocked_dates', 'updated_at'])
+            ->toJson());
+
+        $dateSettingsDigest = md5((string) DateSetting::orderBy('id')
+            ->get(['id', 'type', 'dates', 'updated_at'])
+            ->toJson());
+
         return md5(implode('|', [
             $scope,
             (string) Booking::count(),
@@ -229,12 +241,9 @@ class ReservationAvailability
             (string) Booking::where('status', 'pending')->count(),
             (string) ((clone $activeQuery)->max('check_in_date') ?? ''),
             (string) ((clone $activeQuery)->max('check_out_date') ?? ''),
-            (string) CorporatePackage::count(),
-            (string) (CorporatePackage::max('updated_at') ?? ''),
-            (string) Accommodation::count(),
-            (string) (Accommodation::max('updated_at') ?? ''),
-            (string) DateSetting::count(),
-            (string) (DateSetting::max('updated_at') ?? ''),
+            $corpDigest,
+            $accomDigest,
+            $dateSettingsDigest,
         ]));
     }
 
@@ -270,13 +279,6 @@ class ReservationAvailability
         if ($scope === 'all' || $scope === 'akomodasi') {
             $accomMap = [];
             foreach ($accommodations as $item) {
-                $myBlocked = $item->blocked_dates ?: [];
-                foreach ($packages as $cp) {
-                    if (in_array((int) $item->id, array_map('intval', (array) ($cp->accommodation_ids ?? [])), true)) {
-                        $myBlocked = array_merge($myBlocked, $cp->effectiveBlockedDates($packages));
-                    }
-                }
-
                 $unitBookings = $item->bookings->map(static function ($b) use ($formatYmd): array {
                     return [
                         'check_in_date' => $formatYmd($b->check_in_date),
@@ -305,7 +307,7 @@ class ReservationAvailability
 
                 $accomMap[(string) $item->id] = [
                     'bookings' => $unitBookings,
-                    'blocked_dates' => CorporatePackage::deduplicateBlockedDates($myBlocked),
+                    'blocked_dates' => CorporatePackage::effectiveBlockedDatesForAccommodation($item, $packages),
                 ];
             }
             $payload['accommodations'] = $accomMap;
@@ -316,14 +318,6 @@ class ReservationAvailability
             $individualBookings = Booking::whereNotNull('accommodation_id')
                 ->whereNotIn('status', ['failed', 'refunded'])
                 ->get(['id', 'accommodation_id', 'check_in_date', 'check_out_date', 'status']);
-
-            $effectiveBlockedByCat = [];
-            foreach ($packages as $pkg) {
-                $cat = $pkg->categoryKey();
-                if (!isset($effectiveBlockedByCat[$cat])) {
-                    $effectiveBlockedByCat[$cat] = $pkg->effectiveBlockedDates($packages);
-                }
-            }
 
             $corpMap = [];
             foreach ($packages as $pkg) {
@@ -339,12 +333,6 @@ class ReservationAvailability
                 );
 
                 $totalUnitSlots = (int) $allAccomsKeyed->only($relatedAccomIds)->sum('slot');
-                $pkgBlocked = $effectiveBlockedByCat[$pkg->categoryKey()] ?? ($pkg->blocked_dates ?? []);
-                $assocBlocked = $allAccomsKeyed->only(array_map('intval', (array) ($pkg->accommodation_ids ?? [])))
-                    ->pluck('blocked_dates')
-                    ->filter()
-                    ->flatten(1)
-                    ->toArray();
 
                 $corpMap['pkg_' . $pkg->id] = [
                     'id' => (int) $pkg->id,
@@ -363,7 +351,7 @@ class ReservationAvailability
                             'st' => $b->status,
                         ];
                     })->all(),
-                    'blockedDates' => array_merge($pkgBlocked, $assocBlocked),
+                    'blockedDates' => $pkg->effectiveBlockedDatesWithUnits($packages, $allAccomsKeyed),
                 ];
             }
             $payload['corporate'] = $corpMap;
