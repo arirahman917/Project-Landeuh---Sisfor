@@ -30,6 +30,7 @@ class UnitController extends Controller
 
             // Inject corporate bookings into the item's bookings collection
             $myBlockedDates = $item->blocked_dates ?: [];
+            $seenPkgBlocks = [];
             foreach ($relatedCorporatePackages as $cp) {
                 foreach ($cp->bookings as $cb) {
                     $cb->is_corporate = true;
@@ -38,12 +39,28 @@ class UnitController extends Controller
                 }
                 
                 $cpBlocked = $cp->blocked_dates ?: [];
-                foreach ($cpBlocked as &$bBlock) {
-                    $bBlock['name'] = 'Paket: ' . ($bBlock['name'] ?: $cp->judul);
+                foreach ($cpBlocked as $bBlock) {
+                    if (!is_array($bBlock)) {
+                        continue;
+                    }
+                    $rawDates = $bBlock['dates'] ?? '';
+                    $datesStr = is_array($rawDates) ? implode(', ', $rawDates) : trim((string) $rawDates);
+                    $blockId = trim((string) ($bBlock['id'] ?? ''));
+                    $rawName = trim((string) ($bBlock['name'] ?? ''));
+                    $sig = $blockId !== '' ? 'id:' . $blockId : 'sig:' . mb_strtolower($rawName) . '|' . $datesStr;
+
+                    if (isset($seenPkgBlocks[$sig])) {
+                        continue;
+                    }
+                    $seenPkgBlocks[$sig] = true;
+
+                    $catLabel = $bBlock['category'] ?? $cp->categoryKey();
+                    $prefix = $catLabel !== '' ? "Paket {$catLabel}: " : 'Paket: ';
+                    $bBlock['name'] = $prefix . ($rawName !== '' ? $rawName : $cp->judul);
                     $bBlock['is_from_package'] = true;
                     $bBlock['package_id'] = $cp->id;
+                    $myBlockedDates[] = $bBlock;
                 }
-                $myBlockedDates = array_merge($myBlockedDates, $cpBlocked);
             }
             $item->blocked_dates = $myBlockedDates;
 

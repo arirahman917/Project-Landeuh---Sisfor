@@ -146,34 +146,32 @@ class PesananController extends Controller
                     ], 400);
                 }
 
-                // Check specific blocked dates
-                $blockedPeriods = $target->blocked_dates ?? [];
-                foreach ($blockedPeriods as $bp) {
-                    if (!empty($bp['dates']) && str_contains($bp['dates'], $currentDate)) {
-                        return response()->json([
-                            'success' => false,
-                            'message' => 'Maaf, tanggal ' . $currentDate . ' diliburkan untuk kamar/paket ini.'
-                        ], 400);
-                    }
+                // Check specific blocked dates (including same-category corporate packages)
+                $blockedPeriods = $isCorporate
+                    ? $target->effectiveBlockedDates()
+                    : ($target->blocked_dates ?? []);
+                if (\App\Models\CorporatePackage::isDateInBlockedList($blockedPeriods, $currentDate)) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Maaf, tanggal ' . $currentDate . ' diliburkan untuk kamar/paket ini.'
+                    ], 400);
                 }
 
                 // If accommodation, check if parent package is blocked
                 if (!$isCorporate) {
-                    $relatedCorpBlocked = \App\Models\CorporatePackage::get()
-                        ->filter(function($cp) use ($target) {
-                            return in_array($target->id, $cp->accommodation_ids ?? []);
-                        })
-                        ->pluck('blocked_dates')
-                        ->filter()
-                        ->flatten(1)
-                        ->toArray();
-                    foreach ($relatedCorpBlocked as $rcb) {
-                        if (!empty($rcb['dates']) && str_contains($rcb['dates'], $currentDate)) {
-                            return response()->json([
-                                'success' => false,
-                                'message' => 'Maaf, tanggal ' . $currentDate . ' diliburkan karena paket terkait diliburkan.'
-                            ], 400);
+                    $allCorp = \App\Models\CorporatePackage::all();
+                    $relatedCorpBlocked = [];
+                    foreach ($allCorp as $cp) {
+                        if (in_array((int) $target->id, array_map('intval', (array) ($cp->accommodation_ids ?? [])), true)) {
+                            $relatedCorpBlocked = array_merge($relatedCorpBlocked, $cp->effectiveBlockedDates($allCorp));
                         }
+                    }
+                    $relatedCorpBlocked = \App\Models\CorporatePackage::deduplicateBlockedDates($relatedCorpBlocked);
+                    if (\App\Models\CorporatePackage::isDateInBlockedList($relatedCorpBlocked, $currentDate)) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'Maaf, tanggal ' . $currentDate . ' diliburkan karena paket terkait diliburkan.'
+                        ], 400);
                     }
                 }
             }

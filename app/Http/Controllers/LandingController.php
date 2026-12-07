@@ -49,12 +49,11 @@ class LandingController extends Controller
 
             $myBlockedDates = $item->blocked_dates ?: [];
             foreach ($corpPackages as $cp) {
-                if (in_array($item->id, $cp->accommodation_ids ?? [])) {
-                    $cpBlocked = $cp->blocked_dates ?: [];
-                    $myBlockedDates = array_merge($myBlockedDates, $cpBlocked);
+                if (in_array((int) $item->id, array_map('intval', (array) ($cp->accommodation_ids ?? [])), true)) {
+                    $myBlockedDates = array_merge($myBlockedDates, $cp->effectiveBlockedDates($corpPackages));
                 }
             }
-            $item->blocked_dates = $myBlockedDates;
+            $item->blocked_dates = \App\Models\CorporatePackage::deduplicateBlockedDates($myBlockedDates);
 
             // Inject corporate bookings: if there's a corp booking for this jenis,
             // those dates should count as the FULL slot being occupied.
@@ -123,7 +122,16 @@ class LandingController extends Controller
             $corpBookingsByJenis[$j][] = $cb;
         }
 
-        $accommodations->transform(function ($item) use ($corpBookingsByJenis) {
+        $effectiveBlockedByCategory = [];
+        foreach ($accommodations as $pkg) {
+            $cat = $pkg->categoryKey();
+            if (!isset($effectiveBlockedByCategory[$cat])) {
+                $effectiveBlockedByCategory[$cat] = $pkg->effectiveBlockedDates($accommodations);
+            }
+        }
+
+        $accommodations->transform(function ($item) use ($corpBookingsByJenis, $effectiveBlockedByCategory) {
+            $item->setAttribute('blocked_dates', $effectiveBlockedByCategory[$item->categoryKey()] ?? ($item->blocked_dates ?? []));
             $j = $item->jenis_akomodasi;
             $relatedBookings = collect($corpBookingsByJenis[$j] ?? []);
 

@@ -28,8 +28,9 @@
 .ov-service-title{text-align:center;padding:0.75rem 1rem 0.25rem}
 .ov-service-title h1{font-size:1.05rem;font-weight:800;color:#222;line-height:1.35}
 @media(min-width:768px){.ov-service-title h1{font-size:1.25rem}}
-.ov-back{display:flex;align-items:center;gap:0.5rem;font-weight:700;font-size:0.95rem;cursor:pointer;color:#333;margin:0.5rem 0 0.75rem}
+.ov-back{display:inline-flex;align-items:center;gap:0.5rem;font-weight:700;font-size:0.95rem;cursor:pointer;color:#333;margin:0.5rem 0 0.75rem;background:transparent;border:none;padding:0.25rem 0;min-height:44px}
 .ov-back:hover{color:#3a523a}
+.ov-back:focus-visible{outline:2px solid #2c402c;outline-offset:2px;border-radius:0.375rem}
 .ov-section-title{display:flex;align-items:center;gap:0.5rem;font-size:1.1rem;font-weight:800;color:#333;margin-top:0.5rem;margin-bottom:1rem}
 .ov-form-group{margin-bottom:0.85rem}
 .ov-form-group label{display:block;font-size:0.82rem;font-weight:600;color:#444;margin-bottom:0.25rem}
@@ -106,15 +107,28 @@
 .modal-validate-overlay.show{opacity:1;pointer-events:auto}
 .modal-validate-overlay .mv-backdrop{position:absolute;inset:0;background:rgba(0,0,0,0.4)}
 .modal-validate-overlay .mv-card{position:relative;z-index:1;background:#fff;border-radius:1.25rem;box-shadow:0 25px 60px rgba(0,0,0,0.2);width:90%;max-width:360px;padding:2.2rem 1.5rem 1.75rem;text-align:center;transform:scale(0.92);transition:transform 0.25s cubic-bezier(0.34,1.56,0.64,1)}
+.modal-validate-overlay .mv-card.mv-card-wide{max-width:410px}
+@media(max-width:480px){.modal-validate-overlay .mv-card.mv-card-wide{padding:2rem 1.25rem 1.5rem}}
 .modal-validate-overlay.show .mv-card{transform:scale(1)}
 .mv-icon{display:flex;align-items:center;justify-content:center;margin:0 auto 1.25rem;color:#dc2626}
 .mv-icon.warn{background:transparent;color:#dc2626}
+.mv-icon.question{background:transparent;color:#b45309}
 .mv-icon svg{width:48px;height:48px}
 .mv-title{font-size:1.15rem;font-weight:800;color:#1f2937;margin-bottom:0.4rem}
-.mv-msg{font-size:0.88rem;color:#6b7280;line-height:1.5;margin-bottom:1.5rem}
-.mv-btn{width:100%;border:none;padding:0.8rem;border-radius:0.75rem;font-size:0.95rem;font-weight:700;cursor:pointer;transition:background 0.2s}
-.mv-btn-primary{background:#3a523a;color:#fff}
-.mv-btn-primary:hover{background:#2c402c}
+.mv-msg{font-size:0.88rem;color:#4b5563;line-height:1.55;margin-bottom:1.5rem}
+.mv-error-inline{display:none;margin-bottom:1rem;padding:0.65rem 0.85rem;border-radius:0.6rem;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:0.8rem;line-height:1.45;text-align:left}
+.mv-actions{display:grid;grid-template-columns:1fr 1fr;gap:0.65rem}
+@media(max-width:359px){.mv-actions{grid-template-columns:1fr}}
+.mv-btn{width:100%;min-height:46px;border:1.5px solid transparent;padding:0.72rem 0.75rem;border-radius:0.75rem;font-size:clamp(0.8125rem,2.6vw,0.9rem);font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;transition:background-color 0.2s,border-color 0.2s,opacity 0.2s}
+.mv-btn:focus-visible{outline:2px solid #2c402c;outline-offset:2px}
+.mv-btn:disabled{cursor:not-allowed;opacity:0.65}
+.mv-btn-secondary{background:#fff;color:#374151;border-color:#78716c}
+.mv-btn-secondary:hover:not(:disabled){background:#f5f5f4;border-color:#57534e}
+.mv-btn-secondary:active:not(:disabled){background:#e7e5e4}
+.mv-btn-primary{background:#3a523a;color:#fff;border-color:#3a523a}
+.mv-btn-primary:hover:not(:disabled){background:#2c402c;border-color:#2c402c}
+.mv-btn-primary:active:not(:disabled){background:#1e2e1e}
+@media(prefers-reduced-motion:reduce){.modal-validate-overlay,.modal-validate-overlay .mv-card,.mv-btn{transition:none!important}}
 @media(max-width:768px){.ov-form-row{grid-template-columns:1fr}.ov-main-grid{flex-direction:column!important;gap:0!important}.ov-main-left,.ov-sidebar{width:100%!important;min-width:0!important;max-width:100%!important;position:static!important}}
 </style>
 
@@ -145,7 +159,7 @@
     </div>
 
     <div class="max-w-7xl mx-auto px-4 py-1 relative z-10">
-        <div class="ov-back" onclick="window.history.back()">← Kembali</div>
+        <button type="button" class="ov-back" id="btnOverviewBack">← Kembali</button>
 
         <div class="ov-main-grid" style="display:flex;gap:1.5rem;align-items:flex-start">
             {{-- LEFT: All Content in Single Container --}}
@@ -398,6 +412,25 @@
             <button class="mv-btn mv-btn-primary" onclick="closeValidationModal()">Mengerti</button>
         </div>
     </div>
+
+    {{-- Modal Konfirmasi Kembali (Lihat Kamar Lain) --}}
+    <div class="modal-validate-overlay" id="modalKonfirmasiKembali" role="dialog" aria-modal="true" aria-labelledby="leaveModalTitle" aria-describedby="leaveModalDesc" aria-hidden="true">
+        <div class="mv-backdrop" id="leaveModalBackdrop"></div>
+        <div class="mv-card mv-card-wide">
+            <div class="mv-icon question" aria-hidden="true">
+                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+                </svg>
+            </div>
+            <h3 class="mv-title" id="leaveModalTitle">Ingin pilih kamar lain?</h3>
+            <p class="mv-msg" id="leaveModalDesc">Jika Anda kembali ke halaman pilihan kamar, seluruh data pemesanan yang sudah diisi tidak akan tersimpan.</p>
+            <div class="mv-error-inline" id="leaveModalError" role="alert"></div>
+            <div class="mv-actions">
+                <button type="button" class="mv-btn mv-btn-secondary" id="btnLeaveOverview">Lihat Kamar Lain</button>
+                <button type="button" class="mv-btn mv-btn-primary" id="btnStayOverview">Lanjut Pesan</button>
+            </div>
+        </div>
+    </div>
 </div>
 
 @push('scripts')
@@ -414,18 +447,37 @@ function closeValidationModal() {
     document.getElementById('modalValidasi').classList.remove('show');
 }
 (function(){
+    @php
+        $pendingBookingData = isset($pendingBooking) && $pendingBooking ? [
+            'no_pesanan' => $pendingBooking->no_pesanan,
+            'pemesan_nama' => $pendingBooking->pemesan_nama,
+            'pemesan_telp' => $pendingBooking->pemesan_telp,
+            'pemesan_email' => $pendingBooking->pemesan_email,
+            'nama_tamu' => $pendingBooking->nama_tamu,
+            'tambahan_anak' => (int) ($pendingBooking->tambahan_anak ?? 0),
+            'tambahan_dewasa' => (int) ($pendingBooking->tambahan_dewasa ?? 0),
+            'jumlah_pax' => $pendingBooking->jumlah_pax ? (int) $pendingBooking->jumlah_pax : null,
+            'malam' => max(1, (int) ($pendingBooking->malam ?? 1)),
+            'check_in_date' => $pendingBooking->check_in_date ? \Carbon\Carbon::parse($pendingBooking->check_in_date)->format('Y-m-d') : null,
+        ] : null;
+    @endphp
+    const serverPendingBooking = @json($pendingBookingData);
+    const serverResolvedCheckin = @json($resolvedCheckin ?? null);
+    const serverResolvedMalam = @json($resolvedMalam ?? null);
+    let activeBookingNo = serverPendingBooking ? serverPendingBooking.no_pesanan : null;
+
     // Parse accommodation ID from URL
     const urlParts = window.location.pathname.split('/');
     const akoId = parseInt(urlParts[urlParts.length - 1]) || 1;
 
     // Parse malam parameter
     const params = new URLSearchParams(window.location.search);
-    const malam = parseInt(params.get('malam')) || 1;
-    const pax = parseInt(params.get('pax')) || null;
+    const malam = parseInt(params.get('malam')) || serverResolvedMalam || 1;
+    const pax = parseInt(params.get('pax')) || (serverPendingBooking ? serverPendingBooking.jumlah_pax : null) || null;
     const isCorp = {{ isset($isCorporate) && $isCorporate ? 'true' : 'false' }};
 
     // Parse checkin date parameter (menghindari pergeseran timezone UTC)
-    const checkinParam = params.get('checkin');
+    const checkinParam = params.get('checkin') || serverResolvedCheckin;
     let displayDate = new Date();
     if (checkinParam) {
         const dateParts = checkinParam.split('-');
@@ -731,6 +783,66 @@ function closeValidationModal() {
         document.getElementById('totalHarga').textContent=fmt(total);
     }
 
+    // Hydrate form saat kembali dari halaman metode pembayaran dengan booking pending aktif
+    if (serverPendingBooking) {
+        const namaInput = document.getElementById('namaLengkap');
+        const hpInput = document.getElementById('noHp');
+        const emailInput = document.getElementById('email');
+        const chkSaya = document.getElementById('chkUntukSaya');
+        const secUntukSiapa = document.getElementById('untukSiapaSection');
+        const inputUntukSiapa = document.getElementById('untukSiapa');
+        const stmtUntukSaya = document.getElementById('untukSayaStatement');
+
+        if (namaInput && serverPendingBooking.pemesan_nama) {
+            namaInput.value = serverPendingBooking.pemesan_nama;
+        }
+        if (hpInput && serverPendingBooking.pemesan_telp) {
+            hpInput.value = serverPendingBooking.pemesan_telp;
+        }
+        if (emailInput && !emailInput.readOnly && serverPendingBooking.pemesan_email) {
+            emailInput.value = serverPendingBooking.pemesan_email;
+        }
+
+        const isSameGuest = (serverPendingBooking.pemesan_nama || '').trim() === (serverPendingBooking.nama_tamu || '').trim();
+        if (chkSaya && secUntukSiapa && stmtUntukSaya) {
+            if (isSameGuest) {
+                chkSaya.checked = true;
+                secUntukSiapa.style.display = 'none';
+                stmtUntukSaya.style.display = 'block';
+                stmtUntukSaya.textContent = 'Pesanan untuk: ' + (namaInput ? namaInput.value : serverPendingBooking.pemesan_nama);
+            } else {
+                chkSaya.checked = false;
+                secUntukSiapa.style.display = 'block';
+                stmtUntukSaya.style.display = 'none';
+                if (inputUntukSiapa) {
+                    inputUntukSiapa.value = serverPendingBooking.nama_tamu || '';
+                }
+            }
+        }
+
+        if (!isCorp && (serverPendingBooking.tambahan_anak > 0 || serverPendingBooking.tambahan_dewasa > 0)) {
+            anak = Math.max(0, Math.min(5, serverPendingBooking.tambahan_anak || 0));
+            dewasa = Math.max(0, Math.min(5, serverPendingBooking.tambahan_dewasa || 0));
+            const chkTambahan = document.getElementById('chkTambahan');
+            const tambahanSection = document.getElementById('tambahanSection');
+            if (chkTambahan) chkTambahan.checked = true;
+            if (tambahanSection) tambahanSection.style.display = 'block';
+            document.getElementById('valAnak').textContent = anak;
+            document.getElementById('valDewasaTambahan').textContent = dewasa;
+            const btnMinAnak = document.getElementById('btn-min-anak');
+            const btnPlusAnak = document.getElementById('btn-plus-anak');
+            const btnMinDewasa = document.getElementById('btn-min-dewasa');
+            const btnPlusDewasa = document.getElementById('btn-plus-dewasa');
+            if (btnMinAnak) btnMinAnak.disabled = (anak <= 0);
+            if (btnPlusAnak) btnPlusAnak.disabled = (anak >= 5);
+            if (btnMinDewasa) btnMinDewasa.disabled = (dewasa <= 0);
+            if (btnPlusDewasa) btnPlusDewasa.disabled = (dewasa >= 5);
+        }
+
+        const chkKebijakan = document.getElementById('chkKebijakan');
+        if (chkKebijakan) chkKebijakan.checked = true;
+    }
+
     // Render price breakdown immediately on page load
     updateHarga();
 
@@ -935,6 +1047,9 @@ function closeValidationModal() {
             total: document.getElementById('totalHarga').textContent,
             metode_pembayaran: 'pending'
         };
+        if (activeBookingNo) {
+            payload.booking_no = activeBookingNo;
+        }
         if (isCorp) {
             payload.corporate_package_id = akoId;
         } else {
@@ -994,9 +1109,18 @@ function closeValidationModal() {
                 }
                 
                 // Simpan nomor pesanan resmi hasil generate MySQL
+                activeBookingNo = data.booking.no_pesanan;
                 sessionStorage.setItem('res_booking_no', data.booking.no_pesanan);
                 sessionStorage.setItem('res_snap_token', data.booking.snap_token);
                 sessionStorage.setItem('res_created_at', data.booking.created_at);
+                if (checkinParam) {
+                    sessionStorage.setItem('res_checkin_iso', checkinParam);
+                }
+
+                // Pastikan riwayat halaman overview menyimpan booking_no jika user memakai tombol Back browser
+                const currentOverviewUrl = new URL(window.location.href);
+                currentOverviewUrl.searchParams.set('booking_no', data.booking.no_pesanan);
+                window.history.replaceState(null, '', currentOverviewUrl.toString());
 
                 setTimeout(() => {
                     window.location.href = '/reservasi/metode-pembayaran/' + akoId + '?booking_no=' + encodeURIComponent(data.booking.no_pesanan) + (isCorp ? '&is_corporate=1' : '');
@@ -1013,11 +1137,153 @@ function closeValidationModal() {
         });
     });
 
-    // Hide the loading modal if the user came back via history (back button)
+    // Modal Konfirmasi Kembali (Pilih Kamar Lain)
+    const btnOverviewBack = document.getElementById('btnOverviewBack');
+    const leaveModal = document.getElementById('modalKonfirmasiKembali');
+    const leaveBackdrop = document.getElementById('leaveModalBackdrop');
+    const leaveDesc = document.getElementById('leaveModalDesc');
+    const leaveError = document.getElementById('leaveModalError');
+    const btnLeave = document.getElementById('btnLeaveOverview');
+    const btnStay = document.getElementById('btnStayOverview');
+    let isCancellingBooking = false;
+
+    function clearDraftSessionKeys() {
+        const keys = [
+            'res_booking_no', 'res_created_at', 'res_snap_token',
+            'res_va', 'res_payment_method', 'res_minimarket',
+            'res_wallet', 'res_market', 'res_payment_status', 'res_checkin_iso'
+        ];
+        keys.forEach(k => sessionStorage.removeItem(k));
+    }
+
+    function resetLeaveModalUi() {
+        isCancellingBooking = false;
+        if (btnLeave) {
+            btnLeave.disabled = false;
+            btnLeave.textContent = 'Lihat Kamar Lain';
+        }
+        if (btnStay) {
+            btnStay.disabled = false;
+        }
+        if (leaveError) {
+            leaveError.style.display = 'none';
+            leaveError.textContent = '';
+        }
+    }
+
+    function openLeaveModal() {
+        if (!leaveModal) return;
+        resetLeaveModalUi();
+        if (leaveDesc) {
+            leaveDesc.textContent = activeBookingNo
+                ? 'Jika Anda kembali ke halaman pilihan kamar, pesanan yang belum dibayar akan dibatalkan dan data yang sudah diisi tidak akan tersimpan.'
+                : 'Jika Anda kembali ke halaman pilihan kamar, seluruh data pemesanan yang sudah diisi tidak akan tersimpan.';
+        }
+        leaveModal.classList.add('show');
+        leaveModal.setAttribute('aria-hidden', 'false');
+        if (btnStay) {
+            setTimeout(() => btnStay.focus(), 20);
+        }
+    }
+
+    function closeLeaveModal() {
+        if (!leaveModal || isCancellingBooking) return;
+        leaveModal.classList.remove('show');
+        leaveModal.setAttribute('aria-hidden', 'true');
+        if (btnOverviewBack) {
+            btnOverviewBack.focus();
+        }
+    }
+
+    if (btnOverviewBack) {
+        btnOverviewBack.addEventListener('click', openLeaveModal);
+    }
+    if (btnStay) {
+        btnStay.addEventListener('click', closeLeaveModal);
+    }
+    if (leaveBackdrop) {
+        leaveBackdrop.addEventListener('click', closeLeaveModal);
+    }
+    document.addEventListener('keydown', function(e) {
+        if (!leaveModal || !leaveModal.classList.contains('show')) return;
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            closeLeaveModal();
+        } else if (e.key === 'Tab' && btnLeave && btnStay) {
+            if (e.shiftKey && document.activeElement === btnLeave) {
+                e.preventDefault();
+                btnStay.focus();
+            } else if (!e.shiftKey && document.activeElement === btnStay) {
+                e.preventDefault();
+                btnLeave.focus();
+            }
+        }
+    });
+
+    if (btnLeave) {
+        btnLeave.addEventListener('click', async function() {
+            if (isCancellingBooking) return;
+            const targetCatalogUrl = isCorp ? '/paket-corporate' : '/akomodasi';
+
+            if (!activeBookingNo) {
+                clearDraftSessionKeys();
+                window.location.href = targetCatalogUrl;
+                return;
+            }
+
+            isCancellingBooking = true;
+            btnLeave.disabled = true;
+            btnLeave.textContent = 'Membatalkan...';
+            if (btnStay) btnStay.disabled = true;
+            if (leaveError) {
+                leaveError.style.display = 'none';
+                leaveError.textContent = '';
+            }
+
+            try {
+                const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                const res = await fetch('/reservasi/update-status', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken
+                    },
+                    body: JSON.stringify({
+                        no_pesanan: activeBookingNo,
+                        status: 'failed'
+                    })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || data.success === false) {
+                    throw new Error(data.message || 'Gagal membatalkan pesanan sementara.');
+                }
+
+                activeBookingNo = null;
+                clearDraftSessionKeys();
+                window.location.href = targetCatalogUrl;
+            } catch (err) {
+                isCancellingBooking = false;
+                btnLeave.disabled = false;
+                btnLeave.textContent = 'Lihat Kamar Lain';
+                if (btnStay) btnStay.disabled = false;
+                if (leaveError) {
+                    leaveError.textContent = (err && err.message) ? err.message : 'Gagal membatalkan pesanan sementara. Periksa koneksi Anda lalu coba lagi.';
+                    leaveError.style.display = 'block';
+                }
+            }
+        });
+    }
+
+    // Hide the loading/leave modals if the user came back via browser history (back button)
     window.addEventListener('pageshow', function(event) {
         const loadingModal = document.getElementById('modalLoading');
         if (loadingModal) {
             loadingModal.classList.remove('show');
+        }
+        if (leaveModal && !isCancellingBooking) {
+            leaveModal.classList.remove('show');
+            leaveModal.setAttribute('aria-hidden', 'true');
         }
     });
 })();

@@ -76,7 +76,28 @@ class TanggalController extends Controller
     {
         $datesInput = $request->input('dates');
         $accommodationIds = $request->input('accommodation_ids');
-        $corporatePackageIds = $request->input('corporate_package_ids');
+        $corporatePackageIds = (array) $request->input('corporate_package_ids', []);
+        $corporateCategories = (array) $request->input('corporate_categories', []);
+
+        if (!empty($corporateCategories)) {
+            $categoryPkgIds = \App\Models\CorporatePackage::forCategories($corporateCategories)
+                ->pluck('id')
+                ->all();
+            $corporatePackageIds = array_values(array_unique(array_merge($corporatePackageIds, $categoryPkgIds)));
+        } elseif (!empty($corporatePackageIds)) {
+            // Ensure checking any corporate package also checks all sibling packages in the same category
+            $allPkgs = \App\Models\CorporatePackage::all();
+            $cats = $allPkgs->whereIn('id', array_map('intval', $corporatePackageIds))
+                ->map(fn ($p) => $p->categoryKey())
+                ->filter()
+                ->unique()
+                ->values()
+                ->all();
+            if (!empty($cats)) {
+                $expandedIds = \App\Models\CorporatePackage::forCategories($cats, $allPkgs)->pluck('id')->all();
+                $corporatePackageIds = array_values(array_unique(array_merge($corporatePackageIds, $expandedIds)));
+            }
+        }
 
         if (is_string($datesInput)) {
             $targetDates = array_map('trim', explode(',', $datesInput));

@@ -17,8 +17,8 @@
 
         {{-- Form Content --}}
         <div id="liburPaketFormWrap" class="px-8 pt-5 pb-3">
-            <label class="block text-xs font-semibold text-stone-600 mb-1.5 tracking-wider uppercase">Pilih Paket Corporate (Bisa Lebih Dari Satu)</label>
-            <div id="liburPaketCheckboxes" class="grid grid-cols-1 gap-2 p-3 bg-white rounded-xl border border-stone-200 max-h-[150px] overflow-y-auto mb-4">
+            <label class="block text-xs font-semibold text-stone-600 mb-1.5 tracking-wider uppercase">Pilih Paket yang Akan Diliburkan</label>
+            <div id="liburPaketCheckboxes" class="grid grid-cols-1 gap-2.5 p-3.5 bg-white rounded-xl border border-stone-200 mb-4">
                 <!-- Checkboxes rendered dynamically -->
             </div>
 

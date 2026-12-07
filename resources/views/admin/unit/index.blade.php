@@ -615,17 +615,13 @@
                 groups[key].bookings.push(b);
             });
 
-            const currentMonthKey = `${today.getFullYear()}-${String(today.getMonth()).padStart(2,'0')}`;
-            let isFirstGroup = true;
-
             const accordionsHtml = Object.keys(groups).sort().map(key => {
                 const g = groups[key];
                 const c = MONTH_COLORS[g.month];
                 const monthLabel = `${MONTH_SHORT[g.month]} ${g.year}`;
                 
-                // Open if it's the current month, OR if it's the first group and current month isn't here
-                const isOpen = (key === currentMonthKey) || (isFirstGroup && !groups[currentMonthKey]);
-                isFirstGroup = false;
+                // Collapsed (hidden) by default!
+                const isOpen = false;
 
                 const badges = g.bookings.map(b => {
                     const bIn = parseToLocalDate(b.check_in_date);

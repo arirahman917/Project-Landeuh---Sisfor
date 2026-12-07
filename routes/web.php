@@ -226,67 +226,7 @@ Route::get('/pesanan', function () {
     return view('pesanan.index', compact('bookings'));
 })->name('pesanan.index');
 
-Route::get('/reservasi/overview/{id}', function (Illuminate\Http\Request $request, $id) {
-    $isCorporate = $request->query('is_corporate') == '1';
-    
-    if ($isCorporate) {
-        $accommodation = \App\Models\CorporatePackage::findOrFail($id);
-    } else {
-        $accommodation = \App\Models\Accommodation::findOrFail($id);
-    }
-    
-    $checkinParam = $request->query('checkin');
-    $malam = intval($request->query('malam') ?? 1);
-    
-    try {
-        $checkInDate = $checkinParam ? \Carbon\Carbon::parse($checkinParam) : \Carbon\Carbon::now();
-    } catch (\Exception $e) {
-        $checkInDate = \Carbon\Carbon::now();
-    }
-    
-    $checkOutDate = $checkInDate->copy()->addDays($malam);
-    
-    // Calculate the maximum bookings on any single night in this range
-    $maxBookedCount = 0;
-    for ($d = $checkInDate->copy(); $d->lt($checkOutDate); $d->addDay()) {
-        $currentDate = $d->format('Y-m-d');
-        
-        $query = \App\Models\Booking::whereNotIn('status', ['failed', 'refunded'])
-            ->where(function($q) use ($currentDate) {
-                $q->where('check_in_date', '<=', $currentDate)
-                  ->where('check_out_date', '>', $currentDate);
-            });
-            
-        if ($isCorporate) {
-            $targetJenis = $accommodation->jenis_akomodasi;
-            $query->whereHas('corporatePackage', function($q) use ($targetJenis) {
-                if ($targetJenis) $q->where('jenis_akomodasi', $targetJenis);
-            });
-        } else {
-            $query->where('accommodation_id', $id);
-        }
-        
-        $count = $query->count();
-            
-        if ($count > $maxBookedCount) {
-            $maxBookedCount = $count;
-        }
-    }
-    
-    $remainingSlots = max(0, $accommodation->slot - $maxBookedCount);
-    
-    // Fetch all DateSettings from database
-    $dateSettings = \App\Models\DateSetting::all();
-
-    return view('reservasi.overview', [
-        'id' => $id,
-        'accommodation' => $accommodation,
-        'dateSettings' => $dateSettings,
-        'remainingSlots' => $remainingSlots,
-        'totalSlots' => $accommodation->slot,
-        'isCorporate' => $isCorporate
-    ]);
-})->name('reservasi.overview');
+Route::get('/reservasi/overview/{id}', [ReservasiController::class, 'showOverview'])->name('reservasi.overview');
 
 Route::post('/reservasi/store', [ReservasiController::class, 'store'])->name('reservasi.store');
 Route::post('/reservasi/get-snap-token', [ReservasiController::class, 'getSnapToken'])->name('reservasi.snap-token');

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 
 class CorporatePackage extends Model
 {
@@ -64,5 +65,145 @@ class CorporatePackage extends Model
             return 0;
         }
         return Accommodation::whereIn('id', $ids)->sum('slot');
+    }
+
+    /**
+     * Normalize accommodation category key ("Cabin", "Glamping", etc.).
+     */
+    public static function normalizeCategory(?string $jenisAkomodasi, ?string $jenis = null): string
+    {
+        $raw = strtolower(trim((string) ($jenisAkomodasi ?: $jenis ?: '')));
+        if ($raw === '') {
+            return '';
+        }
+        if (str_contains($raw, 'cabin')) {
+            return 'Cabin';
+        }
+        if (str_contains($raw, 'glamping')) {
+            return 'Glamping';
+        }
+        return trim((string) ($jenisAkomodasi ?: $jenis));
+    }
+
+    /**
+     * Return this package's normalized category key.
+     */
+    public function categoryKey(): string
+    {
+        return static::normalizeCategory($this->jenis_akomodasi, $this->jenis);
+    }
+
+    /**
+     * Resolve all corporate packages belonging to any of the given categories.
+     */
+    public static function forCategories(array $categories, ?Collection $allPackages = null): Collection
+    {
+        $normalized = array_values(array_unique(array_filter(array_map(
+            fn ($c) => static::normalizeCategory((string) $c),
+            $categories
+        ))));
+
+        if (empty($normalized)) {
+            return collect();
+        }
+
+        $source = $allPackages ?? static::all();
+        return $source->filter(fn (self $pkg) => in_array($pkg->categoryKey(), $normalized, true))->values();
+    }
+
+    /**
+     * Return all corporate packages sharing this package's category (including self).
+     */
+    public function siblings(?Collection $allPackages = null): Collection
+    {
+        $cat = $this->categoryKey();
+        if ($cat === '') {
+            return collect([$this]);
+        }
+        $source = $allPackages ?? static::all();
+        return $source->filter(fn (self $pkg) => $pkg->categoryKey() === $cat)->values();
+    }
+
+    /**
+     * Deduplicate blocked date period entries by block ID or name+dates signature.
+     */
+    public static function deduplicateBlockedDates(array $entries): array
+    {
+        $seen = [];
+        $result = [];
+
+        foreach ($entries as $entry) {
+            if (!is_array($entry)) {
+                continue;
+            }
+            $datesRaw = $entry['dates'] ?? '';
+            $datesStr = is_array($datesRaw) ? implode(', ', $datesRaw) : trim((string) $datesRaw);
+            $id = trim((string) ($entry['id'] ?? ''));
+            $name = mb_strtolower(trim((string) ($entry['name'] ?? '')));
+
+            $sig = $id !== '' ? 'id:' . $id : 'sig:' . $name . '|' . $datesStr;
+            if (isset($seen[$sig])) {
+                continue;
+            }
+            $seen[$sig] = true;
+            $result[] = $entry;
+        }
+
+        return $result;
+    }
+
+    /**
+     * Gather effective blocked dates across this package and all same-category corporate packages.
+     */
+    public function effectiveBlockedDates(?Collection $allPackages = null): array
+    {
+        $merged = [];
+        foreach ($this->siblings($allPackages) as $sibling) {
+            foreach ((array) ($sibling->blocked_dates ?? []) as $entry) {
+                if (is_array($entry)) {
+                    $merged[] = $entry;
+                }
+            }
+        }
+        return static::deduplicateBlockedDates($merged);
+    }
+
+    /**
+     * Check whether a YYYY-MM-DD date exists inside a list of blocked period entries.
+     */
+    public static function isDateInBlockedList(array $blockedList, string $dateYmd): bool
+    {
+        foreach ($blockedList as $entry) {
+            if (!is_array($entry) || empty($entry['dates'])) {
+                continue;
+            }
+            $raw = $entry['dates'];
+            $dateItems = is_array($raw) ? $raw : explode(',', (string) $raw);
+            foreach ($dateItems as $item) {
+                if (trim((string) $item) === $dateYmd) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Check whether a YYYY-MM-DD date exists in any global libur_landeuh DateSetting.
+     */
+    public static function isDateInGlobalHoliday(string $dateYmd, ?Collection $liburSettings = null): bool
+    {
+        $settings = $liburSettings ?? DateSetting::where('type', 'libur_landeuh')->get();
+        foreach ($settings as $setting) {
+            if (empty($setting->dates)) {
+                continue;
+            }
+            foreach (explode(',', (string) $setting->dates) as $item) {
+                if (trim($item) === $dateYmd) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 }

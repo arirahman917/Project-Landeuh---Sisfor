@@ -12,6 +12,24 @@
     $bookingJudul = $bookingUnit->judul ?? 'Akomodasi';
     $maxOrang = $bookingUnit->max_orang ?? 0;
     $bookingAkoId = isset($booking) ? ($isCorpBooking ? $booking->corporate_package_id : ($booking->accommodation_id ?? 0)) : ($id ?? 1);
+    if (isset($booking) && $booking) {
+        $overviewQuery = [
+            'malam' => max(1, (int) ($booking->malam ?? 1)),
+            'checkin' => $booking->check_in_date
+                ? \Carbon\Carbon::parse($booking->check_in_date)->format('Y-m-d')
+                : now()->format('Y-m-d'),
+            'booking_no' => $booking->no_pesanan,
+        ];
+        if ($isCorpBooking) {
+            $overviewQuery['is_corporate'] = 1;
+            if (!empty($booking->jumlah_pax)) {
+                $overviewQuery['pax'] = (int) $booking->jumlah_pax;
+            }
+        }
+        $backToOverviewUrl = route('reservasi.overview', ['id' => $bookingAkoId]) . '?' . http_build_query($overviewQuery);
+    } else {
+        $backToOverviewUrl = route('reservasi.overview', ['id' => $bookingAkoId]);
+    }
     $remainingSecVal = (int) ($remainingSeconds ?? 1800);
     $initH = str_pad((string) intdiv($remainingSecVal, 3600), 2, '0', STR_PAD_LEFT);
     $initM = str_pad((string) intdiv($remainingSecVal % 3600, 60), 2, '0', STR_PAD_LEFT);
@@ -159,7 +177,7 @@
     </div>
 
     <div class="max-w-7xl mx-auto px-4 py-1 relative z-10">
-        <a href="/pesanan" class="pay-back">← Kembali</a>
+        <a href="{{ $backToOverviewUrl }}" id="btnBackToOverview" class="pay-back">← Kembali</a>
         <div class="pay-timer-bar"><span class="whitespace-nowrap">Selesaikan pembayaran dalam</span> <span class="timer shrink-0" id="countdownTimer">{{ $initialCountdownText }}</span></div>
 
         <div class="pay-grid" style="display:flex;gap:1.5rem;align-items:flex-start;width:100%">
@@ -962,6 +980,20 @@ function updateBookingStatus(bookingNo, status, method, result) {
     if(dCheckout) document.getElementById('dynCheckout').textContent = dCheckout;
 
     if (!hasServerBooking) {
+        const backLink = document.getElementById('btnBackToOverview');
+        const ssAkoId = sessionStorage.getItem('res_akoId');
+        const ssBookingNo = sessionStorage.getItem('res_booking_no');
+        const ssMalam = sessionStorage.getItem('res_malam') || '1';
+        const ssCheckinIso = sessionStorage.getItem('res_checkin_iso');
+        const ssIsCorp = sessionStorage.getItem('res_is_corporate') === '1';
+        if (backLink && ssAkoId) {
+            const q = new URLSearchParams({ malam: ssMalam });
+            if (ssCheckinIso) q.set('checkin', ssCheckinIso);
+            if (ssBookingNo) q.set('booking_no', ssBookingNo);
+            if (ssIsCorp) q.set('is_corporate', '1');
+            backLink.href = `/reservasi/overview/${encodeURIComponent(ssAkoId)}?${q.toString()}`;
+        }
+
         const fallbackTotal = parseInt(String(dTotal || '').replace(/\D+/g, ''), 10) || 0;
         if (fallbackTotal > 0) {
             document.querySelectorAll('[data-method-row]').forEach(container => {

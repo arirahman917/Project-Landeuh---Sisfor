@@ -19,3 +19,10 @@ Terapkan persona dan standar berikut secara otomatis berdasarkan tugas yang dibe
 
 ## 3. General Tone
 * Berikan solusi kode yang bersih, siap pakai di lingkungan production, dan sertakan penjelasan singkat yang to-the-point mengenai alasan pemilihan solusinya.
+
+## 4. Git Workflow & Commit Style
+* **Auto Commit & Push:** Setiap selesai melakukan perubahan pada kode, selalu lakukan `git add` (khusus file yang relevan dengan perubahan), `git commit`, dan `git push` ke remote secara otomatis tanpa perlu diminta ulang.
+* **Gaya Pesan Commit:**
+  - Gunakan **bahasa Indonesia** yang singkat, ringan, to the point, dan bernuansa gaya bahasa mahasiswa (santai tapi tetap jelas menjelaskan inti perubahannya).
+  - Contoh: `"benerin bug tanggal libur di admin"`, `"rapihin tampilan metode bayar"`, `"tambah validasi input reservasi"`.
+

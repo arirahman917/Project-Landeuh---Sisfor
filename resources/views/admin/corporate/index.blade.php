@@ -214,14 +214,14 @@
 }
 .booked-badge {
     display: inline-flex; align-items: center; gap: 4px;
-    padding: 4px 10px; border-radius: 8px;
+    padding: 2px 10px; border-radius: 8px;
     background: #fef2f2; color: #dc2626;
     font-size: 11px; font-weight: 600;
     border: 1px solid #fecaca;
 }
 .available-badge {
     display: inline-flex; align-items: center; gap: 4px;
-    padding: 4px 10px; border-radius: 8px;
+    padding: 2px 10px; border-radius: 8px;
     background: #f0fdf4; color: #16a34a;
     font-size: 11px; font-weight: 600;
     border: 1px solid #bbf7d0;
@@ -448,15 +448,12 @@ function renderCorpCard(item, no) {
             groups[key].bookings.push(b);
         });
 
-        const currentMonthKey = `${today.getFullYear()}-${String(today.getMonth()).padStart(2,'0')}`;
-        let isFirstGroup = true;
-
         const accordionsHtml = Object.keys(groups).sort().map(key => {
             const g = groups[key];
             const c = MONTH_COLORS[g.month];
             const monthLabel = `${MONTH_SHORT[g.month]} ${g.year}`;
-            const isOpen = (key === currentMonthKey) || (isFirstGroup && !groups[currentMonthKey]);
-            isFirstGroup = false;
+            // Collapsed (hidden) by default!
+            const isOpen = false;
 
             const badges = g.bookings.map(b => {
                 const bIn = parseToLocalDate(b.check_in_date);
@@ -589,6 +586,8 @@ function renderCorpCard(item, no) {
         </tr>`
     ).join('');
 
+    const akomodasiLabel = getCorpPackageCategory(item) || JENIS_MAP[item.jenis] || item.jenis_akomodasi || item.jenis || 'Cabin';
+
     return `
     <div class="corp-card flex flex-col md:flex-row overflow-hidden" data-id="${item.id}">
         {{-- Number badge (desktop) --}}
@@ -610,48 +609,44 @@ function renderCorpCard(item, no) {
         {{-- Content --}}
         <div class="flex-1 p-4 md:p-5 flex flex-col gap-3 min-w-0">
             
-            {{-- Header: Badges & Full-width Title --}}
-            <div class="flex flex-col gap-1.5 w-full">
-                <div class="flex flex-wrap items-center justify-between gap-1.5 w-full">
-                    <div class="flex flex-wrap items-center gap-1.5">
-                        <span class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-md shadow-2xs tracking-tight
-                            ${item.jenis_akomodasi === 'Cabin'
-                                ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                                : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">
-                            <iconify-icon icon="${item.jenis_akomodasi === 'Cabin' ? 'lucide:home' : 'lucide:tent'}" class="text-xs"></iconify-icon>
-                            <span>${item.jenis}</span>
-                        </span>
-                        ${checkIsCurrentlyLiburCorp(item) ? `
-                        <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-red-100 text-red-700 border border-red-300 shadow-2xs whitespace-nowrap">
-                            <span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span>Lagi Libur
-                        </span>
-                        ` : ''}
-                    </div>
-
+            {{-- Header --}}
+            <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+                <h3 class="text-base sm:text-lg font-bold text-stone-900 leading-snug tracking-tight break-words min-w-0">
+                    ${item.judul}
+                </h3>
+                <div class="flex flex-wrap items-center gap-1.5 shrink-0">
                     ${hasBlockedPeriodsCorp(item) ? `
                     <button onclick="openModalListLiburCorp(${item.id})"
-                        class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 shadow-2xs whitespace-nowrap transition cursor-pointer active:scale-95 shrink-0">
+                        class="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 shadow-sm whitespace-nowrap transition cursor-pointer active:scale-95">
                         <iconify-icon icon="lucide:calendar-off" class="text-xs"></iconify-icon> Tanggal Libur/Blokir
                     </button>
                     ` : ''}
+                    <span class="text-[11px] font-semibold px-2.5 py-1 rounded-lg
+                        ${akomodasiLabel === 'Cabin'
+                            ? 'bg-blue-50 text-blue-700'
+                            : akomodasiLabel === 'Glamping'
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : 'bg-orange-50 text-orange-700'}">
+                        ${akomodasiLabel}
+                    </span>
+                    ${checkIsCurrentlyLiburCorp(item) ? `
+                    <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-lg bg-red-50 text-red-700 border border-red-200 shadow-sm whitespace-nowrap">
+                        <span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span>Lagi Libur
+                    </span>
+                    ` : ''}
                 </div>
-
-                {{-- Full-width Title: No cramped 1-word lines --}}
-                <h3 class="text-base sm:text-lg font-bold text-stone-900 leading-snug tracking-tight break-words">
-                    ${item.judul}
-                </h3>
             </div>
 
-            {{-- Availability Badges: Symmetrical 2-column mobile grid --}}
-            <div class="flex flex-col gap-2 w-full">
-                <div class="grid grid-cols-2 gap-2 w-full">
-                    <div class="available-badge flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-center shadow-2xs">
-                        <iconify-icon icon="lucide:check-circle" class="text-xs text-green-600 shrink-0"></iconify-icon>
-                        <span class="text-xs font-semibold truncate">Tersedia : <strong class="font-bold text-green-700">${countTersediaToday} Unit</strong></span>
+            {{-- Availability Badges --}}
+            <div class="flex flex-col gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="available-badge">
+                        <iconify-icon icon="lucide:check-circle" class="text-xs"></iconify-icon>
+                        Tersedia Malam Ini : ${countTersediaToday}
                     </div>
-                    <div class="booked-badge flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-center shadow-2xs">
-                        <iconify-icon icon="lucide:calendar-x" class="text-xs text-red-600 shrink-0"></iconify-icon>
-                        <span class="text-xs font-semibold truncate">Terisi : <strong class="font-bold text-red-700">${countBookedToday} Unit</strong></span>
+                    <div class="booked-badge">
+                        <iconify-icon icon="lucide:calendar-x" class="text-xs"></iconify-icon>
+                        Terisi Malam Ini : ${countBookedToday}
                     </div>
                 </div>
                 ${currentAndFutureBookings.length > 0 ? `<div class="flex flex-col gap-2">${bookedBadgesHtml}</div>` : ''}
@@ -1724,6 +1719,7 @@ window.submitDeleteCorp = async function() {
             }
             allLibur.push({
                 id: sl.id,
+                category: sl.category || pkg.jenis_akomodasi || '',
                 name: sl.name,
                 dates: datesVal
             });
@@ -1868,15 +1864,17 @@ window.submitDeleteCorp = async function() {
                         </div>
                     `;
                 } else {
+                    const safeCat = (lib.category || '').replace(/'/g, "\\'");
+                    const catTag = lib.category ? ` (${lib.category})` : '';
                     deleteBtn = `
-                        <button onclick="deleteBlockedPeriodCorp(${pkg.id}, '${lib.id}')" 
+                        <button onclick="deleteBlockedPeriodCorp(${pkg.id}, '${lib.id}', '${safeCat}')" 
                                 class="w-6 h-6 rounded-lg bg-red-100 hover:bg-red-200 text-red-600 flex items-center justify-center transition shrink-0">
                             <iconify-icon icon="lucide:trash" class="text-xs"></iconify-icon>
                         </button>
                     `;
                     return `
                         <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-red-50 border border-red-150 text-red-700 text-[10px] font-semibold w-full">
-                            <span>🚫 Libur Paket: <strong>${lib.name}</strong> (${lib.rangeLabel})</span>
+                            <span>🚫 Libur Paket${catTag}: <strong>${lib.name}</strong> (${lib.rangeLabel})</span>
                             ${deleteBtn}
                         </div>
                     `;
@@ -1904,12 +1902,27 @@ window.submitDeleteCorp = async function() {
         return `<div class="flex flex-col gap-1 mt-1">${accordionsHtml}</div>`;
     };
 
+    const LIBUR_PACKAGE_OPTIONS = [
+        { value: 'Cabin', label: 'Paket Cabin' },
+        { value: 'Glamping', label: 'Paket Glamping (VIP & Reguler)' },
+    ];
+
+    function getCorpPackageCategory(pkg) {
+        const ja = String(pkg?.jenis_akomodasi || '').trim().toLowerCase();
+        if (ja.includes('cabin')) return 'Cabin';
+        if (ja.includes('glamping')) return 'Glamping';
+        const j = String(pkg?.jenis || '').trim().toLowerCase();
+        if (j.includes('cabin')) return 'Cabin';
+        if (j.includes('glamping')) return 'Glamping';
+        return '';
+    }
+
     window.openModalLiburkanPaket = function() {
         const checkboxes = document.getElementById('liburPaketCheckboxes');
-        checkboxes.innerHTML = CORP_DATA.map(pkg => `
-            <label class="flex items-center gap-2 cursor-pointer text-stone-700 hover:text-[#3a523a] text-xs font-semibold">
-                <input type="checkbox" name="libur_pkg_ids[]" value="${pkg.id}" class="rounded border-stone-300 text-red-600 focus:ring-red-500 w-4 h-4 cursor-pointer">
-                <span>${pkg.judul} (${pkg.jenis})</span>
+        checkboxes.innerHTML = LIBUR_PACKAGE_OPTIONS.map(opt => `
+            <label class="flex items-center gap-2.5 cursor-pointer text-stone-700 hover:text-[#3a523a] text-xs font-semibold py-0.5 rounded-lg transition">
+                <input type="checkbox" name="libur_pkg_categories[]" value="${opt.value}" class="rounded border-stone-300 text-red-600 focus:ring-red-500 w-4 h-4 cursor-pointer">
+                <span>${opt.label}</span>
             </label>
         `).join('');
 
@@ -1917,20 +1930,30 @@ window.submitDeleteCorp = async function() {
         document.getElementById('liburPaket_dates').value = '';
         document.getElementById('btnOpenKalenderLiburPaket').innerHTML = `<iconify-icon icon="lucide:calendar-plus" class="text-xl"></iconify-icon> Pilih Tanggal Blokir`;
 
+        const btnSave = document.getElementById('btnSaveLiburPaket');
+        btnSave.disabled = false;
+        btnSave.innerHTML = '<iconify-icon icon="lucide:check" class="text-base"></iconify-icon> Terapkan Libur';
+        const btnSaveCleared = document.getElementById('btnSaveAfterLiburPaketConflictsCleared');
+        btnSaveCleared.disabled = false;
+        btnSaveCleared.innerHTML = 'Konflik Bersih, Simpan Libur';
+
         if (liburPaketFp) liburPaketFp.destroy();
         liburPaketFp = flatpickr("#btnOpenKalenderLiburPaket", {
             mode: "multiple",
             minDate: "today",
             onChange: function(selectedDates, dateStr) {
                 document.getElementById('liburPaket_dates').value = dateStr;
-                document.getElementById('btnOpenKalenderLiburPaket').innerHTML = `<iconify-icon icon="lucide:calendar" class="text-xl"></iconify-icon> ${dateStr}`;
+                document.getElementById('btnOpenKalenderLiburPaket').innerHTML = dateStr
+                    ? `<iconify-icon icon="lucide:calendar" class="text-xl shrink-0"></iconify-icon> <span class="truncate">${dateStr}</span>`
+                    : `<iconify-icon icon="lucide:calendar-plus" class="text-xl"></iconify-icon> Pilih Tanggal Blokir`;
             }
         });
 
         document.getElementById('liburPaketFormWrap').classList.remove('hidden');
         document.getElementById('liburPaketConflictWrap').classList.add('hidden');
-        document.getElementById('btnSaveLiburPaket').classList.remove('hidden');
-        document.getElementById('btnSaveAfterLiburPaketConflictsCleared').classList.add('hidden');
+        btnSave.classList.remove('hidden');
+        btnSaveCleared.classList.add('hidden');
+        pendingLiburPaketCallback = null;
 
         document.getElementById('modalLiburkanPaket').classList.remove('hidden');
     };
@@ -1942,13 +1965,20 @@ window.submitDeleteCorp = async function() {
     };
 
     window.submitLiburPaket = function() {
-        const checkedBoxes = document.querySelectorAll('input[name="libur_pkg_ids[]"]:checked');
-        const corporatePackageIds = Array.from(checkedBoxes).map(cb => parseInt(cb.value));
+        const checkedBoxes = document.querySelectorAll('input[name="libur_pkg_categories[]"]:checked');
+        const selectedCategories = Array.from(checkedBoxes).map(cb => cb.value);
+        const corporatePackageIds = CORP_DATA
+            .filter(pkg => selectedCategories.includes(getCorpPackageCategory(pkg)))
+            .map(pkg => parseInt(pkg.id));
         const name = document.getElementById('liburPaket_name').value.trim();
         const dates = document.getElementById('liburPaket_dates').value.trim();
 
+        if (selectedCategories.length === 0) {
+            alert('Pilih minimal satu paket yang akan diliburkan.');
+            return;
+        }
         if (corporatePackageIds.length === 0) {
-            alert('Pilih minimal satu paket yang ingin diliburkan.');
+            alert('Tidak ditemukan paket corporate yang sesuai dengan pilihan tersebut.');
             return;
         }
         if (!name) {
@@ -1962,17 +1992,22 @@ window.submitDeleteCorp = async function() {
 
         const proceedSave = () => {
             const btn = document.getElementById('btnSaveLiburPaket');
+            const btnCleared = document.getElementById('btnSaveAfterLiburPaketConflictsCleared');
             btn.disabled = true;
             btn.innerHTML = '<iconify-icon icon="lucide:loader-2" class="animate-spin"></iconify-icon> Memproses...';
+            btnCleared.disabled = true;
+            btnCleared.innerHTML = '<iconify-icon icon="lucide:loader-2" class="animate-spin"></iconify-icon> Menyimpan...';
 
             fetch('/admin/corporate/blocked-dates', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
+                    'Accept': 'application/json',
                     'X-CSRF-TOKEN': CSRF_TOKEN
                 },
                 body: JSON.stringify({
                     action: 'create',
+                    categories: selectedCategories,
                     corporate_package_ids: corporatePackageIds,
                     name: name,
                     dates: dates
@@ -1983,16 +2018,20 @@ window.submitDeleteCorp = async function() {
                 if (data.success) {
                     window.location.reload();
                 } else {
-                    alert('Gagal menyimpan: ' + data.message);
+                    alert('Gagal menyimpan: ' + (data.message || 'Terjadi kesalahan.'));
                     btn.disabled = false;
-                    btn.innerHTML = '<iconify-icon icon="lucide:check"></iconify-icon> Terapkan Libur';
+                    btn.innerHTML = '<iconify-icon icon="lucide:check" class="text-base"></iconify-icon> Terapkan Libur';
+                    btnCleared.disabled = false;
+                    btnCleared.innerHTML = 'Konflik Bersih, Simpan Libur';
                 }
             })
             .catch(err => {
                 console.error(err);
                 alert('Terjadi kesalahan jaringan.');
                 btn.disabled = false;
-                btn.innerHTML = '<iconify-icon icon="lucide:check"></iconify-icon> Terapkan Libur';
+                btn.innerHTML = '<iconify-icon icon="lucide:check" class="text-base"></iconify-icon> Terapkan Libur';
+                btnCleared.disabled = false;
+                btnCleared.innerHTML = 'Konflik Bersih, Simpan Libur';
             });
         };
 
@@ -2005,17 +2044,19 @@ window.submitDeleteCorp = async function() {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
+                'Accept': 'application/json',
                 'X-CSRF-TOKEN': CSRF_TOKEN
             },
             body: JSON.stringify({
                 dates: dates,
-                corporate_package_ids: corporatePackageIds
+                corporate_package_ids: corporatePackageIds,
+                corporate_categories: selectedCategories
             })
         })
         .then(res => res.json())
         .then(data => {
             if (data.conflicts && data.conflicts.length > 0) {
-                showLiburPaketConflict(data.conflicts, dates, corporatePackageIds, proceedSave);
+                showLiburPaketConflict(data.conflicts, dates, corporatePackageIds, selectedCategories, proceedSave);
             } else {
                 proceedSave();
             }
@@ -2026,10 +2067,11 @@ window.submitDeleteCorp = async function() {
         });
     };
 
-    function showLiburPaketConflict(conflicts, datesStr, corporatePackageIds, onClearCallback) {
+    function showLiburPaketConflict(conflicts, datesStr, corporatePackageIds, selectedCategories, onClearCallback) {
         pendingLiburPaketCallback = onClearCallback;
         window.currentLiburPaketDates = datesStr;
         window.currentLiburPaketIds = corporatePackageIds;
+        window.currentLiburPaketCategories = selectedCategories;
 
         renderLiburPaketConflictsList(conflicts);
 
@@ -2037,7 +2079,7 @@ window.submitDeleteCorp = async function() {
         document.getElementById('liburPaketConflictWrap').classList.remove('hidden');
         document.getElementById('btnSaveLiburPaket').classList.add('hidden');
         document.getElementById('btnSaveAfterLiburPaketConflictsCleared').classList.remove('hidden');
-        document.getElementById('btnSaveAfterLiburPaketConflictsCleared').disabled = true;
+        document.getElementById('btnSaveAfterLiburPaketConflictsCleared').disabled = conflicts.length > 0;
     }
 
     function fmtDate(d) { if (!d) return d; const p = d.split('-'); return p.length === 3 ? `${p[2]}-${p[1]}-${p[0]}` : d; }
@@ -2275,16 +2317,19 @@ window.submitDeleteCorp = async function() {
     function recheckLiburPaketConflicts() {
         const dates = window.currentLiburPaketDates;
         const corporatePackageIds = window.currentLiburPaketIds;
+        const corporateCategories = window.currentLiburPaketCategories || [];
 
         fetch('/admin/tanggal/check-conflicts', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
+                'Accept': 'application/json',
                 'X-CSRF-TOKEN': CSRF_TOKEN
             },
             body: JSON.stringify({
                 dates: dates,
-                corporate_package_ids: corporatePackageIds
+                corporate_package_ids: corporatePackageIds,
+                corporate_categories: corporateCategories
             })
         })
         .then(res => res.json())
@@ -2297,13 +2342,15 @@ window.submitDeleteCorp = async function() {
         });
     }
 
-    window.deleteBlockedPeriodCorp = function(corporatePackageId, blockId) {
-        if (!confirm('Apakah Anda yakin ingin membuka kembali paket corporate pada periode libur ini?')) return;
+    window.deleteBlockedPeriodCorp = function(corporatePackageId, blockId, category = '') {
+        const targetLabel = category ? `seluruh paket corporate ${category}` : 'paket corporate';
+        if (!confirm(`Apakah Anda yakin ingin membuka kembali ${targetLabel} pada periode libur ini?`)) return;
 
         fetch('/admin/corporate/blocked-dates', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
+                'Accept': 'application/json',
                 'X-CSRF-TOKEN': CSRF_TOKEN
             },
             body: JSON.stringify({

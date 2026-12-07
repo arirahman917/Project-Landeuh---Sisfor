@@ -221,4 +221,14 @@ class AdminUnitManagementTest extends TestCase
         $this->assertSame('King Bed', $unit->kasur);
         $this->assertFalse($unit->merokok);
     }
+
+    public function test_admin_unit_booked_dates_accordion_defaults_to_collapsed(): void
+    {
+        $response = $this->actingAs($this->admin, 'admin')->get(route('admin.unit.index'));
+
+        $response->assertStatus(200);
+        $response->assertSee('const isOpen = false;', false);
+        $response->assertDontSee('currentMonthKey', false);
+        $response->assertDontSee('isFirstGroup', false);
+    }
 }
