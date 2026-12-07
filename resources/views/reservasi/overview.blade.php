@@ -431,11 +431,11 @@
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
                 </svg>
             </div>
-            <h3 class="mv-title" id="leaveModalTitle">Ingin pilih kamar lain?</h3>
-            <p class="mv-msg" id="leaveModalDesc">Jika Anda kembali ke halaman pilihan kamar, seluruh data pemesanan yang sudah diisi tidak akan tersimpan.</p>
+            <h3 class="mv-title" id="leaveModalTitle">Ingin pilih {{ ($isCorporate ?? false) ? 'paket' : 'kamar' }} lain?</h3>
+            <p class="mv-msg" id="leaveModalDesc">Jika Anda kembali ke halaman pilihan {{ ($isCorporate ?? false) ? 'paket' : 'kamar' }}, seluruh data pemesanan yang sudah diisi tidak akan tersimpan.</p>
             <div class="mv-error-inline" id="leaveModalError" role="alert"></div>
             <div class="mv-actions">
-                <button type="button" class="mv-btn mv-btn-secondary" id="btnLeaveOverview">Lihat Kamar Lain</button>
+                <button type="button" class="mv-btn mv-btn-secondary" id="btnLeaveOverview">Lihat {{ ($isCorporate ?? false) ? 'Paket' : 'Kamar' }} Lain</button>
                 <button type="button" class="mv-btn mv-btn-primary" id="btnStayOverview">Lanjut Pesan</button>
             </div>
         </div>
@@ -1181,7 +1181,7 @@ function closeValidationModal() {
         isCancellingBooking = false;
         if (btnLeave) {
             btnLeave.disabled = false;
-            btnLeave.textContent = 'Lihat Kamar Lain';
+            btnLeave.textContent = isCorp ? 'Lihat Paket Lain' : 'Lihat Kamar Lain';
         }
         if (btnStay) {
             btnStay.disabled = false;
@@ -1195,10 +1195,11 @@ function closeValidationModal() {
     function openLeaveModal() {
         if (!leaveModal) return;
         resetLeaveModalUi();
+        const unitWord = isCorp ? 'paket' : 'kamar';
         if (leaveDesc) {
             leaveDesc.textContent = activeBookingNo
-                ? 'Jika Anda kembali ke halaman pilihan kamar, pesanan yang belum dibayar akan dibatalkan dan data yang sudah diisi tidak akan tersimpan.'
-                : 'Jika Anda kembali ke halaman pilihan kamar, seluruh data pemesanan yang sudah diisi tidak akan tersimpan.';
+                ? `Jika Anda kembali ke halaman pilihan ${unitWord}, pesanan yang belum dibayar akan dibatalkan dan data yang sudah diisi tidak akan tersimpan.`
+                : `Jika Anda kembali ke halaman pilihan ${unitWord}, seluruh data pemesanan yang sudah diisi tidak akan tersimpan.`;
         }
         leaveModal.classList.add('show');
         leaveModal.setAttribute('aria-hidden', 'false');
@@ -1286,7 +1287,7 @@ function closeValidationModal() {
             } catch (err) {
                 isCancellingBooking = false;
                 btnLeave.disabled = false;
-                btnLeave.textContent = 'Lihat Kamar Lain';
+                btnLeave.textContent = isCorp ? 'Lihat Paket Lain' : 'Lihat Kamar Lain';
                 if (btnStay) btnStay.disabled = false;
                 if (leaveError) {
                     leaveError.textContent = (err && err.message) ? err.message : 'Gagal membatalkan pesanan sementara. Periksa koneksi Anda lalu coba lagi.';
