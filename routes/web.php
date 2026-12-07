@@ -213,6 +213,7 @@ Route::get('/debug-wa-status', function (\Illuminate\Http\Request $request) {
 });
 
 Route::get('/pesanan', function () {
+    \App\Support\BookingPaymentSchema::ensureColumns();
     $bookings = [];
     if (Auth::check()) {
         $userEmail = trim(strtolower(Auth::user()->email ?? ''));
@@ -325,6 +326,7 @@ Route::prefix('admin')->group(function () {
     Route::get('/pesanan', [PesananController::class, 'index'])->name('admin.pesanan.index');
 
     Route::get('/reschedule', function () {
+        \App\Support\BookingPaymentSchema::ensureColumns();
         // Fetch bookings that are related to reschedule (pending, rescheduled, or rejected)
         $bookings = \App\Models\Booking::with(['accommodation', 'corporatePackage'])
             ->whereIn('status', ['reschedule_pending', 'rescheduled', 'reschedule_rejected'])
@@ -364,8 +366,10 @@ Route::prefix('admin')->group(function () {
                 'tanggalDipesan' => $booking->created_at->locale('id')->isoFormat('D MMM YYYY'),
                 'checkin' => $booking->check_in_date->locale('id')->isoFormat('ddd, D MMM YYYY'),
                 'checkout' => $booking->check_out_date->locale('id')->isoFormat('ddd, D MMM YYYY'),
+                'scheduleSummary' => $booking->isContiguousSchedule() ? null : $booking->formattedNightsSummary(),
                 'rescheduleCheckin' => $booking->reschedule_check_in ? $booking->reschedule_check_in->locale('id')->isoFormat('ddd, D MMM YYYY') : '-',
                 'rescheduleCheckout' => $booking->reschedule_check_out ? $booking->reschedule_check_out->locale('id')->isoFormat('ddd, D MMM YYYY') : '-',
+                'rescheduleSummary' => !empty($booking->reschedule_dates) ? $booking->formattedNightsSummary(true) : null,
                 'total' => $booking->total,
                 'metode' => $booking->metode_pembayaran,
                 'status' => $statusMap[$booking->status] ?? 'pending',

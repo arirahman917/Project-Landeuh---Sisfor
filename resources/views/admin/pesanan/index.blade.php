@@ -268,7 +268,7 @@
                 <td class="px-3 py-3 text-stone-700 text-xs">${p.akomodasi}<br><span class="text-stone-400">${p.akomodasiCap}</span></td>
                 <td class="px-3 py-3 text-center text-stone-800 font-semibold text-xs">${p.malam} malam</td>
                 <td class="px-3 py-3 text-stone-700 text-xs leading-relaxed">
-                    ${p.checkin} —<br>${p.checkout}
+                    ${p.isContiguous === false && p.scheduleSummary ? `<span class="font-medium">${p.scheduleSummary}</span>` : `${p.checkin} —<br>${p.checkout}`}
                 </td>
                 <td class="px-3 py-3 text-stone-700 text-xs leading-relaxed font-medium">
                     ${formatTambahan(p.tambahanAnak, p.tambahanDewasa)}

@@ -35,11 +35,11 @@
             </div>
             <div>
                 <h4 class="modal-title" style="margin-bottom:0">Ajukan Re-schedule</h4>
-                <p style="font-size:.75rem;color:#999;margin-top:.15rem">Pilih tanggal check-in baru</p>
+                <p style="font-size:.75rem;color:#999;margin-top:.15rem">Pilih satu per satu tanggal baru sesuai kategori hari</p>
             </div>
         </div>
 
-        <div style="background:#fff7ed;border:1px solid #fde68a;border-radius:.6rem;padding:.75rem 1rem;margin-bottom:1rem;font-size:.78rem;color:#92400e;display:flex;align-items:flex-start;gap:.5rem">
+        <div style="background:#fff7ed;border:1px solid #fde68a;border-radius:.6rem;padding:.75rem 1rem;margin-bottom:.85rem;font-size:.78rem;color:#92400e;display:flex;align-items:flex-start;gap:.5rem">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" style="flex-shrink:0;margin-top:1px">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
             </svg>
@@ -48,16 +48,19 @@
                 • Minimal pengajuan H-3 sebelum tanggal check-in awal<br>
                 • Durasi menginap tetap <strong id="reschedDurasi">1 malam</strong> (tidak bisa diubah)<br>
                 <span id="reschedRulesText">
-                • Tanggal yang dipilih harus tersedia (tidak ada booking lain, dan harus sesuai kawasan waktu check-in anda)<br>
-                • Kawasan waktu check-in anda adalah <strong id="reschedRateType" style="text-transform:capitalize">...</strong>
+                • Pilih tanggal satu per satu sesuai kuota kategori hari (Weekday / Weekend / Highseason) pesanan Anda.
                 </span>
             </div>
         </div>
 
+        <div id="reschedQuotaBar"></div>
+
         <div style="margin-bottom:.75rem; position:relative;">
-            <label style="font-size:.82rem;font-weight:700;color:#444;display:block;margin-bottom:.4rem">Tanggal Check-in Baru <span style="color:#e53e3e">*</span></label>
-            <input type="text" id="reschedDatepickerPesanan" placeholder="Pilih tanggal…"
-                   style="width:100%;padding:.7rem .9rem;border:2px solid #ddd;border-radius:.6rem;font-size:.9rem;background:#fff;cursor:pointer" readonly>
+            <label style="font-size:.82rem;font-weight:700;color:#444;display:block;margin-bottom:.4rem">Pilih Tanggal Baru <span style="color:#e53e3e">*</span></label>
+            <div class="resched-colored-cal-wrap">
+                <input type="text" id="reschedDatepickerPesanan" placeholder="Pilih tanggal…"
+                       style="width:100%;padding:.7rem .9rem;border:2px solid #ddd;border-radius:.6rem;font-size:.9rem;background:#fff;cursor:pointer" readonly>
+            </div>
             <div id="reschedLoading" style="display:none; position:absolute; bottom: 0.7rem; right: 1rem;">
                 <svg class="animate-spin h-5 w-5 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -112,9 +115,11 @@
     </div>
 </div>
 
+<x-user-alert-modal />
 
 @endsection
 @push('scripts')
+<x-reschedule-picker-assets />
 <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
@@ -145,7 +150,7 @@ function unduhPdf(bookNo, btn) {
     btn.style.opacity = '0.7';
 
     if (!bookNo || bookNo === 'XXXXXXXXXX') {
-        alert('Gagal mendapatkan nomor pesanan.');
+        showUserAlertModal({ type: 'error', title: 'Nomor Pesanan Tidak Ditemukan', message: 'Gagal mendapatkan nomor pesanan.' });
         btn.innerHTML = origHTML;
         btn.disabled = false;
         btn.style.opacity = '1';
@@ -239,7 +244,10 @@ function renderOrders(container, bookings) {
             let rawImg = unit.gambar;
             if (Array.isArray(rawImg) && rawImg.length > 0) rawImg = rawImg[0];
             const imgPath = rawImg ? (rawImg.startsWith('http') || rawImg.startsWith('data:') ? rawImg : '/' + rawImg) : '/images/akomodasi/cabin1/a.webp';
-            const dateStr = `${formatDateFriendly(b.check_in_date)} - ${formatDateFriendly(b.check_out_date)}`;
+            const hasNonContiguousDates = Array.isArray(b.booked_dates) && b.booked_dates.length > 0;
+            const dateStr = hasNonContiguousDates
+                ? b.booked_dates.map(d => formatDateFriendly(d)).join(', ')
+                : `${formatDateFriendly(b.check_in_date)} - ${formatDateFriendly(b.check_out_date)}`;
             const paxText = isCorp && b.jumlah_pax ? ` (${b.jumlah_pax} pax)` : '';
             const itemTitle = (unit.judul || 'Akomodasi') + paxText;
             const targetId = isCorp ? b.corporate_package_id : b.accommodation_id;
@@ -300,7 +308,10 @@ function renderOrders(container, bookings) {
             let rawImg = unit.gambar;
             if (Array.isArray(rawImg) && rawImg.length > 0) rawImg = rawImg[0];
             const imgPath = rawImg ? (rawImg.startsWith('http') || rawImg.startsWith('data:') ? rawImg : '/' + rawImg) : '/images/akomodasi/cabin1/a.webp';
-            const dateStr = `${formatDateFriendly(b.check_in_date)} - ${formatDateFriendly(b.check_out_date)}`;
+            const hasNonContiguousDates = Array.isArray(b.booked_dates) && b.booked_dates.length > 0;
+            const dateStr = hasNonContiguousDates
+                ? b.booked_dates.map(d => formatDateFriendly(d)).join(', ')
+                : `${formatDateFriendly(b.check_in_date)} - ${formatDateFriendly(b.check_out_date)}`;
             const paxText = isCorp && b.jumlah_pax ? ` (${b.jumlah_pax} pax)` : '';
             const itemTitle = (unit.judul || 'Akomodasi') + paxText;
 
@@ -373,7 +384,8 @@ function renderOrders(container, bookings) {
             } else {
                 if (canReschedule) {
                     const targetId = isCorp ? b.corporate_package_id : b.accommodation_id;
-                    actionHtml += `<button data-reschedule-btn="${b.no_pesanan}" onclick="ajukanReschedule('${b.no_pesanan}', ${targetId}, ${b.id}, ${b.malam}, '${b.check_in_date}', ${isCorp})" class="bg-white text-amber-600 hover:bg-amber-50 border border-amber-300 font-bold py-2 px-5 rounded-lg transition text-sm text-center flex items-center justify-center gap-1.5"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg> Ajukan Re-schedule</button>`;
+                    const bookedDatesJson = JSON.stringify(Array.isArray(b.booked_dates) ? b.booked_dates : []).replace(/"/g, '&quot;');
+                    actionHtml += `<button data-reschedule-btn="${b.no_pesanan}" onclick="ajukanReschedule('${b.no_pesanan}', ${targetId}, ${b.id}, ${b.malam}, '${b.check_in_date}', ${isCorp}, '${b.check_out_date || ''}', ${bookedDatesJson})" class="bg-white text-amber-600 hover:bg-amber-50 border border-amber-300 font-bold py-2 px-5 rounded-lg transition text-sm text-center flex items-center justify-center gap-1.5"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg> Ajukan Re-schedule</button>`;
                 } else {
                     actionHtml += `<div class="text-xs text-stone-500 font-semibold bg-stone-50 border border-stone-200 rounded-lg px-4 py-2 text-center leading-relaxed">Reschedule sudah tidak tersedia (minimal H-3)</div>`;
                 }
@@ -423,7 +435,10 @@ function renderOrders(container, bookings) {
             let rawImg = unit.gambar;
             if (Array.isArray(rawImg) && rawImg.length > 0) rawImg = rawImg[0];
             const imgPath = rawImg ? (rawImg.startsWith('http') || rawImg.startsWith('data:') ? rawImg : '/' + rawImg) : '/images/akomodasi/cabin1/a.webp';
-            const dateStr = `${formatDateFriendly(b.check_in_date)} - ${formatDateFriendly(b.check_out_date)}`;
+            const hasNonContiguousDates = Array.isArray(b.booked_dates) && b.booked_dates.length > 0;
+            const dateStr = hasNonContiguousDates
+                ? b.booked_dates.map(d => formatDateFriendly(d)).join(', ')
+                : `${formatDateFriendly(b.check_in_date)} - ${formatDateFriendly(b.check_out_date)}`;
             const paxText = isCorp && b.jumlah_pax ? ` (${b.jumlah_pax} pax)` : '';
             const itemTitle = (unit.judul || 'Akomodasi') + paxText;
             const statusLabel = b.status === 'refunded' ? 'Dana Dikembalikan (Refund)' : 'Dibatalkan / Kedaluwarsa';
@@ -558,62 +573,29 @@ function initCountdownTimers() {
     }, 1000);
 }
 
-// Helper to determine date type in frontend
-function getDateTypeFrontend(dateObj, settings) {
-    const year = dateObj.getFullYear();
-    const month = String(dateObj.getMonth() + 1).padStart(2, '0');
-    const day = String(dateObj.getDate()).padStart(2, '0');
-    const dateString = `${year}-${month}-${day}`;
-    
-    const daysIndo = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', "Jum'at", 'Sabtu'];
-    const dayName = daysIndo[dateObj.getDay()];
+let reschedPickerCtrl = null;
+let currentReschedBookingNo = '';
+let currentReschedMalam = 1;
+let reloadAfterReschedSuccess = false;
 
-    // 1. Check Highseason
-    const hsSettings = settings.filter(d => d.type === 'highseason');
-    for (let hs of hsSettings) {
-        if (hs.dates && hs.dates.includes(dateString)) return 'highseason';
-    }
-
-    // 2. Check Weekend
-    const weSetting = settings.find(d => d.type === 'weekend');
-    if (weSetting && weSetting.dates) {
-        if (weSetting.dates.includes(dateString) || weSetting.dates.includes(dayName)) return 'weekend';
-    }
-
-    return 'weekday';
-}
-
-function ajukanReschedule(bookingNo, accommodationId, bookingId, malam, checkInDateStr, isCorporate) {
-    // Reset state
-    selectedNewCheckin = null;
+function ajukanReschedule(bookingNo, accommodationId, bookingId, malam, checkInDateStr, isCorporate, checkOutDateStr, explicitBookedDates) {
     currentReschedBookingNo = bookingNo;
     currentReschedMalam = malam;
-    
-    // Parse checkInDateStr to originalCheckinDateObj
-    let originalCheckinDateObj = null;
-    if (checkInDateStr) {
-        // format is YYYY-MM-DD
-        const parts = checkInDateStr.split('T')[0].split('-');
-        if (parts.length === 3) {
-            originalCheckinDateObj = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
-        }
-    }
 
     const submitBtn = document.getElementById('btnSubmitReschedule');
     submitBtn.disabled = true;
     submitBtn.style.cursor = 'not-allowed';
     submitBtn.style.opacity = '.5';
     document.getElementById('reschedPreview').style.display = 'none';
+    document.getElementById('reschedQuotaBar').innerHTML = '';
     document.getElementById('reschedDatepickerPesanan').value = '';
     document.getElementById('reschedDurasi').textContent = malam + ' malam';
 
-    // Destroy existing flatpickr
-    if (reschedFlatpickr) {
-        reschedFlatpickr.destroy();
-        reschedFlatpickr = null;
+    if (reschedPickerCtrl) {
+        reschedPickerCtrl.destroy();
+        reschedPickerCtrl = null;
     }
 
-    // Show modal first
     const modal = document.getElementById('modalReschedule');
     modal.classList.add('active');
 
@@ -623,7 +605,6 @@ function ajukanReschedule(bookingNo, accommodationId, bookingId, malam, checkInD
     dateInput.disabled = true;
     if (loadingIcon) loadingIcon.style.display = 'block';
 
-    // Fetch booked dates
     fetch(`/reservasi/booked-dates/${accommodationId}?exclude_booking_id=${bookingId}&is_corporate=${isCorporate ? 1 : 0}`)
         .then(r => r.json())
         .then(data => {
@@ -633,133 +614,58 @@ function ajukanReschedule(bookingNo, accommodationId, bookingId, malam, checkInD
 
             const bookedDates = data.booked_dates || [];
             const dateSettings = data.date_settings || [];
-            
-            // Determine the rate type of the original checkin
-            let originalType = 'weekday';
-            if (originalCheckinDateObj) {
-                originalType = getDateTypeFrontend(originalCheckinDateObj, dateSettings);
+
+            let originalDates = window.LandeuhReschedulePicker.expandNightRange(checkInDateStr, checkOutDateStr, explicitBookedDates);
+            if (originalDates.length === 0 && checkInDateStr) {
+                const startObj = window.LandeuhReschedulePicker.parseYmd(checkInDateStr);
+                if (startObj) {
+                    for (let i = 0; i < (malam || 1); i++) {
+                        const d = new Date(startObj);
+                        d.setDate(d.getDate() + i);
+                        originalDates.push(window.LandeuhReschedulePicker.toYmd(d));
+                    }
+                }
             }
-            
+
             if (data.is_same_price) {
-                document.getElementById('reschedRulesText').innerHTML = '• Tanggal yang dipilih harus tersedia (tidak ada booking lain).<br>• Karena harga tipe akomodasi/paket ini di setiap waktu sama, Anda bebas memilih tanggal mana saja (bebas lintas tipe hari).';
+                document.getElementById('reschedRulesText').innerHTML =
+                    '• Tanggal yang dipilih harus tersedia (bebas pilih kategori hari karena harga semua hari sama).';
             } else {
-                document.getElementById('reschedRulesText').innerHTML = '• Tanggal yang dipilih harus tersedia (tidak ada booking lain, dan harus sesuai kawasan waktu check-in anda)<br>• Kawasan waktu check-in anda adalah <strong id="reschedRateType" style="text-transform:capitalize">' + originalType + '</strong>';
+                document.getElementById('reschedRulesText').innerHTML =
+                    '• Pilih tanggal satu per satu sesuai kuota kategori hari (Weekday / Weekend / Highseason) pesanan Anda.<br>• Jika kuota satu kategori sudah terpenuhi, tanggal kategori tersebut otomatis dinonaktifkan.';
             }
 
-            reschedFlatpickr = flatpickr('#reschedDatepickerPesanan', {
-                locale: 'id',
-                dateFormat: 'Y-m-d',
-                minDate: 'today',
-                disable: [
-                    function(date) {
-                        const today = new Date();
-                        today.setHours(0,0,0,0);
-                        const h3Date = new Date(today);
-                        h3Date.setDate(today.getDate() + 3);
-                        
-                        if (date >= today && date < h3Date) return true;
-                        
-                        // Check if the date type matches the original booking's date type
-                        const currentType = getDateTypeFrontend(date, dateSettings);
-                        if (!data.is_same_price && currentType !== originalType) return true;
-
-                        // Check if ALL nights from this check-in date are available
-                        for (let i = 0; i < malam; i++) {
-                            const d = new Date(date);
-                            d.setDate(d.getDate() + i);
-                            const str = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
-                            if (bookedDates.includes(str)) return true;
-                        }
-                        return false;
-                    }
-                ],
-                onDayCreate: function(dObj, dStr, fp, dayElem) {
-                    const date = dayElem.dateObj;
-                    const today = new Date();
-                    today.setHours(0, 0, 0, 0);
-                    const h3Date = new Date(today);
-                    h3Date.setDate(today.getDate() + 3);
-                    
-                    if (date < today) return; // Skip styling for past dates (keeps default flatpickr disabled style)
-
-                    const currentType = getDateTypeFrontend(date, dateSettings);
-                    dayElem.classList.add('date-' + currentType);
-
-                    let isUnpickable = false;
-
-                    if (date >= today && date < h3Date) {
-                        isUnpickable = true;
-                        dayElem.classList.add('h3-blocked');
-                        dayElem.innerHTML = `<span style="text-decoration: line-through; font-size: 0.72em; font-weight: bold; line-height: 1;">H-3</span>`;
-                    } else if (!data.is_same_price && currentType !== originalType) {
-                        isUnpickable = true;
-                        dayElem.classList.add('date-mismatch');
-                    } else {
-                        // Check if it's booked
-                        let isBooked = false;
-                        for (let i = 0; i < malam; i++) {
-                            const d = new Date(date);
-                            d.setDate(d.getDate() + i);
-                            const str = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
-                            if (bookedDates.includes(str)) {
-                                isBooked = true;
-                                break;
-                            }
-                        }
-                        if (isBooked) {
-                            isUnpickable = true;
-                            dayElem.classList.add('booked-date');
-                        }
-                    }
-
-                    if (isUnpickable) {
-                        dayElem.classList.add('date-unpickable');
-                    } else {
-                        dayElem.classList.add('date-pickable');
-                    }
+            reschedPickerCtrl = window.LandeuhReschedulePicker.create({
+                inputEl: '#reschedDatepickerPesanan',
+                quotaEl: document.getElementById('reschedQuotaBar'),
+                previewEl: document.getElementById('reschedPreview'),
+                bookedDates,
+                dateSettings,
+                originalDates,
+                fallbackMalam: malam,
+                isSamePrice: !!data.is_same_price,
+                enforceH3: true,
+                onStateChange: ({ valid }) => {
+                    submitBtn.disabled = !valid;
+                    submitBtn.style.cursor = valid ? 'pointer' : 'not-allowed';
+                    submitBtn.style.opacity = valid ? '1' : '.5';
                 },
-                onChange: function(selectedDates) {
-                    if (selectedDates.length > 0) {
-                        selectedNewCheckin = selectedDates[0];
-                        const co = new Date(selectedNewCheckin);
-                        co.setDate(co.getDate() + malam);
-
-                        const days = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
-                        const months = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
-                        const fmtDate = (d) => `${days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
-
-                        document.getElementById('reschedNewCI').textContent = fmtDate(selectedNewCheckin);
-                        document.getElementById('reschedNewCO').textContent = fmtDate(co);
-                        document.getElementById('reschedNewMalam').textContent = malam;
-                        document.getElementById('reschedPreview').style.display = 'block';
-
-                        submitBtn.disabled = false;
-                        submitBtn.style.cursor = 'pointer';
-                        submitBtn.style.opacity = '1';
-                    }
+                onAlert: (title, message) => {
+                    showUserAlertModal({ type: 'warning', title, message });
                 },
-                inline: true
             });
         })
         .catch(err => {
-            const dateInput = document.getElementById('reschedDatepickerPesanan');
-            const loadingIcon = document.getElementById('reschedLoading');
             dateInput.placeholder = 'Gagal memuat kalender';
             dateInput.disabled = true;
             if (loadingIcon) loadingIcon.style.display = 'none';
             console.error('Failed to fetch booked dates:', err);
-            alert('Gagal memuat ketersediaan tanggal.');
+            showUserAlertModal({ type: 'error', title: 'Gagal Memuat Kalender', message: 'Gagal memuat ketersediaan tanggal.' });
         });
 }
 
-let reschedFlatpickr = null;
-let selectedNewCheckin = null;
-let currentReschedBookingNo = '';
-let currentReschedMalam = 1;
-let reloadAfterReschedSuccess = false;
-
 function submitReschedule() {
-    if (!selectedNewCheckin) return;
+    if (!reschedPickerCtrl || !reschedPickerCtrl.isComplete()) return;
 
     const submitBtn = document.getElementById('btnSubmitReschedule');
     const origText = submitBtn.textContent;
@@ -767,7 +673,7 @@ function submitReschedule() {
     submitBtn.disabled = true;
     submitBtn.style.opacity = '.6';
 
-    const ciStr = selectedNewCheckin.getFullYear() + '-' + String(selectedNewCheckin.getMonth()+1).padStart(2,'0') + '-' + String(selectedNewCheckin.getDate()).padStart(2,'0');
+    const selectedDates = reschedPickerCtrl.getSelectedDates();
 
     fetch('/reservasi/reschedule', {
         method: 'POST',
@@ -777,7 +683,7 @@ function submitReschedule() {
         },
         body: JSON.stringify({
             no_pesanan: currentReschedBookingNo,
-            new_check_in: ciStr
+            selected_dates: selectedDates
         })
     })
     .then(res => res.json())
@@ -802,7 +708,7 @@ function submitReschedule() {
             }
             modal.classList.add('active');
         } else {
-            alert('Gagal mengajukan reschedule: ' + data.message);
+            showUserAlertModal({ type: 'error', title: 'Pengajuan Gagal', message: data.message || 'Gagal mengajukan reschedule.' });
             submitBtn.textContent = origText;
             submitBtn.disabled = false;
             submitBtn.style.opacity = '1';
@@ -810,7 +716,7 @@ function submitReschedule() {
     })
     .catch(err => {
         console.error('Error:', err);
-        alert('Terjadi kesalahan koneksi.');
+        showUserAlertModal({ type: 'error', title: 'Kesalahan Koneksi', message: 'Terjadi kesalahan koneksi. Silakan coba lagi.' });
         submitBtn.textContent = origText;
         submitBtn.disabled = false;
         submitBtn.style.opacity = '1';
@@ -900,220 +806,6 @@ document.addEventListener('click', function(e) {
 @media(max-width:480px){
     /* Modal Reschedule Fix */
     .modal-box { padding: 1.5rem 1rem 1.5rem !important; width: 96% !important; }
-}
-
-/* Datepicker Custom Styles */
-.flatpickr-calendar.inline {
-    margin: 0 auto !important; /* Center the calendar to remove empty space */
-    width: 100% !important; 
-    padding: 12px 8px !important; 
-    box-sizing: border-box !important;
-}
-.flatpickr-days { width: 100% !important; }
-.dayContainer { 
-    width: 100% !important; 
-    min-width: 0 !important; 
-    max-width: 100% !important; 
-    display: grid !important;
-    grid-template-columns: repeat(7, 1fr) !important;
-    gap: 5px !important;
-    box-sizing: border-box !important;
-}
-.flatpickr-weekdaycontainer { 
-    display: grid !important; 
-    grid-template-columns: repeat(7, 1fr) !important; 
-    gap: 5px !important;
-    width: 100% !important; 
-    padding: 0 !important; 
-    box-sizing: border-box !important; 
-}
-.flatpickr-weekday { 
-    width: 100% !important;
-    text-align: center !important;
-    font-size: 0.82rem !important;
-    font-weight: 600 !important;
-}
-.flatpickr-day {
-    max-width: none !important;
-    width: 100% !important;
-    height: 38px !important;
-    line-height: 1 !important;
-    margin: 0 !important;
-    box-sizing: border-box !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    border-radius: 8px !important; /* Kotak rounded dikit, tidak lonjong */
-    font-size: 0.88rem !important;
-    transition: all 0.15s ease !important;
-}
-
-/* ── 1. Tanggal BISA DIPICK (Available) - Kontras, Tegas & Jelas ── */
-.flatpickr-day.date-pickable {
-    cursor: pointer !important;
-    font-weight: 700 !important;
-    border-width: 1px !important;
-    border-style: solid !important;
-    opacity: 1 !important;
-}
-
-/* Weekday Pickable (Hijau Kontras) */
-.flatpickr-day.date-pickable.date-weekday {
-    background-color: #10b981 !important;
-    border-color: #059669 !important;
-    color: #ffffff !important;
-    box-shadow: 0 2px 4px rgba(16, 185, 129, 0.25) !important;
-}
-.flatpickr-day.date-pickable.date-weekday:hover {
-    background-color: #059669 !important;
-    border-color: #047857 !important;
-    color: #ffffff !important;
-    transform: scale(1.04) !important;
-    z-index: 2 !important;
-}
-
-/* Weekend Pickable (Oranye Kontras) */
-.flatpickr-day.date-pickable.date-weekend {
-    background-color: #f59e0b !important;
-    border-color: #d97706 !important;
-    color: #ffffff !important;
-    box-shadow: 0 2px 4px rgba(245, 158, 11, 0.25) !important;
-}
-.flatpickr-day.date-pickable.date-weekend:hover {
-    background-color: #d97706 !important;
-    border-color: #b45309 !important;
-    color: #ffffff !important;
-    transform: scale(1.04) !important;
-    z-index: 2 !important;
-}
-
-/* Highseason Pickable (Merah Kontras) */
-.flatpickr-day.date-pickable.date-highseason {
-    background-color: #ef4444 !important;
-    border-color: #dc2626 !important;
-    color: #ffffff !important;
-    box-shadow: 0 2px 4px rgba(239, 68, 68, 0.25) !important;
-}
-.flatpickr-day.date-pickable.date-highseason:hover {
-    background-color: #dc2626 !important;
-    border-color: #b91c1c !important;
-    color: #ffffff !important;
-    transform: scale(1.04) !important;
-    z-index: 2 !important;
-}
-
-/* Selected Date */
-.flatpickr-day.selected,
-.flatpickr-day.date-pickable.selected {
-    color: #ffffff !important;
-    font-weight: 800 !important;
-    transform: scale(1.04) !important;
-    z-index: 2 !important;
-}
-.flatpickr-day.date-weekday.selected,
-.flatpickr-day.date-pickable.date-weekday.selected {
-    background-color: #047857 !important;
-    border-color: #064e3b !important;
-    box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #047857 !important;
-}
-.flatpickr-day.date-weekend.selected,
-.flatpickr-day.date-pickable.date-weekend.selected {
-    background-color: #b45309 !important;
-    border-color: #78350f !important;
-    box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #b45309 !important;
-}
-.flatpickr-day.date-highseason.selected,
-.flatpickr-day.date-pickable.date-highseason.selected {
-    background-color: #b91c1c !important;
-    border-color: #7f1d1d !important;
-    box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #b91c1c !important;
-}
-
-/* ── 2. Tanggal GABISA DIPICK (Disabled) - Agak Pucat (Disable) ── */
-.flatpickr-day.date-unpickable,
-.flatpickr-day.date-mismatch,
-.flatpickr-day.booked-date,
-.flatpickr-day.h3-blocked,
-.flatpickr-day.flatpickr-disabled {
-    cursor: not-allowed !important;
-    transform: none !important;
-    box-shadow: none !important;
-}
-
-/* Weekday Disabled (Hijau Pucat) */
-.flatpickr-day.date-unpickable.date-weekday,
-.flatpickr-day.date-weekday.date-mismatch,
-.flatpickr-day.date-weekday.booked-date,
-.flatpickr-day.date-weekday.h3-blocked,
-.flatpickr-day.date-weekday.flatpickr-disabled {
-    background-color: #e6f9f0 !important;
-    color: #047857 !important;
-    border-color: transparent !important;
-    opacity: 0.55 !important;
-}
-
-/* Weekend Disabled (Oranye Pucat) */
-.flatpickr-day.date-unpickable.date-weekend,
-.flatpickr-day.date-weekend.date-mismatch,
-.flatpickr-day.date-weekend.booked-date,
-.flatpickr-day.date-weekend.h3-blocked,
-.flatpickr-day.date-weekend.flatpickr-disabled {
-    background-color: #fef3c7 !important;
-    color: #b45309 !important;
-    border-color: transparent !important;
-    opacity: 0.55 !important;
-}
-
-/* Highseason Disabled (Merah Pucat) */
-.flatpickr-day.date-unpickable.date-highseason,
-.flatpickr-day.date-highseason.date-mismatch,
-.flatpickr-day.date-highseason.booked-date,
-.flatpickr-day.date-highseason.h3-blocked,
-.flatpickr-day.date-highseason.flatpickr-disabled {
-    background-color: #fee2e2 !important;
-    color: #b91c1c !important;
-    border-color: transparent !important;
-    opacity: 0.55 !important;
-}
-
-/* Khusus Booked Date (coret teks) */
-.flatpickr-day.booked-date {
-    text-decoration: line-through !important;
-}
-
-/* Khusus H-3 Blocked */
-.flatpickr-day.h3-blocked {
-    cursor: not-allowed !important;
-}
-
-/* Past & Adjacent Month Days */
-.flatpickr-day.prevMonthDay, .flatpickr-day.nextMonthDay {
-    opacity: 0.25 !important;
-    cursor: not-allowed !important;
-    background: transparent !important;
-    border-color: transparent !important;
-    color: #cbd5e1 !important;
-}
-.flatpickr-day.today {
-    border-color: transparent;
-}
-
-/* Responsive Mobile & Desktop */
-@media (max-width: 480px) {
-    .flatpickr-calendar.inline {
-        padding: 8px 4px !important;
-    }
-    .dayContainer, .flatpickr-weekdaycontainer {
-        gap: 3px !important;
-    }
-    .flatpickr-day {
-        height: 34px !important;
-        border-radius: 6px !important;
-        font-size: 0.8rem !important;
-    }
-    .flatpickr-weekday {
-        font-size: 0.75rem !important;
-    }
 }
 </style>
 @endpush

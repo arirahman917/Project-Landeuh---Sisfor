@@ -188,10 +188,10 @@
                 <td class="px-3 py-3 text-stone-700 text-xs">${p.akomodasi}<br><span class="text-stone-400">${p.akomodasiCap}</span></td>
                 <td class="px-3 py-3 text-center text-stone-800 font-semibold text-xs">${p.malam} mlm</td>
                 <td class="px-3 py-3 text-stone-700 text-xs leading-relaxed">
-                    ${p.checkin} —<br>${p.checkout}
+                    ${p.scheduleSummary ? `<span class="font-semibold text-stone-800">${p.scheduleSummary}</span>` : `${p.checkin} —<br>${p.checkout}`}
                 </td>
                 <td class="px-3 py-3 text-amber-700 text-xs font-semibold leading-relaxed">
-                    ${p.rescheduleCheckin} —<br>${p.rescheduleCheckout}
+                    ${p.rescheduleSummary ? p.rescheduleSummary : `${p.rescheduleCheckin} —<br>${p.rescheduleCheckout}`}
                 </td>
                 <td class="px-3 py-3 text-stone-800 font-semibold text-xs whitespace-nowrap">${p.tanggalDipesan}</td>
                 <td class="px-3 py-3 text-right text-stone-800 font-semibold text-xs whitespace-nowrap">
@@ -441,8 +441,8 @@
                 <div><span class="text-stone-400 text-xs">Akomodasi</span><br><strong>${p.akomodasi} ${p.akomodasiCap}</strong></div>
                 <div><span class="text-stone-400 text-xs">Tanggal Booking</span><br><strong>${p.tanggalDipesan}</strong></div>
                 <div><span class="text-stone-400 text-xs">Durasi</span><br><strong>${p.malam} malam</strong></div>
-                <div><span class="text-stone-400 text-xs">CI/CO Lama</span><br><strong>${p.checkin} — ${p.checkout}</strong></div>
-                <div><span class="text-stone-400 text-xs">CI/CO Ajuan</span><br><strong class="text-amber-600">${p.rescheduleCheckin} — ${p.rescheduleCheckout}</strong></div>
+                <div><span class="text-stone-400 text-xs">CI/CO Lama</span><br><strong>${p.scheduleSummary || `${p.checkin} — ${p.checkout}`}</strong></div>
+                <div><span class="text-stone-400 text-xs">CI/CO Ajuan</span><br><strong class="text-amber-600">${p.rescheduleSummary || `${p.rescheduleCheckin} — ${p.rescheduleCheckout}`}</strong></div>
                 <div><span class="text-stone-400 text-xs">Total Bayar</span><br><strong>IDR ${fmt(p.total)}</strong></div>
                 <div><span class="text-stone-400 text-xs">Metode</span><br><strong>${p.metode}</strong></div>
                 <div class="col-span-2"><span class="text-stone-400 text-xs">Status</span><br>${statusBadge(p.status)}</div>

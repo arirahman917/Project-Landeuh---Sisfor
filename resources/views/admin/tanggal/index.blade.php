@@ -497,7 +497,11 @@
                 if (typeof showToast === 'function') showToast('Tanggal berhasil diperbarui.');
             }).catch(err => {
                 console.error(err);
-                alert('Gagal menyimpan data.');
+                showAdminAlertModal({
+                    type: 'error',
+                    title: 'Gagal Menyimpan Data',
+                    message: 'Terjadi kesalahan saat menyimpan pengaturan tanggal.'
+                });
             });
         };
 
@@ -521,7 +525,11 @@
             })
             .catch(err => {
                 console.error(err);
-                alert('Gagal memeriksa konflik pesanan.');
+                showAdminAlertModal({
+                    type: 'error',
+                    title: 'Gagal Memeriksa Bentrokan',
+                    message: 'Gagal memeriksa konflik pesanan pada tanggal tersebut.'
+                });
             });
         } else {
             proceedSave();
@@ -556,8 +564,6 @@
         const proceedBtn = document.getElementById('btnForceProceedConflict');
         const countLabel = document.getElementById('conflictCountLabel');
 
-        function fmtDate(d) { if (!d) return d; const p = d.split('-'); return p.length === 3 ? `${p[2]}-${p[1]}-${p[0]}` : d; }
-
         countLabel.textContent = `Tersisa ${conflicts.length} bentrokan`;
 
         if (conflicts.length === 0) {
@@ -576,222 +582,13 @@
         proceedBtn.disabled = true;
         proceedBtn.className = 'px-8 py-2.5 rounded-full text-sm font-bold text-white bg-stone-400 cursor-not-allowed transition-all shadow-sm';
 
-        container.innerHTML = conflicts.map(p => {
-            const cleanPhone = p.pemesanTelp.replace(/^0/, '62').replace(/[-+\s]/g, '');
-            const waMsg = encodeURIComponent(`Halo Kak ${p.pemesanNama}, kami dari Landeuh Village. Mengenai pemesanan Kakak dengan nomor #${p.noPesanan} untuk akomodasi ${p.akomodasi} pada tanggal ${fmtDate(p.checkin)} s.d ${fmtDate(p.checkout)}, kami ingin menginfokan bahwa terdapat agenda libur kawasan pada tanggal tersebut. Apakah boleh kami bantu untuk reschedule ke tanggal alternatif? Terima kasih.`);
-            const waUrl = `https://wa.me/${cleanPhone}?text=${waMsg}`;
-
-            return `
-                <div class="p-4 rounded-2xl border border-stone-200 bg-stone-50 flex flex-col gap-3">
-                    <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                        <div class="min-w-0 pr-1">
-                            <span class="text-[10px] font-bold text-white bg-red-500 px-2 py-0.5 rounded shadow-sm uppercase">${p.noPesanan}</span>
-                            <h4 class="text-sm font-bold text-stone-800 mt-1.5 break-words">${p.pemesanNama} <span class="font-normal text-xs text-stone-500">(${p.pemesanTelp})</span></h4>
-                            <p class="text-xs text-stone-600 mt-1">Unit: <strong>${p.akomodasi}</strong> · Jadwal: <strong>${fmtDate(p.checkin)} &rarr; ${fmtDate(p.checkout)}</strong></p>
-                        </div>
-                        <div class="flex gap-2 shrink-0 self-end sm:self-start">
-                            <a href="${waUrl}" target="_blank" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs flex items-center gap-1 transition shadow-sm">
-                                <iconify-icon icon="lucide:message-square"></iconify-icon> WA
-                            </a>
-                            <button id="btn-resched-trigger-${p.id}" onclick="initConflictItemReschedule(${p.id}, '${p.checkin}', '${p.checkout}', ${p.accommodation_id}, ${p.corporate_package_id}, ${p.is_corporate})" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs flex items-center gap-1 transition shadow-sm">
-                                <iconify-icon icon="lucide:calendar-range"></iconify-icon> Reschedule
-                            </button>
-                        </div>
-                    </div>
-                    
-                    <div id="resched-form-${p.id}" class="hidden p-3 rounded-xl bg-white border border-stone-200/80 mt-1 flex flex-col gap-3 animate-[modalIn_0.2s_ease-out]">
-                        <div class="flex items-center gap-2">
-                            <span class="text-xs font-bold text-stone-600">Pilih Tanggal Baru:</span>
-                            <input type="text" id="resched-input-${p.id}" class="hidden">
-                            <button type="button" id="btn-dates-picker-${p.id}" class="px-3 py-1.5 border border-stone-300 rounded-lg text-xs font-semibold text-stone-700 bg-stone-50 hover:bg-stone-100 flex items-center gap-1.5 transition">
-                                <iconify-icon icon="lucide:calendar"></iconify-icon> Pilih Tanggal Check-in & Check-out
-                            </button>
-                        </div>
-                        <div class="flex justify-end gap-2">
-                            <button onclick="document.getElementById('resched-form-${p.id}').classList.add('hidden')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-stone-100 text-stone-600 hover:bg-stone-200 transition">Batal</button>
-                            <button id="btn-resched-save-${p.id}" disabled onclick="saveConflictItemReschedule(${p.id})" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-stone-300 text-stone-500 cursor-not-allowed transition">Simpan Tanggal</button>
-                        </div>
-                    </div>
-                </div>
-            `;
-        }).join('');
+        container.innerHTML = conflicts.map(p => window.LandeuhReschedulePicker.buildAdminConflictCardHtml(p, {
+            prefix: 'tgl',
+            waReason: 'terdapat agenda libur kawasan pada tanggal tersebut',
+            onRefresh: recheckConflictsAfterReschedule,
+            onAlert: (type, title, message) => showAdminAlertModal({ type, title, message }),
+        })).join('');
     }
-
-    window.initConflictItemReschedule = function(bookingId, checkin, checkout, accomId, pkgId, isCorp) {
-        const startOrig = new Date(checkin);
-        const endOrig = new Date(checkout);
-        const origNights = Math.round((endOrig - startOrig) / (1000 * 60 * 60 * 24));
-        window[`origNights_${bookingId}`] = origNights;
-
-        const form = document.getElementById(`resched-form-${bookingId}`);
-        form.classList.toggle('hidden');
-        if (form.classList.contains('hidden')) return;
-
-        const input = document.getElementById(`resched-input-${bookingId}`);
-        const btn = document.getElementById(`btn-dates-picker-${bookingId}`);
-        const saveBtn = document.getElementById(`btn-resched-save-${bookingId}`);
-
-        const targetId = isCorp ? pkgId : accomId;
-
-        fetch(`/reservasi/booked-dates/${targetId}?exclude_booking_id=${bookingId}&is_corporate=${isCorp ? 1 : 0}`)
-        .then(res => res.json())
-        .then(data => {
-            const disabledDates = data.booked_dates || [];
-
-            if (window[`fp_resched_${bookingId}`]) window[`fp_resched_${bookingId}`].destroy();
-
-            window[`fp_resched_${bookingId}`] = flatpickr(input, {
-                mode: 'range',
-                minDate: 'today',
-                positionElement: btn,
-                disable: [
-                    function(date) {
-                        let y = date.getFullYear();
-                        let m = String(date.getMonth() + 1).padStart(2, '0');
-                        let d = String(date.getDate()).padStart(2, '0');
-                        let dateStr = `${y}-${m}-${d}`;
-
-                        const fpInstance = window[`fp_resched_${bookingId}`];
-                        const selected = (fpInstance && fpInstance.selectedDates) ? fpInstance.selectedDates : [];
-
-                        if (selected && selected.length === 1) {
-                            const start = new Date(selected[0]);
-                            start.setHours(0, 0, 0, 0);
-
-                            const cur = new Date(date);
-                            cur.setHours(0, 0, 0, 0);
-
-                            if (cur <= start) {
-                                return true;
-                            }
-
-                            for (let dt = new Date(start); dt < cur; dt.setDate(dt.getDate() + 1)) {
-                                let sy = dt.getFullYear();
-                                let sm = String(dt.getMonth() + 1).padStart(2, '0');
-                                let sd = String(dt.getDate()).padStart(2, '0');
-                                let sStr = `${sy}-${sm}-${sd}`;
-                                if (disabledDates.includes(sStr)) {
-                                    return true;
-                                }
-                            }
-                            return false;
-                        }
-
-                        return disabledDates.includes(dateStr);
-                    }
-                ],
-                onDayCreate: function(dObj, dStr, fp, dayElem) {
-                    let y = dayElem.dateObj.getFullYear();
-                    let m = String(dayElem.dateObj.getMonth() + 1).padStart(2, '0');
-                    let d = String(dayElem.dateObj.getDate()).padStart(2, '0');
-                    let dateStr = `${y}-${m}-${d}`;
-                    if (disabledDates.includes(dateStr)) {
-                        dayElem.classList.add('booked-date');
-                    }
-                },
-                onChange: function(selectedDates, dateStr, instance) {
-                    btn.innerHTML = `<iconify-icon icon="lucide:calendar"></iconify-icon> ${dateStr}`;
-                    if (selectedDates.length === 2) {
-                        let start = new Date(selectedDates[0]);
-                        start.setHours(12,0,0,0);
-                        let end = new Date(selectedDates[1]);
-                        end.setHours(12,0,0,0);
-                        
-                        let hasBlockedDate = false;
-                        for (let dt = new Date(start); dt < end; dt.setDate(dt.getDate() + 1)) {
-                            let sy = dt.getFullYear();
-                            let sm = String(dt.getMonth() + 1).padStart(2, '0');
-                            let sd = String(dt.getDate()).padStart(2, '0');
-                            let sStr = `${sy}-${sm}-${sd}`;
-                            if (disabledDates.includes(sStr)) {
-                                hasBlockedDate = true;
-                                break;
-                            }
-                        }
-
-                        if (hasBlockedDate) {
-                            alert('Beberapa tanggal di dalam rentang yang Anda pilih sudah terisi. Silakan pilih rentang tanggal lain.');
-                            saveBtn.disabled = true;
-                            saveBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-stone-300 text-stone-500 cursor-not-allowed transition';
-                        } else {
-                            saveBtn.disabled = false;
-                            saveBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-green-600 text-white hover:bg-green-700 transition shadow-sm';
-                        }
-                    } else {
-                        saveBtn.disabled = true;
-                        saveBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-stone-300 text-stone-500 cursor-not-allowed transition';
-                    }
-                }
-            });
-
-            window[`fp_resched_${bookingId}`].jumpToDate(checkin);
-
-            btn.onclick = function(e) {
-                e.stopPropagation();
-                window[`fp_resched_${bookingId}`].toggle();
-            };
-
-            setTimeout(() => {
-                window[`fp_resched_${bookingId}`].open();
-            }, 50);
-        })
-        .catch(err => {
-            console.error(err);
-            alert('Gagal mengambil tanggal ketersediaan.');
-        });
-    };
-
-    window.saveConflictItemReschedule = function(bookingId) {
-        const input = document.getElementById(`resched-input-${bookingId}`);
-        const dates = input.value.split(' to ');
-        if (dates.length !== 2) {
-            alert('Pilih tanggal check-in dan check-out yang valid.');
-            return;
-        }
-
-        const start = new Date(dates[0]);
-        const end = new Date(dates[1]);
-        const selectedNights = Math.round((end - start) / (1000 * 60 * 60 * 24));
-        const origNights = window[`origNights_${bookingId}`];
-
-        if (selectedNights !== origNights) {
-            alert(`Durasi menginap harus sama dengan pesanan awal yaitu ${origNights} malam. Saat ini Anda memilih ${selectedNights} malam.`);
-            return;
-        }
-
-        const saveBtn = document.getElementById(`btn-resched-save-${bookingId}`);
-        saveBtn.disabled = true;
-        saveBtn.innerHTML = '<iconify-icon icon="lucide:loader-2" class="animate-spin text-sm"></iconify-icon>';
-
-        fetch('/admin/pesanan/force-reschedule', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-            },
-            body: JSON.stringify({
-                booking_id: bookingId,
-                check_in_date: dates[0],
-                check_out_date: dates[1]
-            })
-        })
-        .then(res => res.json())
-        .then(data => {
-            if (data.success) {
-                recheckConflictsAfterReschedule();
-            } else {
-                alert('Gagal memindahkan jadwal: ' + data.message);
-                saveBtn.disabled = false;
-                saveBtn.innerHTML = 'Simpan Tanggal';
-            }
-        })
-        .catch(err => {
-            console.error(err);
-            alert('Terjadi kesalahan jaringan.');
-            saveBtn.disabled = false;
-            saveBtn.innerHTML = 'Simpan Tanggal';
-        });
-    };
 
     function recheckConflictsAfterReschedule() {
         const dates = window.currentConflictDates;
@@ -809,7 +606,11 @@
         })
         .catch(err => {
             console.error(err);
-            alert('Gagal menyegarkan daftar bentrokan.');
+            showAdminAlertModal({
+                type: 'error',
+                title: 'Gagal Menyegarkan Bentrokan',
+                message: 'Gagal menyegarkan daftar bentrokan pesanan.'
+            });
         });
     }
 

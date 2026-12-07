@@ -300,8 +300,10 @@
         $total_kamar = $booking->total - $total_anak - $total_dewasa;
         
         // Format Rupiah
-        function rp($angka) {
-            return 'IDR ' . number_format($angka, 0, ',', '.');
+        if (!function_exists('rp')) {
+            function rp($angka) {
+                return 'IDR ' . number_format($angka, 0, ',', '.');
+            }
         }
         
         // Format Tanggal
@@ -337,12 +339,20 @@
         }
 
         $nightsBreakdown = [];
-        $currentDate = \Carbon\Carbon::parse($booking->check_in_date);
+        $nightDatesList = $booking->nightDates();
+        if (empty($nightDatesList)) {
+            $nightDatesList = \App\Support\ReservationAvailability::expandNightRange(
+                \Carbon\Carbon::parse($booking->check_in_date),
+                \Carbon\Carbon::parse($booking->check_out_date)
+            );
+        }
+        $isNonContiguous = !$booking->isContiguousSchedule();
         $hargaWeekday = $unit ? floatval($unit->harga_weekday) : 0;
         $hargaWeekend = $unit ? floatval($unit->harga_weekend) : 0;
         $hargaHighseason = $unit ? floatval($unit->harga_highseason) : 0;
 
-        for ($i = 0; $i < $malam; $i++) {
+        foreach ($nightDatesList as $nightYmd) {
+            $currentDate = \Carbon\Carbon::parse($nightYmd);
             $dateStr = $currentDate->format('Y-m-d');
             $dayName = $daysIndo[$currentDate->dayOfWeek];
             
@@ -384,8 +394,6 @@
                 'color' => $color,
                 'price' => $price
             ];
-
-            $currentDate->addDay();
         }
     ?>
 
@@ -441,6 +449,13 @@
                         <div class="schedule-time">Hingga 12:00</div>
                     </td>
                 </tr>
+                @if($isNonContiguous)
+                <tr>
+                    <td colspan="3" style="padding-top: 10px; font-size: 11px; color: #555; border-top: 1px dashed #d6cfc2;">
+                        <strong>Malam Menginap Terpilih:</strong> {{ $booking->formattedNightsSummary() }}
+                    </td>
+                </tr>
+                @endif
             </table>
         </div>
 

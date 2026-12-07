@@ -500,6 +500,7 @@
 
     $isPaid = in_array($booking->status, ['success', 'rescheduled', 'reschedule_pending'], true);
     $isRescheduled = ($isReschedule ?? false) || $booking->status === 'rescheduled';
+    $isNonContiguous = method_exists($booking, 'isContiguousSchedule') && !$booking->isContiguousSchedule();
 
     $accomName = $booking->accommodation
         ? $booking->accommodation->judul
@@ -651,6 +652,17 @@
                                     {{ $booking->malam }} Malam
                                 </td>
                             </tr>
+                            @if($isNonContiguous)
+                            <tr>
+                                <td class="summary-label" valign="top" style="padding:4px 8px 4px 0;vertical-align:top;font-size:16px;line-height:1.5;color:#27272a;">
+                                    Tanggal Menginap
+                                </td>
+                                <td class="summary-colon" valign="top" style="padding:4px 0;vertical-align:top;font-size:16px;line-height:1.5;color:#27272a;">:</td>
+                                <td class="summary-value" valign="top" style="padding:4px 0;vertical-align:top;font-size:16px;line-height:1.5;color:#18181b;">
+                                    {{ $booking->formattedNightsSummary() }}
+                                </td>
+                            </tr>
+                            @endif
                             <tr>
                                 <td class="summary-label" valign="top" style="padding:4px 8px 4px 0;vertical-align:top;font-size:16px;line-height:1.5;color:#27272a;">
                                     Nama Tamu

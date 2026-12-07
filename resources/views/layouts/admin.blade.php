@@ -172,6 +172,7 @@
     {{-- Scripts stack --}}
     <script src="{{ asset('vendor/flatpickr/flatpickr.min.js') }}"></script>
     <script src="{{ asset('vendor/flatpickr/id.js') }}"></script>
+    <x-reschedule-picker-assets />
     @stack('scripts')
 </body>
 </html>

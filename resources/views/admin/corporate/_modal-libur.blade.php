@@ -2,8 +2,8 @@
 <div id="modalLiburkanPaket"
     class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm hidden"
 >
-    <div class="relative w-full max-w-xl mx-4 bg-[#fdf6e3] rounded-3xl shadow-2xl border border-amber-200/60 overflow-hidden
-                animate-[modalIn_0.25s_ease-out_forwards]" style="font-family:'Georgia',serif;">
+    <div class="relative w-full max-w-2xl mx-4 bg-[#fdf6e3] rounded-3xl shadow-2xl border border-amber-200/60 overflow-hidden
+                animate-[modalIn_0.25s_ease-out_forwards] max-h-[92vh] flex flex-col" style="font-family:'Georgia',serif;">
         <div class="h-1 w-full bg-red-500"></div>
         <div class="flex items-center justify-between px-8 pt-7 pb-0">
             <div>
@@ -55,12 +55,12 @@
         </div>
 
         {{-- Conflict Content (Shown only if conflict exists) --}}
-        <div id="liburPaketConflictWrap" class="px-8 pt-5 pb-3 hidden">
+        <div id="liburPaketConflictWrap" class="px-6 sm:px-8 pt-5 pb-3 hidden overflow-y-auto flex-1">
             <div class="p-3 bg-red-50 text-red-700 rounded-xl border border-red-200 text-xs font-semibold mb-4 flex items-start gap-2">
                 <iconify-icon icon="lucide:triangle-alert" class="text-base shrink-0 mt-0.5"></iconify-icon>
                 <p class="leading-relaxed">Ditemukan pesanan aktif pada paket & tanggal terpilih. Silakan reschedule/hubungi tamu terlebih dahulu.</p>
             </div>
-            <div id="liburPaketConflictList" class="space-y-3 max-h-[220px] overflow-y-auto p-1">
+            <div id="liburPaketConflictList" class="space-y-3 p-0.5">
                 <!-- Conflicts list -->
             </div>
         </div>

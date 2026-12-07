@@ -140,12 +140,10 @@ class TanggalController extends Controller
         }
 
         $bookings = $query->get();
+        $dateSettings = DateSetting::all();
 
         $conflicts = [];
         foreach ($bookings as $b) {
-            $bIn = $b->check_in_date;
-            $bOut = $b->check_out_date;
-
             foreach ($targetDates as $dateStr) {
                 try {
                     $t = \Carbon\Carbon::parse($dateStr);
@@ -153,11 +151,17 @@ class TanggalController extends Controller
                     continue;
                 }
 
-                if ($t->greaterThanOrEqualTo($bIn) && $t->lessThan($bOut)) {
+                if ($b->coversDate($t->format('Y-m-d'))) {
                     $isCorporate = !is_null($b->corporate_package_id);
-                    $akomodasiLabel = $isCorporate 
+                    $targetUnit = $isCorporate ? $b->corporatePackage : $b->accommodation;
+                    $akomodasiLabel = $isCorporate
                         ? ($b->corporatePackage ? $b->corporatePackage->judul : 'Paket Corporate')
                         : ($b->accommodation ? $b->accommodation->judul : 'Kamar');
+
+                    $nights = $b->nightDates();
+                    $isSamePrice = $targetUnit
+                        ? ($targetUnit->harga_weekday == $targetUnit->harga_weekend && $targetUnit->harga_weekend == $targetUnit->harga_highseason)
+                        : false;
 
                     $conflicts[$b->id] = [
                         'id' => $b->id,
@@ -169,6 +173,12 @@ class TanggalController extends Controller
                         'akomodasi' => $akomodasiLabel,
                         'checkin' => $b->check_in_date->format('Y-m-d'),
                         'checkout' => $b->check_out_date->format('Y-m-d'),
+                        'malam' => max(1, count($nights) ?: (int) $b->malam),
+                        'booked_dates' => $nights,
+                        'is_contiguous' => $b->isContiguousSchedule(),
+                        'schedule_summary' => $b->formattedNightsSummary(),
+                        'category_counts' => \App\Support\ReservationAvailability::countByCategory($nights, $dateSettings),
+                        'is_same_price' => $isSamePrice,
                         'status' => $b->status,
                         'total' => $b->total,
                         'accommodation_id' => $b->accommodation_id,

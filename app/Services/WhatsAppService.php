@@ -158,6 +158,10 @@ class WhatsAppService
         $adminWaLink = 'https://wa.me/' . (str_starts_with($adminNumber, '0') ? '62' . substr($adminNumber, 1) : $adminNumber);
         $timestampStr = Carbon::now('Asia/Jakarta')->locale('id')->isoFormat('D MMM Y, HH:mm') . ' WIB';
 
+        $nightsLine = !$booking->isContiguousSchedule()
+            ? "🗓️ Malam terpilih: {$booking->formattedNightsSummary()}\n"
+            : '';
+
         $message = "🔔 *[NOTIFIKASI OTOMATIS — NO-REPLY]*\n\n"
                  . "Halo, *{$booking->pemesan_nama}*!\n\n"
                  . "Pengajuan reschedule untuk pesanan *{$booking->no_pesanan}* di *Landeuh Village Riverside* telah *DISETUJUI* dan berhasil diperbarui.\n\n"
@@ -165,6 +169,7 @@ class WhatsAppService
                  . "🏠 Akomodasi: {$akomodasiJudul}\n"
                  . "📅 Check-in baru: {$checkInBaru}\n"
                  . "🌙 Durasi: {$booking->malam} malam\n"
+                 . $nightsLine
                  . "📅 Check-out baru: {$checkOutBaru}\n\n"
                  . "Mohon gunakan jadwal terbaru di atas sebagai acuan saat kedatangan.\n\n"
                  . "E-Invoice terbaru dapat diunduh melalui tautan berikut:\n"

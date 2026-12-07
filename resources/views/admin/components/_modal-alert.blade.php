@@ -4,7 +4,7 @@
      ============================================================ --}}
 
 <div id="modalAdminAlert"
-    class="fixed inset-0 z-[120] flex items-center justify-center bg-black/55 backdrop-blur-sm px-4 hidden"
+    class="fixed inset-0 z-[260] flex items-center justify-center bg-black/55 backdrop-blur-sm px-4 hidden"
     role="alertdialog"
     aria-modal="true"
     aria-labelledby="adminAlertTitle"

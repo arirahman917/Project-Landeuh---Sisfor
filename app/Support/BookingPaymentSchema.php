@@ -29,7 +29,9 @@ class BookingPaymentSchema
             $missing = !Schema::hasColumn('bookings', 'midtrans_order_id')
                 || !Schema::hasColumn('bookings', 'midtrans_transaction_id')
                 || !Schema::hasColumn('bookings', 'payment_payload')
-                || !Schema::hasColumn('bookings', 'payment_expired_at');
+                || !Schema::hasColumn('bookings', 'payment_expired_at')
+                || !Schema::hasColumn('bookings', 'booked_dates')
+                || !Schema::hasColumn('bookings', 'reschedule_dates');
 
             if (!$missing) {
                 return;
@@ -47,6 +49,12 @@ class BookingPaymentSchema
                 }
                 if (!Schema::hasColumn('bookings', 'payment_expired_at')) {
                     $table->timestamp('payment_expired_at')->nullable()->after('payment_payload');
+                }
+                if (!Schema::hasColumn('bookings', 'booked_dates')) {
+                    $table->json('booked_dates')->nullable()->after('check_out_date');
+                }
+                if (!Schema::hasColumn('bookings', 'reschedule_dates')) {
+                    $table->json('reschedule_dates')->nullable()->after('reschedule_check_out');
                 }
             });
         } catch (\Throwable $e) {

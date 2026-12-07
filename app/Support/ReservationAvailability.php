@@ -52,6 +52,160 @@ class ReservationAvailability
     }
 
     /**
+     * Normalize an array of dates into sorted unique 'Y-m-d' strings.
+     *
+     * @param  iterable<mixed>  $dates
+     * @return string[]
+     */
+    public static function normalizeDateList($dates): array
+    {
+        if (is_string($dates)) {
+            $decoded = json_decode($dates, true);
+            $dates = is_array($decoded) ? $decoded : explode(',', $dates);
+        }
+        if (!is_iterable($dates)) {
+            return [];
+        }
+
+        $normalized = [];
+        foreach ($dates as $item) {
+            $raw = trim((string) $item);
+            if ($raw === '') {
+                continue;
+            }
+            try {
+                $ymd = Carbon::parse($raw)->format('Y-m-d');
+                $normalized[$ymd] = $ymd;
+            } catch (\Throwable $e) {
+                continue;
+            }
+        }
+        $list = array_values($normalized);
+        sort($list);
+
+        return $list;
+    }
+
+    /**
+     * Expand [checkIn, checkOut) into individual night 'Y-m-d' strings.
+     *
+     * @return string[]
+     */
+    public static function expandNightRange(Carbon $checkIn, Carbon $checkOut): array
+    {
+        $nights = [];
+        for ($d = $checkIn->copy()->startOfDay(); $d->lt($checkOut->copy()->startOfDay()); $d->addDay()) {
+            $nights[] = $d->format('Y-m-d');
+        }
+
+        return $nights;
+    }
+
+    /**
+     * Group sorted 'Y-m-d' night dates into contiguous [start, end_exclusive) blocks.
+     *
+     * @param  string[]  $nightDates
+     * @return array<int, array{start: string, end_exclusive: string, nights: int}>
+     */
+    public static function groupContiguousRanges(array $nightDates): array
+    {
+        $sorted = static::normalizeDateList($nightDates);
+        if (empty($sorted)) {
+            return [];
+        }
+
+        $ranges = [];
+        $blockStart = Carbon::parse($sorted[0]);
+        $prev = $blockStart->copy();
+
+        for ($i = 1, $len = count($sorted); $i < $len; $i++) {
+            $cur = Carbon::parse($sorted[$i]);
+            if ($cur->equalTo($prev->copy()->addDay())) {
+                $prev = $cur;
+                continue;
+            }
+            $ranges[] = [
+                'start' => $blockStart->format('Y-m-d'),
+                'end_exclusive' => $prev->copy()->addDay()->format('Y-m-d'),
+                'nights' => $blockStart->diffInDays($prev) + 1,
+            ];
+            $blockStart = $cur->copy();
+            $prev = $cur;
+        }
+
+        $ranges[] = [
+            'start' => $blockStart->format('Y-m-d'),
+            'end_exclusive' => $prev->copy()->addDay()->format('Y-m-d'),
+            'nights' => $blockStart->diffInDays($prev) + 1,
+        ];
+
+        return $ranges;
+    }
+
+    /**
+     * Classify a date into 'weekday', 'weekend', or 'highseason' consistently with DateSetting rules.
+     */
+    public static function classifyDateType(string|Carbon $dateValue, ?Collection $settings = null): string
+    {
+        $settings ??= DateSetting::all();
+        $date = $dateValue instanceof Carbon ? $dateValue->copy() : Carbon::parse($dateValue);
+        $dateStr = $date->format('Y-m-d');
+        $daysIndo = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', "Jum'at", 'Sabtu'];
+        $dayName = $daysIndo[$date->dayOfWeek];
+
+        foreach ($settings->where('type', 'highseason') as $hs) {
+            if ($hs->dates && str_contains($hs->dates, $dateStr)) {
+                return 'highseason';
+            }
+        }
+
+        $weSetting = $settings->firstWhere('type', 'weekend');
+        if ($weSetting && $weSetting->dates) {
+            if (str_contains($weSetting->dates, $dateStr) || str_contains($weSetting->dates, $dayName)) {
+                return 'weekend';
+            }
+        }
+
+        return 'weekday';
+    }
+
+    /**
+     * Count night dates per tariff category ('weekday', 'weekend', 'highseason').
+     *
+     * @param  string[]  $nightDates
+     * @return array{weekday: int, weekend: int, highseason: int}
+     */
+    public static function countByCategory(array $nightDates, ?Collection $settings = null): array
+    {
+        $settings ??= DateSetting::all();
+        $counts = ['weekday' => 0, 'weekend' => 0, 'highseason' => 0];
+
+        foreach (static::normalizeDateList($nightDates) as $ymd) {
+            $type = static::classifyDateType($ymd, $settings);
+            $counts[$type] = ($counts[$type] ?? 0) + 1;
+        }
+
+        return $counts;
+    }
+
+    /**
+     * Format night dates into a readable Indonesian summary string.
+     *
+     * @param  string[]  $nightDates
+     */
+    public static function formatNightsSummary(array $nightDates): string
+    {
+        $sorted = static::normalizeDateList($nightDates);
+        if (empty($sorted)) {
+            return '-';
+        }
+
+        return collect($sorted)
+            ->map(fn (string $d) => Carbon::parse($d)->locale('id')->isoFormat('D MMM YYYY'))
+            ->implode(', ');
+    }
+
+    /**
      * Determine whether any conflicting active corporate booking covers the given night.
      */
     private static function hasCorporateConflict(array $corpIds, string $dateYmd, ?int $excludeBookingId = null): bool
@@ -65,7 +219,8 @@ class ReservationAvailability
             ->whereNotIn('status', ['failed', 'refunded'])
             ->whereDate('check_in_date', '<=', $dateYmd)
             ->whereDate('check_out_date', '>', $dateYmd)
-            ->exists();
+            ->get(['id', 'check_in_date', 'check_out_date', 'booked_dates'])
+            ->contains(fn (Booking $b) => $b->coversDate($dateYmd));
     }
 
     /**
@@ -82,6 +237,8 @@ class ReservationAvailability
             ->whereNotIn('status', ['failed', 'refunded'])
             ->whereDate('check_in_date', '<=', $dateYmd)
             ->whereDate('check_out_date', '>', $dateYmd)
+            ->get(['id', 'check_in_date', 'check_out_date', 'booked_dates'])
+            ->filter(fn (Booking $b) => $b->coversDate($dateYmd))
             ->count();
     }
 
@@ -170,8 +327,7 @@ class ReservationAvailability
             if ($excludeBookingId && (int) $b->id === $excludeBookingId) {
                 return false;
             }
-            return $b->check_in_date->format('Y-m-d') <= $dateYmd
-                && $b->check_out_date->format('Y-m-d') > $dateYmd;
+            return $b->coversDate($dateYmd);
         });
 
         if ($hasCorpConflict) {
@@ -182,8 +338,7 @@ class ReservationAvailability
             if ($excludeBookingId && (int) $b->id === $excludeBookingId) {
                 return false;
             }
-            return $b->check_in_date->format('Y-m-d') <= $dateYmd
-                && $b->check_out_date->format('Y-m-d') > $dateYmd;
+            return $b->coversDate($dateYmd);
         })->count();
 
         if ($isCorporate) {
@@ -198,6 +353,8 @@ class ReservationAvailability
      */
     public static function expireStalePendingBookings(): int
     {
+        BookingPaymentSchema::ensureColumns();
+
         $now = Carbon::now();
         $cutoff = $now->copy()->subMinutes(MidtransService::PAYMENT_TIMEOUT_MINUTES);
 
@@ -258,16 +415,23 @@ class ReservationAvailability
         $packages = CorporatePackage::all();
         $accommodations = Accommodation::with(['bookings' => function ($q) {
             $q->whereNotIn('status', ['failed', 'refunded'])
-                ->select(['id', 'accommodation_id', 'check_in_date', 'check_out_date', 'status']);
+                ->select(['id', 'accommodation_id', 'check_in_date', 'check_out_date', 'booked_dates', 'status']);
         }])->get(['id', 'jenis', 'slot', 'blocked_dates']);
 
         $activeCorpBookings = Booking::whereNotNull('corporate_package_id')
             ->whereNotIn('status', ['failed', 'refunded'])
-            ->get(['id', 'corporate_package_id', 'check_in_date', 'check_out_date', 'status'])
+            ->get(['id', 'corporate_package_id', 'check_in_date', 'check_out_date', 'booked_dates', 'status'])
             ->groupBy('corporate_package_id');
 
-        $formatYmd = static function ($value): string {
-            return is_object($value) ? $value->format('Y-m-d') : substr((string) $value, 0, 10);
+        $expandRanges = static function (Booking $b): array {
+            $ranges = static::groupContiguousRanges($b->nightDates());
+            if (!empty($ranges)) {
+                return $ranges;
+            }
+            $ci = $b->check_in_date instanceof Carbon ? $b->check_in_date->format('Y-m-d') : substr((string) $b->check_in_date, 0, 10);
+            $co = $b->check_out_date instanceof Carbon ? $b->check_out_date->format('Y-m-d') : substr((string) $b->check_out_date, 0, 10);
+
+            return [['start' => $ci, 'end_exclusive' => $co, 'nights' => 1]];
         };
 
         $payload = [
@@ -279,13 +443,16 @@ class ReservationAvailability
         if ($scope === 'all' || $scope === 'akomodasi') {
             $accomMap = [];
             foreach ($accommodations as $item) {
-                $unitBookings = $item->bookings->map(static function ($b) use ($formatYmd): array {
-                    return [
-                        'check_in_date' => $formatYmd($b->check_in_date),
-                        'check_out_date' => $formatYmd($b->check_out_date),
-                        'status' => $b->status,
-                    ];
-                })->values()->all();
+                $unitBookings = [];
+                foreach ($item->bookings as $b) {
+                    foreach ($expandRanges($b) as $range) {
+                        $unitBookings[] = [
+                            'check_in_date' => $range['start'],
+                            'check_out_date' => $range['end_exclusive'],
+                            'status' => $b->status,
+                        ];
+                    }
+                }
 
                 $matchingPackages = CorporatePackage::matchingAccommodation($item, $packages);
                 $matchedCorp = collect();
@@ -294,14 +461,14 @@ class ReservationAvailability
                 }
                 $slotCount = max(1, (int) $item->slot);
                 foreach ($matchedCorp->unique('id') as $cb) {
-                    $ci = $formatYmd($cb->check_in_date);
-                    $co = $formatYmd($cb->check_out_date);
-                    for ($i = 0; $i < $slotCount; $i++) {
-                        $unitBookings[] = [
-                            'check_in_date' => $ci,
-                            'check_out_date' => $co,
-                            'status' => 'success',
-                        ];
+                    foreach ($expandRanges($cb) as $range) {
+                        for ($i = 0; $i < $slotCount; $i++) {
+                            $unitBookings[] = [
+                                'check_in_date' => $range['start'],
+                                'check_out_date' => $range['end_exclusive'],
+                                'status' => 'success',
+                            ];
+                        }
                     }
                 }
 
@@ -317,7 +484,7 @@ class ReservationAvailability
             $allAccomsKeyed = $accommodations->keyBy('id');
             $individualBookings = Booking::whereNotNull('accommodation_id')
                 ->whereNotIn('status', ['failed', 'refunded'])
-                ->get(['id', 'accommodation_id', 'check_in_date', 'check_out_date', 'status']);
+                ->get(['id', 'accommodation_id', 'check_in_date', 'check_out_date', 'booked_dates', 'status']);
 
             $corpMap = [];
             foreach ($packages as $pkg) {
@@ -334,23 +501,33 @@ class ReservationAvailability
 
                 $totalUnitSlots = (int) $allAccomsKeyed->only($relatedAccomIds)->sum('slot');
 
+                $corpBookingsList = [];
+                foreach ($relatedCorp->unique('id') as $b) {
+                    foreach ($expandRanges($b) as $range) {
+                        $corpBookingsList[] = [
+                            'ci' => $range['start'],
+                            'co' => $range['end_exclusive'],
+                            'st' => $b->status,
+                        ];
+                    }
+                }
+
+                $indBookingsList = [];
+                foreach ($relatedInd as $b) {
+                    foreach ($expandRanges($b) as $range) {
+                        $indBookingsList[] = [
+                            'ci' => $range['start'],
+                            'co' => $range['end_exclusive'],
+                            'st' => $b->status,
+                        ];
+                    }
+                }
+
                 $corpMap['pkg_' . $pkg->id] = [
                     'id' => (int) $pkg->id,
                     'maxUnits' => $totalUnitSlots > 0 ? $totalUnitSlots : (int) $pkg->slot,
-                    'bookings' => $relatedCorp->unique('id')->values()->map(static function ($b) use ($formatYmd): array {
-                        return [
-                            'ci' => $formatYmd($b->check_in_date),
-                            'co' => $formatYmd($b->check_out_date),
-                            'st' => $b->status,
-                        ];
-                    })->all(),
-                    'indBookings' => $relatedInd->values()->map(static function ($b) use ($formatYmd): array {
-                        return [
-                            'ci' => $formatYmd($b->check_in_date),
-                            'co' => $formatYmd($b->check_out_date),
-                            'st' => $b->status,
-                        ];
-                    })->all(),
+                    'bookings' => $corpBookingsList,
+                    'indBookings' => $indBookingsList,
                     'blockedDates' => $pkg->effectiveBlockedDatesWithUnits($packages, $allAccomsKeyed),
                 ];
             }
