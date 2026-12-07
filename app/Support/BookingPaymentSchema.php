@@ -16,7 +16,7 @@ class BookingPaymentSchema
      */
     public static function ensureColumns(): void
     {
-        if (self::$checked) {
+        if (self::$checked && !app()->runningUnitTests()) {
             return;
         }
         self::$checked = true;

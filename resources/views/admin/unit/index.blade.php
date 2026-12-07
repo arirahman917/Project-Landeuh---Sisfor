@@ -518,6 +518,104 @@
         return new Date(year, month - 1, day, 0, 0, 0, 0);
     }
 
+    function toYmdLocal(dateObj) {
+        const d = parseToLocalDate(dateObj);
+        if (!d || isNaN(d.getTime())) return '';
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+    }
+
+    function getNormalizedBookedDates(booking) {
+        if (!booking || !Array.isArray(booking.booked_dates)) return [];
+        return [...new Set(booking.booked_dates.map(d => String(d || '').split(/[T ]/)[0]).filter(Boolean))].sort();
+    }
+
+    function dedupeBookingsById(bookings) {
+        const seen = new Set();
+        const result = [];
+        (bookings || []).forEach(b => {
+            if (!b) return;
+            if (b.id !== undefined && b.id !== null) {
+                const key = String(b.id);
+                if (seen.has(key)) return;
+                seen.add(key);
+            }
+            result.push(b);
+        });
+        return result;
+    }
+
+    function bookingCoversDate(booking, dateObj) {
+        if (!booking || booking.status === 'failed' || booking.status === 'refunded') return false;
+        const explicitDates = getNormalizedBookedDates(booking);
+        if (explicitDates.length > 0) {
+            return explicitDates.includes(toYmdLocal(dateObj));
+        }
+        const target = parseToLocalDate(dateObj);
+        const bIn = parseToLocalDate(booking.check_in_date);
+        const bOut = parseToLocalDate(booking.check_out_date);
+        if (!target || !bIn || !bOut || isNaN(bIn.getTime()) || isNaN(bOut.getTime())) return false;
+        return target.getTime() >= bIn.getTime() && target.getTime() < bOut.getTime();
+    }
+
+    function bookingHasActiveOrFutureNight(booking, todayDate) {
+        if (!booking || booking.status === 'failed' || booking.status === 'refunded') return false;
+        const todayYmd = toYmdLocal(todayDate);
+        const explicitDates = getNormalizedBookedDates(booking);
+        if (explicitDates.length > 0) {
+            return explicitDates.some(d => d >= todayYmd);
+        }
+        const bOut = parseToLocalDate(booking.check_out_date);
+        const today = parseToLocalDate(todayDate);
+        if (!bOut || !today || isNaN(bOut.getTime())) return false;
+        return bOut.getTime() > today.getTime();
+    }
+
+    function getBookingSortDate(booking) {
+        const explicitDates = getNormalizedBookedDates(booking);
+        if (explicitDates.length > 0) {
+            return parseToLocalDate(explicitDates[0]);
+        }
+        return parseToLocalDate(booking.check_in_date);
+    }
+
+    function formatBookingDateRangeLabel(booking, fmtDate) {
+        const explicitDates = getNormalizedBookedDates(booking);
+        if (explicitDates.length > 0) {
+            let isContiguous = true;
+            for (let i = 1; i < explicitDates.length; i++) {
+                const prev = parseToLocalDate(explicitDates[i - 1]);
+                const cur = parseToLocalDate(explicitDates[i]);
+                prev.setDate(prev.getDate() + 1);
+                if (prev.getTime() !== cur.getTime()) {
+                    isContiguous = false;
+                    break;
+                }
+            }
+            if (!isContiguous) {
+                return explicitDates.map(d => fmtDate(parseToLocalDate(d))).join(', ');
+            }
+            const start = parseToLocalDate(explicitDates[0]);
+            const end = parseToLocalDate(explicitDates[explicitDates.length - 1]);
+            end.setDate(end.getDate() + 1);
+            return `${fmtDate(start)} &rarr; ${fmtDate(end)}`;
+        }
+        const bIn = parseToLocalDate(booking.check_in_date);
+        const bOut = parseToLocalDate(booking.check_out_date);
+        return `${fmtDate(bIn)} &rarr; ${fmtDate(bOut)}`;
+    }
+
+    function countBookedSlotsForUnit(item, dateObj) {
+        const totalSlots = parseInt(item.slot || 0);
+        const active = dedupeBookingsById(item.bookings || []).filter(b => bookingCoversDate(b, dateObj));
+        if (active.some(b => !!b.is_corporate)) {
+            return totalSlots;
+        }
+        return Math.min(totalSlots, active.length);
+    }
+
     // ── Toast ──────────────────────────────────────────────────
     function showToast(msg, icon = 'lucide:check-circle', color = 'text-green-400') {
         const t = document.getElementById('adminToast');
@@ -552,24 +650,14 @@
 
     function renderCard(item, no) {
         const today = parseToLocalDate(new Date());
-        const todayTime = today.getTime();
+        const totalSlots = parseInt(item.slot || 0);
 
-        const activeBookingsToday = (item.bookings || []).filter(b => {
-            if (b.status === 'failed' || b.status === 'refunded') return false;
-            const bIn = parseToLocalDate(b.check_in_date);
-            const bOut = parseToLocalDate(b.check_out_date);
-            return todayTime >= bIn.getTime() && todayTime < bOut.getTime();
-        });
+        const countBookedToday = countBookedSlotsForUnit(item, today);
+        const countTersediaToday = Math.max(0, totalSlots - countBookedToday);
 
-        const countBookedToday = activeBookingsToday.length;
-        const countTersediaToday = Math.max(0, item.slot - countBookedToday);
-
-        // Filter booked dates to show only active current & future bookings (check_out > today)
-        const currentAndFutureBookings = (item.bookings || []).filter(b => {
-            if (b.status === 'failed' || b.status === 'refunded') return false;
-            const bOut = parseToLocalDate(b.check_out_date);
-            return bOut.getTime() > todayTime;
-        });
+        // Filter booked dates to show only active current & future bookings
+        const uniqueUnitBookings = dedupeBookingsById(item.bookings || []);
+        const currentAndFutureBookings = uniqueUnitBookings.filter(b => bookingHasActiveOrFutureNight(b, today));
 
         const slotLabel = item.jenis === 'Glamping'
             ? `Sisa ${item.slot} Unit Tenda`
@@ -597,7 +685,7 @@
         if (currentAndFutureBookings.length > 0) {
             // Sort bookings by check-in date ascending
             const sorted = [...currentAndFutureBookings].sort((a, b) => {
-                return parseToLocalDate(a.check_in_date).getTime() - parseToLocalDate(b.check_in_date).getTime();
+                return getBookingSortDate(a).getTime() - getBookingSortDate(b).getTime();
             });
 
             const fmtDate = (d) => {
@@ -609,7 +697,7 @@
 
             const groups = {};
             sorted.forEach(b => {
-                const bIn = parseToLocalDate(b.check_in_date);
+                const bIn = getBookingSortDate(b);
                 const key = `${bIn.getFullYear()}-${String(bIn.getMonth()).padStart(2,'0')}`;
                 if (!groups[key]) groups[key] = { month: bIn.getMonth(), year: bIn.getFullYear(), bookings: [] };
                 groups[key].bookings.push(b);
@@ -624,16 +712,15 @@
                 const isOpen = false;
 
                 const badges = g.bookings.map(b => {
-                    const bIn = parseToLocalDate(b.check_in_date);
-                    const bOut = parseToLocalDate(b.check_out_date);
+                    const dateLabel = formatBookingDateRangeLabel(b, fmtDate);
                     
                     if (b.is_corporate) {
-                        const displayStr = `${fmtDate(bIn)} &rarr; ${fmtDate(bOut)} ▪ Paket Corp. ${b.corporate_label} (${b.pemesan_nama || 'Tamu'})`;
+                        const displayStr = `${dateLabel} ▪ Paket Corp. ${b.corporate_label} (${b.pemesan_nama || 'Tamu'})`;
                         return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg shadow-sm text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-300 border-dashed">
                             <iconify-icon icon="lucide:building-2" class="text-[11px]"></iconify-icon>${displayStr}
                         </span>`;
                     } else {
-                        const displayStr = `${fmtDate(bIn)} &rarr; ${fmtDate(bOut)} (${b.pemesan_nama || 'Tamu'})`;
+                        const displayStr = `${dateLabel} (${b.pemesan_nama || 'Tamu'})`;
                         return `<span style="background:${c.bg}; color:${c.text}; border:1px solid ${c.border};"
                             class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg shadow-sm text-[10px] font-semibold whitespace-nowrap">
                             ${displayStr}
@@ -822,22 +909,14 @@
         // Stats
         let totalSlots = 0;
         let totalTersediaToday = 0;
+        const today = parseToLocalDate(new Date());
 
         AKOMODASI_DATA.forEach(item => {
-            totalSlots += parseInt(item.slot || 0);
+            const slots = parseInt(item.slot || 0);
+            totalSlots += slots;
 
-            const today = parseToLocalDate(new Date());
-            const todayTime = today.getTime();
-
-            const activeBookingsToday = (item.bookings || []).filter(b => {
-                if (b.status === 'failed' || b.status === 'refunded') return false;
-                const bIn = parseToLocalDate(b.check_in_date);
-                const bOut = parseToLocalDate(b.check_out_date);
-                return todayTime >= bIn.getTime() && todayTime < bOut.getTime();
-            });
-
-            const countBookedToday = activeBookingsToday.length;
-            totalTersediaToday += Math.max(0, item.slot - countBookedToday);
+            const countBookedToday = countBookedSlotsForUnit(item, today);
+            totalTersediaToday += Math.max(0, slots - countBookedToday);
         });
 
         document.getElementById('statJumlahUnit').textContent = totalSlots;
@@ -1100,27 +1179,24 @@
                 return { booked: true, corporate: false, holiday: true };
             }
 
-            if (!item.bookings || item.bookings.length === 0) return { booked: false, corporate: false, holiday: false };
-            let checkTime = new Date(dateObj);
-            checkTime.setHours(12, 0, 0, 0);
-            checkTime = checkTime.getTime();
+            const uniqueUnitBookings = dedupeBookingsById(item.bookings || []);
+            if (uniqueUnitBookings.length === 0) return { booked: false, corporate: false, holiday: false };
 
+            const totalSlots = parseInt(item.slot || 1);
             let count = 0;
             let hasCorporate = false;
-            item.bookings.forEach(b => {
-                if (b.status !== 'failed' && b.status !== 'refunded') {
-                    let bIn = new Date(b.check_in_date);
-                    bIn.setHours(12, 0, 0, 0);
-                    let bOut = new Date(b.check_out_date);
-                    bOut.setHours(12, 0, 0, 0);
-                    if (checkTime >= bIn.getTime() && checkTime < bOut.getTime()) {
+            uniqueUnitBookings.forEach(b => {
+                if (bookingCoversDate(b, dateObj)) {
+                    if (b.is_corporate) {
+                        hasCorporate = true;
+                        count = totalSlots;
+                    } else {
                         count++;
-                        if (b.is_corporate) hasCorporate = true;
                     }
                 }
             });
             return {
-                booked: count >= item.slot,
+                booked: hasCorporate || count >= totalSlots,
                 corporate: hasCorporate,
                 holiday: false
             };

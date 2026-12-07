@@ -524,31 +524,6 @@
         }
     };
 
-    window.isDateFullyBooked = function(akomodasi, dateObj) {
-        if (!akomodasi.bookings || akomodasi.bookings.length === 0) return false;
-        
-        let checkTime = new Date(dateObj);
-        checkTime.setHours(12, 0, 0, 0);
-        checkTime = checkTime.getTime();
-
-        let activeBookingsCount = 0;
-        akomodasi.bookings.forEach(b => {
-            if (b.status !== 'failed' && b.status !== 'refunded') {
-                let bIn = new Date(b.check_in_date);
-                bIn.setHours(12, 0, 0, 0);
-                let bOut = new Date(b.check_out_date);
-                bOut.setHours(12, 0, 0, 0);
-
-                // Booking overlaps if check_in <= checkTime < check_out
-                if (checkTime >= bIn.getTime() && checkTime < bOut.getTime()) {
-                    activeBookingsCount++;
-                }
-            }
-        });
-
-        return activeBookingsCount >= akomodasi.slot;
-    };
-
     window.toggleCollapse = function(id) {
         const content = document.getElementById('collapse-content-' + id);
         const fade = document.getElementById('collapse-fade-' + id);

@@ -82,7 +82,7 @@ class CorporatePackage extends Model
         if (str_contains($raw, 'glamping')) {
             return 'Glamping';
         }
-        return trim((string) ($jenisAkomodasi ?: $jenis));
+        return mb_convert_case($raw, MB_CASE_TITLE, 'UTF-8');
     }
 
     /**

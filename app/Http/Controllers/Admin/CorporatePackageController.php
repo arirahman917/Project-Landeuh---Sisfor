@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\CorporatePackage;
 use App\Models\Accommodation;
+use App\Support\ReservationAvailability;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Cloudinary\Cloudinary;
@@ -13,6 +14,8 @@ class CorporatePackageController extends Controller
 {
     public function index()
     {
+        ReservationAvailability::expireStalePendingBookings();
+
         // Pastikan 6 paket corporate tersedia di database jika belum ada
         if (CorporatePackage::count() < 6) {
             try {
@@ -40,42 +43,72 @@ class CorporatePackageController extends Controller
             }
         }
 
-        // Transformasi paket agar memiliki daftar booking gabungan dari kategori & unit terkait
-        $packages->transform(function ($pkg) use ($accommodations, $packages, $effectiveBlockedByCategory) {
+        // Snapshot booking asli masing-masing paket sebelum transformasi agar tidak berlipat ganda saat iterasi
+        $packagesSnapshot = $packages->values();
+        $ownBookingsByPkgId = [];
+        foreach ($packagesSnapshot as $p) {
+            $ownBookingsByPkgId[$p->id] = $p->bookings->values();
+        }
+        $accommodationsById = $accommodations->keyBy('id');
+
+        // Transformasi paket agar memiliki daftar booking gabungan dari kategori & unit terkait (deduplicated by booking id)
+        $packages->transform(function ($pkg) use ($packagesSnapshot, $ownBookingsByPkgId, $accommodationsById, $effectiveBlockedByCategory) {
             $pkg->setAttribute('blocked_dates', $effectiveBlockedByCategory[$pkg->categoryKey()] ?? ($pkg->blocked_dates ?? []));
-            $accIds = (array) ($pkg->accommodation_ids ?? []);
-            $accIds = array_map('intval', $accIds);
 
-            $allBookings = collect($pkg->bookings);
+            $allBookings = collect();
+            $seenBookingIds = [];
 
-            // Tambahkan booking dari paket corporate lain dalam jenis_akomodasi yang sama
-            $sameCategoryPackages = $packages->filter(function($p) use ($pkg) {
-                return $p->id !== $pkg->id && $p->jenis_akomodasi === $pkg->jenis_akomodasi;
-            });
+            foreach ($ownBookingsByPkgId[$pkg->id] ?? [] as $ownBooking) {
+                if (isset($seenBookingIds[$ownBooking->id])) {
+                    continue;
+                }
+                $seenBookingIds[$ownBooking->id] = true;
+                $cloned = clone $ownBooking;
+                $cloned->is_other_corp = false;
+                $cloned->is_regular = false;
+                $allBookings->push($cloned);
+            }
 
-            foreach ($sameCategoryPackages as $otherPkg) {
-                foreach ($otherPkg->bookings as $ob) {
+            // Tambahkan booking asli dari paket corporate lain yang tumpang tindih kategori atau unit
+            $overlappingPackages = $pkg->overlappingPackages($packagesSnapshot)
+                ->reject(fn ($otherPkg) => (int) $otherPkg->id === (int) $pkg->id);
+
+            foreach ($overlappingPackages as $otherPkg) {
+                foreach ($ownBookingsByPkgId[$otherPkg->id] ?? [] as $ob) {
+                    if (isset($seenBookingIds[$ob->id])) {
+                        continue;
+                    }
+                    $seenBookingIds[$ob->id] = true;
                     $cloned = clone $ob;
                     $cloned->is_other_corp = true;
                     $cloned->other_corp_label = $otherPkg->judul;
+                    $cloned->is_regular = false;
                     $allBookings->push($cloned);
                 }
             }
 
-            // Tambahkan booking dari unit reguler terkait
-            $relatedAccommodations = $accommodations->filter(function($a) use ($accIds) {
-                return in_array((int)$a->id, $accIds);
-            });
-
-            foreach ($relatedAccommodations as $acc) {
+            // Tambahkan booking dari seluruh unit reguler terkait (eksplisit maupun satu kategori)
+            $relatedAccomIds = $pkg->relatedAccommodationIds($packagesSnapshot, $accommodationsById);
+            foreach ($relatedAccomIds as $accId) {
+                $acc = $accommodationsById->get($accId);
+                if (!$acc) {
+                    continue;
+                }
                 foreach ($acc->bookings as $ab) {
+                    if (isset($seenBookingIds[$ab->id])) {
+                        continue;
+                    }
+                    $seenBookingIds[$ab->id] = true;
                     $clonedAb = clone $ab;
                     $clonedAb->is_regular = true;
+                    $clonedAb->is_other_corp = false;
                     $clonedAb->unit_name = $acc->judul;
                     $allBookings->push($clonedAb);
                 }
             }
 
+            $relatedUnitSlots = (int) $accommodationsById->only($relatedAccomIds)->sum('slot');
+            $pkg->setAttribute('total_unit_slots', $relatedUnitSlots > 0 ? $relatedUnitSlots : (int) $pkg->slot);
             $pkg->setRelation('bookings', $allBookings);
             return $pkg;
         });

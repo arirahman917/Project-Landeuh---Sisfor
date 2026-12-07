@@ -353,6 +353,95 @@ function parseToLocalDate(dateInput) {
     return new Date(year, month - 1, day, 0, 0, 0, 0);
 }
 
+function toYmdLocal(dateObj) {
+    const d = parseToLocalDate(dateObj);
+    if (!d || isNaN(d.getTime())) return '';
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+}
+
+function getNormalizedBookedDates(booking) {
+    if (!booking || !Array.isArray(booking.booked_dates)) return [];
+    return [...new Set(booking.booked_dates.map(d => String(d || '').split(/[T ]/)[0]).filter(Boolean))].sort();
+}
+
+function dedupeBookingsById(bookings) {
+    const seen = new Set();
+    const result = [];
+    (bookings || []).forEach(b => {
+        if (!b) return;
+        if (b.id !== undefined && b.id !== null) {
+            const key = String(b.id);
+            if (seen.has(key)) return;
+            seen.add(key);
+        }
+        result.push(b);
+    });
+    return result;
+}
+
+function bookingCoversDate(booking, dateObj) {
+    if (!booking || booking.status === 'failed' || booking.status === 'refunded') return false;
+    const explicitDates = getNormalizedBookedDates(booking);
+    if (explicitDates.length > 0) {
+        return explicitDates.includes(toYmdLocal(dateObj));
+    }
+    const target = parseToLocalDate(dateObj);
+    const bIn = parseToLocalDate(booking.check_in_date);
+    const bOut = parseToLocalDate(booking.check_out_date);
+    if (!target || !bIn || !bOut || isNaN(bIn.getTime()) || isNaN(bOut.getTime())) return false;
+    return target.getTime() >= bIn.getTime() && target.getTime() < bOut.getTime();
+}
+
+function bookingHasActiveOrFutureNight(booking, todayDate) {
+    if (!booking || booking.status === 'failed' || booking.status === 'refunded') return false;
+    const todayYmd = toYmdLocal(todayDate);
+    const explicitDates = getNormalizedBookedDates(booking);
+    if (explicitDates.length > 0) {
+        return explicitDates.some(d => d >= todayYmd);
+    }
+    const bOut = parseToLocalDate(booking.check_out_date);
+    const today = parseToLocalDate(todayDate);
+    if (!bOut || !today || isNaN(bOut.getTime())) return false;
+    return bOut.getTime() > today.getTime();
+}
+
+function getBookingSortDate(booking) {
+    const explicitDates = getNormalizedBookedDates(booking);
+    if (explicitDates.length > 0) {
+        return parseToLocalDate(explicitDates[0]);
+    }
+    return parseToLocalDate(booking.check_in_date);
+}
+
+function formatBookingDateRangeLabel(booking, fmtDate) {
+    const explicitDates = getNormalizedBookedDates(booking);
+    if (explicitDates.length > 0) {
+        let isContiguous = true;
+        for (let i = 1; i < explicitDates.length; i++) {
+            const prev = parseToLocalDate(explicitDates[i - 1]);
+            const cur = parseToLocalDate(explicitDates[i]);
+            prev.setDate(prev.getDate() + 1);
+            if (prev.getTime() !== cur.getTime()) {
+                isContiguous = false;
+                break;
+            }
+        }
+        if (!isContiguous) {
+            return explicitDates.map(d => fmtDate(parseToLocalDate(d))).join(', ');
+        }
+        const start = parseToLocalDate(explicitDates[0]);
+        const end = parseToLocalDate(explicitDates[explicitDates.length - 1]);
+        end.setDate(end.getDate() + 1);
+        return `${fmtDate(start)} &rarr; ${fmtDate(end)}`;
+    }
+    const bIn = parseToLocalDate(booking.check_in_date);
+    const bOut = parseToLocalDate(booking.check_out_date);
+    return `${fmtDate(bIn)} &rarr; ${fmtDate(bOut)}`;
+}
+
 /* ── Mobile Collapse Toggle ───────────────────────────── */
 window.toggleCollapseCorp = function(id) {
     const content = document.getElementById('collapse-content-' + id);
@@ -391,26 +480,13 @@ const MONTH_SHORT = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agt','Sep','Okt'
 /* ── Render Single Card (Style ss2) ───────────────────── */
 function renderCorpCard(item, no) {
     const today = parseToLocalDate(new Date());
-    const todayTime = today.getTime();
+    const uniqueBookings = dedupeBookingsById(item.bookings || []);
 
     // Check bookings today
-    const activeCorpToday = (item.bookings || []).filter(b => {
-        if (b.status === 'failed' || b.status === 'refunded') return false;
-        if (b.is_regular) return false;
-        const bIn = parseToLocalDate(b.check_in_date);
-        const bOut = parseToLocalDate(b.check_out_date);
-        return todayTime >= bIn.getTime() && todayTime < bOut.getTime();
-    });
+    const activeCorpToday = uniqueBookings.filter(b => !b.is_regular && bookingCoversDate(b, today));
+    const activeRegToday = uniqueBookings.filter(b => !!b.is_regular && bookingCoversDate(b, today));
 
-    const activeRegToday = (item.bookings || []).filter(b => {
-        if (b.status === 'failed' || b.status === 'refunded') return false;
-        if (!b.is_regular) return false;
-        const bIn = parseToLocalDate(b.check_in_date);
-        const bOut = parseToLocalDate(b.check_out_date);
-        return todayTime >= bIn.getTime() && todayTime < bOut.getTime();
-    });
-
-    const totalUnits = parseInt(item.slot || (item.accommodation_ids ? item.accommodation_ids.length : 8));
+    const totalUnits = parseInt(item.total_unit_slots || item.slot || (item.accommodation_ids ? item.accommodation_ids.length : 8));
     let countBookedToday = 0;
     if (activeCorpToday.length > 0) {
         countBookedToday = totalUnits;
@@ -419,18 +495,14 @@ function renderCorpCard(item, no) {
     }
     const countTersediaToday = Math.max(0, totalUnits - countBookedToday);
 
-    // Filter current & future bookings (check_out > today)
-    const currentAndFutureBookings = (item.bookings || []).filter(b => {
-        if (b.status === 'failed' || b.status === 'refunded') return false;
-        const bOut = parseToLocalDate(b.check_out_date);
-        return bOut.getTime() > todayTime;
-    });
+    // Filter current & future bookings (masih memiliki malam aktif/mendatang)
+    const currentAndFutureBookings = uniqueBookings.filter(b => bookingHasActiveOrFutureNight(b, today));
 
     // Accordion active bookings by month
     let bookedBadgesHtml = '';
     if (currentAndFutureBookings.length > 0) {
         const sorted = [...currentAndFutureBookings].sort((a, b) => {
-            return parseToLocalDate(a.check_in_date).getTime() - parseToLocalDate(b.check_in_date).getTime();
+            return getBookingSortDate(a).getTime() - getBookingSortDate(b).getTime();
         });
 
         const fmtDate = (d) => {
@@ -442,7 +514,7 @@ function renderCorpCard(item, no) {
 
         const groups = {};
         sorted.forEach(b => {
-            const bIn = parseToLocalDate(b.check_in_date);
+            const bIn = getBookingSortDate(b);
             const key = `${bIn.getFullYear()}-${String(bIn.getMonth()).padStart(2,'0')}`;
             if (!groups[key]) groups[key] = { month: bIn.getMonth(), year: bIn.getFullYear(), bookings: [] };
             groups[key].bookings.push(b);
@@ -456,11 +528,10 @@ function renderCorpCard(item, no) {
             const isOpen = false;
 
             const badges = g.bookings.map(b => {
-                const bIn = parseToLocalDate(b.check_in_date);
-                const bOut = parseToLocalDate(b.check_out_date);
+                const dateLabel = formatBookingDateRangeLabel(b, fmtDate);
                 
                 if (b.is_regular) {
-                    const displayStr = `${fmtDate(bIn)} &rarr; ${fmtDate(bOut)} ▪ ${b.unit_name || 'Unit Reguler'} (${b.pemesan_nama || 'Tamu'})`;
+                    const displayStr = `${dateLabel} ▪ ${b.unit_name || 'Unit Reguler'} (${b.pemesan_nama || 'Tamu'})`;
                     return `<span style="background:${c.bg}; color:${c.text}; border:1px solid ${c.border};"
                         class="inline-flex items-start gap-1.5 px-2.5 py-1.5 rounded-lg shadow-2xs text-[10px] font-semibold break-words leading-tight">
                         <iconify-icon icon="lucide:calendar-days" class="text-xs shrink-0 mt-0.5"></iconify-icon>
@@ -469,7 +540,7 @@ function renderCorpCard(item, no) {
                 } else {
                     const labelPkg = b.is_other_corp ? b.other_corp_label : item.judul;
                     const cleanPkg = (labelPkg || '').replace(/^Paket\s+/i, '');
-                    const displayStr = `${fmtDate(bIn)} &rarr; ${fmtDate(bOut)} ▪ Corp. ${cleanPkg} (${b.pemesan_nama || 'Rombongan'})`;
+                    const displayStr = `${dateLabel} ▪ Corp. ${cleanPkg} (${b.pemesan_nama || 'Rombongan'})`;
                     return `<span class="inline-flex items-start gap-1.5 px-2.5 py-1.5 rounded-lg shadow-2xs text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 break-words leading-tight">
                         <iconify-icon icon="lucide:building-2" class="text-xs shrink-0 mt-0.5"></iconify-icon>
                         <span>${displayStr}</span>
@@ -509,14 +580,15 @@ function renderCorpCard(item, no) {
     // Units list summary
     const accIds = (Array.isArray(item.accommodation_ids) ? item.accommodation_ids : []).map(id => parseInt(id));
     const accUnits = ACCOM_DATA.filter(a => accIds.includes(parseInt(a.id)));
+    const totalAccSlots = accUnits.reduce((sum, a) => sum + parseInt(a.slot || 1), 0);
     let accSummary = '';
     if (accUnits.length > 0) {
-        if (item.jenis_akomodasi === 'Cabin') {
+        if (item.jenis_akomodasi === 'Cabin' && accUnits.length === 8 && totalAccSlots === 8) {
             accSummary = `<span class="font-semibold text-stone-800">8 Unit</span> <span class="text-stone-500 text-[11px]">(Cabin 1 – Cabin 8)</span>`;
-        } else if (item.jenis_akomodasi === 'Glamping') {
+        } else if (item.jenis_akomodasi === 'Glamping' && accUnits.length === 2 && totalAccSlots === 13) {
             accSummary = `<span class="font-semibold text-stone-800">13 Unit</span> <span class="text-stone-500 text-[11px]">(Glamping VIP & Reguler)</span>`;
         } else {
-            accSummary = `<span class="font-semibold text-stone-800">${accUnits.length} Unit</span> <span class="text-stone-500 text-[11px]">(${accUnits.map(a => a.judul).join(', ')})</span>`;
+            accSummary = `<span class="font-semibold text-stone-800">${totalAccSlots} Unit</span> <span class="text-stone-500 text-[11px]">(${accUnits.map(a => a.judul).join(', ')})</span>`;
         }
     } else {
         accSummary = `<span class="text-stone-400">—</span>`;
@@ -905,33 +977,25 @@ window.openKalenderModalCorp = function(id) {
             return { booked: true, corporate: false, holiday: true };
         }
 
-        if (!pkg.bookings || pkg.bookings.length === 0) return { booked: false, corporate: false, holiday: false };
-        let checkTime = new Date(dateObj);
-        checkTime.setHours(12, 0, 0, 0);
-        checkTime = checkTime.getTime();
+        const uniquePkgBookings = dedupeBookingsById(pkg.bookings || []);
+        if (uniquePkgBookings.length === 0) return { booked: false, corporate: false, holiday: false };
 
         let count = 0;
         let hasCorporate = false;
-        const totalUnits = parseInt(pkg.slot || 8);
+        const totalUnits = parseInt(pkg.total_unit_slots || pkg.slot || 8);
 
-        pkg.bookings.forEach(b => {
-            if (b.status !== 'failed' && b.status !== 'refunded') {
-                let bIn = new Date(b.check_in_date);
-                bIn.setHours(12, 0, 0, 0);
-                let bOut = new Date(b.check_out_date);
-                bOut.setHours(12, 0, 0, 0);
-                if (checkTime >= bIn.getTime() && checkTime < bOut.getTime()) {
-                    if (b.is_regular) {
-                        count++;
-                    } else {
-                        hasCorporate = true;
-                        count = totalUnits;
-                    }
+        uniquePkgBookings.forEach(b => {
+            if (bookingCoversDate(b, dateObj)) {
+                if (b.is_regular) {
+                    count++;
+                } else {
+                    hasCorporate = true;
+                    count = totalUnits;
                 }
             }
         });
         return {
-            booked: count >= totalUnits,
+            booked: hasCorporate || count >= totalUnits,
             corporate: hasCorporate,
             holiday: false
         };
@@ -1635,16 +1699,6 @@ window.submitDeleteCorp = async function() {
     let pendingLiburPaketCallback = null;
     window.currentLiburPaketDates = null;
     window.currentLiburPaketIds = null;
-
-    function parseToLocalDate(dateInput) {
-        if (!dateInput) return new Date();
-        if (dateInput instanceof Date) return dateInput;
-        const parts = dateInput.split('-');
-        if (parts.length === 3) {
-            return new Date(parts[0], parts[1] - 1, parts[2]);
-        }
-        return new Date(dateInput);
-    }
 
     window.checkIsCurrentlyLiburCorp = function(pkg) {
         const today = parseToLocalDate(new Date());

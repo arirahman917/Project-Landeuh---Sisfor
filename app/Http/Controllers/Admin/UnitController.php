@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Accommodation;
 use App\Models\CorporatePackage;
+use App\Support\ReservationAvailability;
 use Illuminate\Http\Request;
 use Cloudinary\Cloudinary;
 
@@ -12,6 +13,8 @@ class UnitController extends Controller
 {
     public function index()
     {
+        ReservationAvailability::expireStalePendingBookings();
+
         // Fetch all accommodations with their active bookings
         $accommodations = Accommodation::with(['bookings' => function($query) {
             $query->whereNotIn('status', ['failed', 'refunded']);
@@ -26,14 +29,32 @@ class UnitController extends Controller
             // Find corporate packages covering this accommodation (explicit link or same category)
             $relatedCorporatePackages = CorporatePackage::matchingAccommodation($item, $corporatePackages);
 
-            // Inject corporate bookings into the item's bookings collection
-            $myBlockedDates = $item->blocked_dates ?: [];
+            $mergedBookings = collect();
+            $seenBookingIds = [];
+
+            foreach ($item->bookings as $ab) {
+                if (isset($seenBookingIds[$ab->id])) {
+                    continue;
+                }
+                $seenBookingIds[$ab->id] = true;
+                $clonedAb = clone $ab;
+                $clonedAb->is_corporate = false;
+                $mergedBookings->push($clonedAb);
+            }
+
+            // Inject corporate bookings into the item's bookings collection (cloned & deduplicated)
+            $myBlockedDates = array_values(array_filter((array) ($item->blocked_dates ?? []), 'is_array'));
             $seenPkgBlocks = [];
             foreach ($relatedCorporatePackages as $cp) {
                 foreach ($cp->bookings as $cb) {
-                    $cb->is_corporate = true;
-                    $cb->corporate_label = $cp->judul;
-                    $item->bookings->push($cb);
+                    if (isset($seenBookingIds[$cb->id])) {
+                        continue;
+                    }
+                    $seenBookingIds[$cb->id] = true;
+                    $clonedCb = clone $cb;
+                    $clonedCb->is_corporate = true;
+                    $clonedCb->corporate_label = $cp->judul;
+                    $mergedBookings->push($clonedCb);
                 }
                 
                 $cpBlocked = $cp->effectiveBlockedDates($corporatePackages);
@@ -60,6 +81,7 @@ class UnitController extends Controller
                     $myBlockedDates[] = $bBlock;
                 }
             }
+            $item->setRelation('bookings', $mergedBookings);
             $item->blocked_dates = $myBlockedDates;
 
             // Map keys for JS compatibility
