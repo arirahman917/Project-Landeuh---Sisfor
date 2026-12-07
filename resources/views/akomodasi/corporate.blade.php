@@ -1191,16 +1191,47 @@
         proceedCorporateBooking(id, t, dates);
     };
 
-    function proceedCorporateBooking(id, t, dates) {
+    async function proceedCorporateBooking(id, t, dates) {
         var malam = nightState[t] || 1;
         var d = dates[0];
         var ci = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
         var url = '/reservasi/overview/' + id + '?malam=' + malam + '&pax=' + pax + '&checkin=' + ci + '&is_corporate=1';
         var loggedIn = {{ Auth::check() ? 'true' : 'false' }};
-        if (loggedIn) {
-            window.location.href = url;
-        } else {
-            // Pass url to openLoginModal so redirect to overview only happens when selecting a corporate package
+
+        var ctaEl = document.getElementById('btn-pilih-' + t);
+        var origBtnText = ctaEl ? ctaEl.textContent : 'Pilih Paket';
+        if (ctaEl) {
+            ctaEl.disabled = true;
+            ctaEl.textContent = 'Memeriksa...';
+        }
+
+        try {
+            var checkUrl = '/reservasi/realtime-availability?scope=check&id=' + encodeURIComponent(id) + '&is_corporate=1&checkin=' + encodeURIComponent(ci) + '&malam=' + malam;
+            var res = await fetch(checkUrl, { headers: { 'Accept': 'application/json' }, cache: 'no-store' });
+            if (res.ok) {
+                var check = await res.json();
+                if (!check.available) {
+                    await syncRealtimeCorporate(true);
+                    openCustomModal({
+                        type: 'error',
+                        isAlert: true,
+                        title: 'Tanggal Tidak Tersedia',
+                        badge: 'Baru Saja Dipesan',
+                        message: check.message || 'Tanggal yang Anda pilih baru saja dipesan oleh tamu atau rombongan Corporate lain. Silakan pilih tanggal lain.'
+                    });
+                    return;
+                }
+            }
+        } catch (err) {
+            // Fallback ke validasi transaksi server saat membuka Overview
+        } finally {
+            if (ctaEl && !ctaEl.classList.contains('dis')) {
+                ctaEl.disabled = false;
+                ctaEl.textContent = origBtnText;
+            }
+        }
+
+        if (!loggedIn) {
             if (typeof openLoginModal === 'function') {
                 openLoginModal(url);
             } else {
@@ -1212,7 +1243,10 @@
                     message: 'Silakan log in terlebih dahulu untuk melanjutkan proses pemesanan.'
                 });
             }
+            return;
         }
+
+        window.location.href = url;
     }
 
     /* ── Init flatpickr ───────────────────────────── */
@@ -1276,6 +1310,58 @@
             if (outVal) outVal.innerText = formatFpDate(selectedDates[1]);
         }
     };
+
+    function syncCorporateCardUi(t) {
+        if (!CORP[t]) return;
+        var sel = dateState[t];
+        var bkEl = document.getElementById('booked-' + t);
+        var ctaEl = document.getElementById('btn-pilih-' + t);
+        var availEl = document.getElementById('avail-' + t);
+        var maxUnits = CORP[t].maxUnits;
+        var unitName = CORP[t].jenisName;
+
+        if (!sel || sel.length < 2) {
+            if (bkEl) bkEl.style.display = 'none';
+            if (ctaEl) ctaEl.className = 'corp-btn green';
+            if (availEl) {
+                availEl.textContent = 'Tersedia: ' + maxUnits + ' unit ' + unitName;
+                availEl.style.color = '#2c7a2c';
+                availEl.style.background = '#e8f5e9';
+                availEl.style.borderColor = '#c8dfc8';
+            }
+            return;
+        }
+
+        var booked = isBooked(t, sel);
+        if (bkEl) bkEl.style.display = booked ? 'block' : 'none';
+        if (ctaEl) ctaEl.className = 'corp-btn ' + (booked ? 'dis' : 'green');
+
+        if (availEl) {
+            if (booked) {
+                availEl.textContent = 'Tersedia: 0 unit ' + unitName;
+                availEl.style.color = '#c0392b';
+                availEl.style.background = '#fef2f2';
+                availEl.style.borderColor = '#fecaca';
+            } else {
+                var avail = getAvailableUnits(t, sel);
+                availEl.textContent = 'Tersedia: ' + avail + ' unit ' + unitName;
+
+                if (avail === maxUnits) {
+                    availEl.style.color = '#2c7a2c';
+                    availEl.style.background = '#e8f5e9';
+                    availEl.style.borderColor = '#c8dfc8';
+                } else if (avail >= 2) {
+                    availEl.style.color = '#b45309';
+                    availEl.style.background = '#fef3c7';
+                    availEl.style.borderColor = '#fde68a';
+                } else {
+                    availEl.style.color = '#c0392b';
+                    availEl.style.background = '#fef2f2';
+                    availEl.style.borderColor = '#fecaca';
+                }
+            }
+        }
+    }
 
     function initFp(t){
         var input=document.getElementById('fp-'+t);
@@ -1350,36 +1436,7 @@
                     var opts={day:'numeric',month:'short',year:'2-digit'};
                     if (txtEl) txtEl.textContent=sel[0].toLocaleDateString('id-ID',opts)+' \u2013 '+sel[1].toLocaleDateString('id-ID',opts);
                     if (nEl) nEl.innerHTML='<iconify-icon icon="lucide:moon" style="font-size:.8rem"></iconify-icon> '+nights+' Malam';
-                    var booked=isBooked(t,sel);
-                    if (bkEl) bkEl.style.display=booked?'block':'none';
-                    if (ctaEl) ctaEl.className='corp-btn '+(booked?'dis':'green');
-                    
-                    if(availEl){
-                        if(booked){
-                            availEl.textContent='Tersedia: 0 unit '+unitName;
-                            availEl.style.color='#c0392b';
-                            availEl.style.background='#fef2f2';
-                            availEl.style.borderColor='#fecaca';
-                        }else{
-                            var avail = getAvailableUnits(t, sel);
-                            availEl.textContent='Tersedia: '+avail+' unit '+unitName;
-                            
-                            if (avail === maxUnits) {
-                                availEl.style.color='#2c7a2c';
-                                availEl.style.background='#e8f5e9';
-                                availEl.style.borderColor='#c8dfc8';
-                            } else if (avail >= 2) {
-                                availEl.style.color='#b45309';
-                                availEl.style.background='#fef3c7';
-                                availEl.style.borderColor='#fde68a';
-                            } else {
-                                availEl.style.color='#c0392b';
-                                availEl.style.background='#fef2f2';
-                                availEl.style.borderColor='#fecaca';
-                            }
-                        }
-                    }
-
+                    syncCorporateCardUi(t);
                     updatePrice(t);
                     setTimeout(function(){ fp.close(); },300);
                 }
@@ -1390,12 +1447,72 @@
         btn.addEventListener('click',function(e){ e.stopPropagation(); fp.toggle(); });
     }
 
+    var lastCorpRealtimeVersion = null;
+    var corpRealtimeInFlight = false;
+
+    async function syncRealtimeCorporate(force) {
+        if (corpRealtimeInFlight && !force) return;
+        corpRealtimeInFlight = true;
+        try {
+            var vQuery = (!force && lastCorpRealtimeVersion) ? '&v=' + encodeURIComponent(lastCorpRealtimeVersion) : '';
+            var res = await fetch('/reservasi/realtime-availability?scope=corporate' + vQuery, {
+                headers: { 'Accept': 'application/json' },
+                cache: 'no-store'
+            });
+            if (!res.ok) return;
+            var snap = await res.json();
+            if (!force && (snap.unchanged || (snap.version && snap.version === lastCorpRealtimeVersion))) return;
+            lastCorpRealtimeVersion = snap.version || null;
+
+            if (Array.isArray(snap.libur_landeuh)) {
+                LIBUR_LANDEUH = snap.libur_landeuh;
+            }
+
+            var corpSnap = snap.corporate || {};
+            for (var key in corpSnap) {
+                if (!CORP[key]) continue;
+                var entry = corpSnap[key];
+                CORP[key].bookings = Array.isArray(entry.bookings) ? entry.bookings : [];
+                CORP[key].indBookings = Array.isArray(entry.indBookings) ? entry.indBookings : [];
+                CORP[key].blockedDates = Array.isArray(entry.blockedDates) ? entry.blockedDates : [];
+                if (typeof entry.maxUnits === 'number') {
+                    CORP[key].maxUnits = entry.maxUnits;
+                }
+
+                syncCorporateCardUi(key);
+
+                var fp = fpInstances[key];
+                if (fp) {
+                    if (fp.selectedDates && fp.selectedDates.length === 1 && isDayBooked(key, fp.selectedDates[0])) {
+                        fp.clear();
+                        var txtEl = document.getElementById('date-text-' + key);
+                        if (txtEl) txtEl.textContent = 'Sesuaikan Tanggal';
+                    }
+                    fp.redraw();
+                }
+            }
+        } catch (err) {
+            // Abaikan kegagalan jaringan sementara saat polling berjalan
+        } finally {
+            corpRealtimeInFlight = false;
+        }
+    }
+
     /* ── Bootstrap Initialization ───────────────── */
     function initCorporateApp() {
         for (var key in CORP) {
             initFp(key);
             updatePrice(key);
         }
+        setInterval(function() {
+            if (!document.hidden) syncRealtimeCorporate(false);
+        }, 300);
+        document.addEventListener('visibilitychange', function() {
+            if (!document.hidden) syncRealtimeCorporate(false);
+        });
+        window.addEventListener('focus', function() {
+            syncRealtimeCorporate(false);
+        });
     }
 
     if (typeof flatpickr !== 'undefined') {

@@ -33,6 +33,7 @@ class ReservasiController extends Controller
     {
         try {
             BookingPaymentSchema::ensureColumns();
+            ReservationAvailability::expireStalePendingBookings();
 
             // Normalisasi nomor telepon: hapus karakter spasi, tanda strip (-), dan kurung
             if ($request->has('pemesan_telp')) {
@@ -249,6 +250,7 @@ class ReservasiController extends Controller
     public function showOverview(Request $request, $id)
     {
         BookingPaymentSchema::ensureColumns();
+        ReservationAvailability::expireStalePendingBookings();
 
         $isCorporate = $request->query('is_corporate') == '1';
         $accommodation = $isCorporate
@@ -1270,6 +1272,83 @@ class ReservasiController extends Controller
             'date_settings' => DateSetting::all(),
             'is_same_price' => ($accommodation->harga_weekday == $accommodation->harga_weekend && $accommodation->harga_weekend == $accommodation->harga_highseason),
         ]);
+    }
+
+    /**
+     * Snapshot ketersediaan slot real-time untuk halaman /akomodasi, /paket-corporate, dan Overview.
+     */
+    public function realtimeAvailability(Request $request)
+    {
+        ReservationAvailability::expireStalePendingBookings();
+
+        $scope = (string) $request->query('scope', 'all');
+
+        if ($scope === 'check' || $scope === 'overview') {
+            $isCorporate = $request->query('is_corporate') == '1';
+            $targetId = intval($request->query('id', 0));
+            $target = $isCorporate
+                ? CorporatePackage::findOrFail($targetId)
+                : Accommodation::findOrFail($targetId);
+
+            $malam = max(1, intval($request->query('malam', 1)));
+            try {
+                $checkInDate = $request->query('checkin')
+                    ? Carbon::parse((string) $request->query('checkin'))
+                    : Carbon::now();
+            } catch (Exception $e) {
+                $checkInDate = Carbon::now();
+            }
+            $checkOutDate = $checkInDate->copy()->addDays($malam);
+
+            $bookingNo = trim((string) $request->query('booking_no', ''));
+            $ownBooking = $bookingNo !== '' ? Booking::where('no_pesanan', $bookingNo)->first() : null;
+            $excludeId = ($ownBooking && $ownBooking->status === 'pending') ? $ownBooking->id : null;
+
+            $resolvedScope = ReservationAvailability::resolveScope($target, $isCorporate);
+            $globalLibur = DateSetting::where('type', 'libur_landeuh')->get();
+            $effectiveBlocked = $this->resolveEffectiveBlockedPeriods($target, $isCorporate);
+
+            $unavailableError = $this->findUnavailableNightMessage(
+                $target,
+                $isCorporate,
+                $checkInDate,
+                $checkOutDate,
+                $globalLibur,
+                $effectiveBlocked,
+                $excludeId,
+                $resolvedScope
+            );
+
+            $remainingSlots = $unavailableError === null
+                ? ReservationAvailability::remainingSlotsForRange($target, $isCorporate, $checkInDate, $checkOutDate, $excludeId)
+                : 0;
+
+            return response()
+                ->json([
+                    'available' => $unavailableError === null && $remainingSlots > 0,
+                    'remaining_slots' => $remainingSlots,
+                    'booking_status' => $ownBooking?->status,
+                    'message' => $unavailableError,
+                ])
+                ->header('Cache-Control', 'no-cache, no-store, must-revalidate');
+        }
+
+        $allowedScope = in_array($scope, ['akomodasi', 'corporate', 'all'], true) ? $scope : 'all';
+        $clientVersion = trim((string) $request->query('v', ''));
+        $currentVersion = ReservationAvailability::computeCatalogVersion($allowedScope);
+
+        if ($clientVersion !== '' && hash_equals($currentVersion, $clientVersion)) {
+            return response()
+                ->json([
+                    'unchanged' => true,
+                    'version' => $currentVersion,
+                ])
+                ->header('Cache-Control', 'no-cache, no-store, must-revalidate');
+        }
+
+        return response()
+            ->json(ReservationAvailability::buildCatalogSnapshot($allowedScope))
+            ->header('Cache-Control', 'no-cache, no-store, must-revalidate');
     }
 
     /**

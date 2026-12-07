@@ -145,6 +145,18 @@
         <div class="text-[10px] text-gray-400 mt-3 text-right italic">/kamar/malam</div>
     </div>
 </div>
+
+{{-- Realtime Slot Unavailable Modal --}}
+<div id="realtimeSlotModalOverlay" class="price-info-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="realtimeSlotModalTitle" onclick="closeRealtimeSlotModal(event)">
+    <div class="price-info-modal" onclick="event.stopPropagation()">
+        <div class="flex items-center justify-between mb-3">
+            <h3 id="realtimeSlotModalTitle" class="text-base font-bold text-gray-900">Kamar Baru Saja Terpesan</h3>
+            <button type="button" onclick="closeRealtimeSlotModal()" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-700 transition cursor-pointer" aria-label="Tutup">&times;</button>
+        </div>
+        <p id="realtimeSlotModalMsg" class="text-sm text-gray-700 leading-relaxed mb-4"></p>
+        <button type="button" onclick="closeRealtimeSlotModal()" class="w-full min-h-[44px] bg-[#3a523a] hover:bg-[#2c402c] text-white text-sm font-bold rounded-xl transition cursor-pointer">Mengerti</button>
+    </div>
+</div>
 <style>
     .flatpickr-day.selected,
     .flatpickr-day.startRange,
@@ -179,7 +191,7 @@
 <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
 <script>
     const AKOMODASI_DATA = @json($accommodations);
-    const DATE_SETTINGS = @json($dateSettings);
+    let DATE_SETTINGS = @json($dateSettings);
 </script>
 <script>
 (function(){
@@ -304,35 +316,58 @@
         return { price: Number(item.hargaWeekday), label: 'Weekday', color: '#3a523a' };
     }
 
-    // Update all visible price elements without full re-render
+    function parseLocalNoon(val) {
+        if (val instanceof Date) {
+            const cloned = new Date(val.getTime());
+            cloned.setHours(12, 0, 0, 0);
+            return cloned;
+        }
+        const raw = String(val || '').trim().slice(0, 10);
+        const parts = raw.split('-');
+        if (parts.length === 3) {
+            const y = parseInt(parts[0], 10);
+            const m = parseInt(parts[1], 10);
+            const d = parseInt(parts[2], 10);
+            if (!isNaN(y) && !isNaN(m) && !isNaN(d)) {
+                return new Date(y, m - 1, d, 12, 0, 0, 0);
+            }
+        }
+        const fallback = new Date(val);
+        if (!isNaN(fallback.getTime())) fallback.setHours(12, 0, 0, 0);
+        return fallback;
+    }
+
+    function syncCardAvailability(item) {
+        const selectedDates = window.akoDateState[item.id] || [];
+        const available = window.getAvailableSlots ? window.getAvailableSlots(item, selectedDates) : item.slot;
+        const slotBadge = document.getElementById(`slot-badge-${item.id}`);
+        if (slotBadge) {
+            slotBadge.innerHTML = `<iconify-icon icon="lucide:tent" class="text-sm"></iconify-icon> Sisa ${available} Unit`;
+        }
+
+        const hasSelectedRange = selectedDates.length === 2;
+        const rangeUnavailable = hasSelectedRange ? isBooked(item, selectedDates) : false;
+        item._isBooked = rangeUnavailable || (hasSelectedRange && available === 0);
+
+        const btnPilihWrap = document.getElementById(`btn-pilih-wrap-${item.id}`);
+        if (btnPilihWrap) {
+            if (item._isBooked) {
+                btnPilihWrap.innerHTML = `<button type="button" id="btn-pilih-${item.id}" disabled class="bg-gray-600 text-white text-sm font-bold w-full md:w-auto px-6 py-2.5 rounded-lg shadow cursor-not-allowed">Sudah Dibooking</button>`;
+            } else {
+                btnPilihWrap.innerHTML = `<button type="button" onclick="handlePilihKamar(${item.id})" id="btn-pilih-${item.id}" class="bg-[#3a523a] hover:bg-[#2c402c] text-white text-sm font-bold w-full md:w-auto px-6 py-2.5 rounded-lg transition shadow cursor-pointer">Pilih Kamar</button>`;
+            }
+        }
+    }
+
+    // Update all visible price & availability elements without full re-render
     function updateAllPrices() {
         filteredData.forEach(item => {
             const nights = window.akoMalamState[item.id] || 1;
             const priceEl = document.getElementById(`price-val-${item.id}`);
             const rateLabel = document.getElementById(`rate-label-${item.id}`);
             const rateBadge = document.getElementById(`rate-badge-${item.id}`);
-            const breakfastBadge = document.getElementById(`breakfast-badge-${item.id}`);
-            
-            const slotBadge = document.getElementById(`slot-badge-${item.id}`);
-            if (slotBadge && window.getAvailableSlots) {
-                const selectedDates = window.akoDateState[item.id] || [];
-                const available = window.getAvailableSlots(item, selectedDates);
-                slotBadge.innerHTML = `<iconify-icon icon="lucide:tent" class="text-lg"></iconify-icon> Sisa ${available} Unit Kamar`;
-                
-                if (available === 0) {
-                    item._isBooked = true;
-                } else {
-                    item._isBooked = false;
-                }
-                const btnPilihWrap = document.getElementById(`btn-pilih-wrap-${item.id}`);
-                if (btnPilihWrap) {
-                    if (item._isBooked) {
-                        btnPilihWrap.innerHTML = `<button disabled class="bg-gray-400 text-white text-sm font-bold w-full md:w-auto px-6 py-2.5 rounded-lg shadow cursor-not-allowed">Sudah Dibooking</button>`;
-                    } else {
-                        btnPilihWrap.innerHTML = `<button onclick="handlePilihKamar(${item.id})" id="btn-pilih-${item.id}" class="bg-[#3a523a] hover:bg-[#2c402c] text-white text-sm font-bold w-full md:w-auto px-6 py-2.5 rounded-lg transition shadow cursor-pointer">Pilih Kamar</button>`;
-                    }
-                }
-            }
+
+            syncCardAvailability(item);
 
             if (priceEl) {
                 const total = calculateDynamicTotal(item, nights);
@@ -412,6 +447,20 @@
     // Global state for nights and dates
     window.akoMalamState = window.akoMalamState || {};
     window.akoDateState = window.akoDateState || {};
+    window.akoFpInstances = window.akoFpInstances || {};
+
+    window.showRealtimeSlotModal = function(msg) {
+        const overlay = document.getElementById('realtimeSlotModalOverlay');
+        const msgEl = document.getElementById('realtimeSlotModalMsg');
+        if (msgEl) msgEl.textContent = msg;
+        if (overlay) overlay.classList.add('active');
+    };
+    window.closeRealtimeSlotModal = function(e) {
+        const overlay = document.getElementById('realtimeSlotModalOverlay');
+        if (!overlay) return;
+        if (e && e.target !== overlay) return;
+        overlay.classList.remove('active');
+    };
 
     window.updateFpPopupFooter = function(instance, selectedDates) {
         if (!instance || !instance.calendarContainer) return;
@@ -641,6 +690,7 @@
     function render(){
         const start=(currentPage-1)*PER_PAGE;
         const pageData=filteredData.slice(start,start+PER_PAGE);
+        window.akoFpInstances = {};
         document.getElementById('akomodasiList').innerHTML=pageData.map(renderCard).join('');
         renderPagination();
         updateAllPrices(); // Ensure dynamic logic runs on newly rendered cards
@@ -777,6 +827,7 @@
             });
 
             // Initial label setup
+            window.akoFpInstances[item.id] = fp;
             if (preselected.length === 2) {
                 const diffTime = Math.abs(preselected[1] - preselected[0]);
                 const diffNights = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
@@ -861,10 +912,8 @@
             if (akomodasi.bookings && akomodasi.bookings.length > 0) {
                 akomodasi.bookings.forEach(b => {
                     if (b.status !== 'failed' && b.status !== 'refunded') {
-                        let bIn = new Date(b.check_in_date);
-                        bIn.setHours(12, 0, 0, 0);
-                        let bOut = new Date(b.check_out_date);
-                        bOut.setHours(12, 0, 0, 0);
+                        const bIn = parseLocalNoon(b.check_in_date);
+                        const bOut = parseLocalNoon(b.check_out_date);
 
                         if (checkTime >= bIn.getTime() && checkTime < bOut.getTime()) {
                             activeBookingsCount++;
@@ -939,10 +988,8 @@
             if (akomodasi.bookings && akomodasi.bookings.length > 0) {
                 akomodasi.bookings.forEach(b => {
                     if (b.status !== 'failed' && b.status !== 'refunded') {
-                        let bIn = new Date(b.check_in_date);
-                        bIn.setHours(12, 0, 0, 0);
-                        let bOut = new Date(b.check_out_date);
-                        bOut.setHours(12, 0, 0, 0);
+                        const bIn = parseLocalNoon(b.check_in_date);
+                        const bOut = parseLocalNoon(b.check_out_date);
 
                         // A booking occupies the night if: check_in <= night < check_out
                         if (checkTime >= bIn.getTime() && checkTime < bOut.getTime()) {
@@ -1168,19 +1215,18 @@
     // Allow flatpickr to initialize if it's deferred
     setTimeout(doFilter, 100);
 
-    // ── Pilih Kamar — auth gate ──────────────────────────────────
-    window.handlePilihKamar = function(itemId) {
+    // ── Pilih Kamar — preflight realtime check + auth gate ─────
+    window.handlePilihKamar = async function(itemId) {
         const malam = window.akoMalamState[itemId] || 1;
         const selectedDates = window.akoDateState[itemId];
         const isLoggedIn = {{ Auth::check() ? 'true' : 'false' }};
         
         if (!selectedDates || selectedDates.length !== 2) {
-            // Trigger flatpickr open as a hint, or just alert
             const fpInput = document.getElementById(`fp-input-${itemId}`);
             if (fpInput && fpInput._flatpickr) {
                 fpInput._flatpickr.open();
             } else {
-                alert('Silakan sesuaikan rentang tanggal (Check-in dan Check-out) terlebih dahulu.');
+                window.showRealtimeSlotModal('Silakan pilih tanggal Check-in dan Check-out terlebih dahulu.');
             }
             return;
         }
@@ -1189,21 +1235,114 @@
         const year = d.getFullYear();
         const month = String(d.getMonth() + 1).padStart(2, '0');
         const day = String(d.getDate()).padStart(2, '0');
-        const tglParam = `&checkin=${year}-${month}-${day}`;
+        const checkinYmd = `${year}-${month}-${day}`;
+        const tglParam = `&checkin=${checkinYmd}`;
         
         const targetUrl = '/reservasi/overview/' + itemId + '?malam=' + malam + tglParam;
 
-        if (isLoggedIn) {
-            window.location.href = targetUrl;
-        } else {
-            // Pass targetUrl to openLoginModal so redirect to overview only happens when selecting a room
+        const btnEl = document.getElementById(`btn-pilih-${itemId}`);
+        if (btnEl) {
+            btnEl.disabled = true;
+            btnEl.textContent = 'Memeriksa...';
+        }
+
+        try {
+            const checkUrl = `/reservasi/realtime-availability?scope=check&id=${itemId}&is_corporate=0&checkin=${checkinYmd}&malam=${malam}`;
+            const res = await fetch(checkUrl, { headers: { 'Accept': 'application/json' }, cache: 'no-store' });
+            if (res.ok) {
+                const check = await res.json();
+                if (!check.available) {
+                    await syncRealtimeAkomodasi(true);
+                    window.showRealtimeSlotModal(check.message || 'Tanggal yang Anda pilih baru saja terpesan oleh tamu lain. Silakan pilih kamar atau tanggal lain.');
+                    return;
+                }
+            }
+        } catch (err) {
+            // Transaksi server di showOverview tetap menjadi penjaga akhir
+        } finally {
+            const freshBtn = document.getElementById(`btn-pilih-${itemId}`);
+            if (freshBtn && !freshBtn.disabled && freshBtn.textContent === 'Memeriksa...') {
+                freshBtn.disabled = false;
+                freshBtn.textContent = 'Pilih Kamar';
+            }
+        }
+
+        if (!isLoggedIn) {
             if (typeof openLoginModal === 'function') {
                 openLoginModal(targetUrl);
             } else {
-                alert('Silakan log in terlebih dahulu.');
+                window.showRealtimeSlotModal('Silakan log in terlebih dahulu.');
             }
+            return;
         }
+
+        window.location.href = targetUrl;
     };
+
+    let lastRealtimeVersion = null;
+    let realtimeInFlight = false;
+
+    async function syncRealtimeAkomodasi(force = false) {
+        if (realtimeInFlight && !force) return;
+        realtimeInFlight = true;
+        try {
+            const vQuery = (!force && lastRealtimeVersion) ? '&v=' + encodeURIComponent(lastRealtimeVersion) : '';
+            const res = await fetch('/reservasi/realtime-availability?scope=akomodasi' + vQuery, {
+                headers: { 'Accept': 'application/json' },
+                cache: 'no-store'
+            });
+            if (!res.ok) return;
+            const snap = await res.json();
+            if (!force && (snap.unchanged || (snap.version && snap.version === lastRealtimeVersion))) return;
+            lastRealtimeVersion = snap.version || null;
+
+            if (Array.isArray(snap.libur_landeuh)) {
+                DATE_SETTINGS = DATE_SETTINGS.filter(s => s.type !== 'libur_landeuh').concat(snap.libur_landeuh);
+            }
+
+            const accomSnap = snap.accommodations || {};
+            AKOMODASI_DATA.forEach(item => {
+                const entry = accomSnap[String(item.id)];
+                if (!entry) return;
+                item.bookings = Array.isArray(entry.bookings) ? entry.bookings : [];
+                item.blocked_dates = Array.isArray(entry.blocked_dates) ? entry.blocked_dates : [];
+
+                syncCardAvailability(item);
+
+                const fp = window.akoFpInstances[item.id];
+                if (fp) {
+                    if (fp.selectedDates && fp.selectedDates.length === 1 && window.isDateFullyBooked(item, fp.selectedDates[0])) {
+                        fp.clear();
+                        const btnTxt = document.getElementById(`btn-dates-text-${item.id}`);
+                        if (btnTxt) btnTxt.innerText = 'Sesuaikan Tanggal';
+                    }
+                    fp.redraw();
+                }
+            });
+        } catch (err) {
+            // Abaikan error jaringan sesaat agar polling tetap berjalan halus
+        } finally {
+            realtimeInFlight = false;
+        }
+    }
+
+    setInterval(function() {
+        if (!document.hidden) {
+            syncRealtimeAkomodasi(false);
+        }
+    }, 300);
+
+    document.addEventListener('visibilitychange', function() {
+        if (!document.hidden) {
+            syncRealtimeAkomodasi(false);
+        }
+    });
+    window.addEventListener('focus', function() {
+        syncRealtimeAkomodasi(false);
+    });
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') window.closeRealtimeSlotModal();
+    });
 })();
 </script>
 @endpush

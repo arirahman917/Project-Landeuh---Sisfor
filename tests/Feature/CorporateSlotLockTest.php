@@ -545,4 +545,62 @@ class CorporateSlotLockTest extends TestCase
 
         Carbon::setTestNow();
     }
+
+    public function test_realtime_availability_endpoint_reflects_overview_locks_and_unlocks_without_page_reload(): void
+    {
+        Carbon::setTestNow('2026-12-01 10:00:00');
+
+        $initialCorp = $this->getJson('/reservasi/realtime-availability?scope=corporate')->assertStatus(200);
+        $initialVersion = $initialCorp->json('version');
+        $this->assertEmpty($initialCorp->json('corporate.pkg_2.bookings'));
+
+        // Passing the same version short-circuits cleanly with unchanged: true
+        $this->getJson('/reservasi/realtime-availability?scope=corporate&v=' . $initialVersion)
+            ->assertStatus(200)
+            ->assertJson(['unchanged' => true, 'version' => $initialVersion]);
+
+        $this->getJson('/reservasi/realtime-availability?scope=check&id=2&is_corporate=1&checkin=2026-12-28&malam=1')
+            ->assertStatus(200)
+            ->assertJson(['available' => true, 'remaining_slots' => 8]);
+
+        // User 1 enters Overview on Paket Fullboard Cabin + Trekking Curug Leuwi Asih (ID 4)
+        $this->get('/reservasi/overview/4?is_corporate=1&checkin=2026-12-28&malam=1&pax=25')->assertStatus(200);
+        $draft = Booking::where('corporate_package_id', 4)->where('check_in_date', '2026-12-28')->firstOrFail();
+
+        // Realtime endpoint immediately reflects lock on sibling packages & individual Cabin units
+        $this->flushSession();
+        $lockedCorp = $this->getJson('/reservasi/realtime-availability?scope=corporate')->assertStatus(200);
+        $this->assertNotSame($initialVersion, $lockedCorp->json('version'));
+        $this->assertCount(1, $lockedCorp->json('corporate.pkg_2.bookings'));
+        $this->assertCount(1, $lockedCorp->json('corporate.pkg_5.bookings'));
+        $this->assertEmpty($lockedCorp->json('corporate.pkg_3.bookings'));
+
+        $lockedAkom = $this->getJson('/reservasi/realtime-availability?scope=akomodasi')->assertStatus(200);
+        $this->assertNotEmpty($lockedAkom->json('accommodations.1.bookings'));
+        $this->assertEmpty($lockedAkom->json('accommodations.3.bookings'));
+
+        $this->getJson('/reservasi/realtime-availability?scope=check&id=2&is_corporate=1&checkin=2026-12-28&malam=1')
+            ->assertStatus(200)
+            ->assertJson(['available' => false, 'remaining_slots' => 0]);
+
+        $this->getJson('/reservasi/realtime-availability?scope=check&id=1&is_corporate=0&checkin=2026-12-28&malam=1')
+            ->assertStatus(200)
+            ->assertJson(['available' => false, 'remaining_slots' => 0]);
+
+        // Overview status poller sees active draft status = 'pending'
+        $this->getJson('/reservasi/realtime-availability?scope=overview&id=4&is_corporate=1&checkin=2026-12-28&malam=1&booking_no=' . $draft->no_pesanan)
+            ->assertStatus(200)
+            ->assertJson(['available' => true, 'booking_status' => 'pending']);
+
+        // Advance past 30-min timeout -> realtime endpoint auto-expires stale draft and unlocks immediately
+        Carbon::setTestNow('2026-12-01 10:35:00');
+
+        $this->getJson('/reservasi/realtime-availability?scope=check&id=2&is_corporate=1&checkin=2026-12-28&malam=1')
+            ->assertStatus(200)
+            ->assertJson(['available' => true, 'remaining_slots' => 8]);
+
+        $this->assertSame('failed', $draft->fresh()->status);
+
+        Carbon::setTestNow();
+    }
 }

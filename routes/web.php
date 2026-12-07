@@ -236,6 +236,7 @@ Route::post('/midtrans/notification', [ReservasiController::class, 'midtransNoti
 Route::get('/invoice/{no_pesanan}/download', [ReservasiController::class, 'downloadInvoice'])->name('invoice.download');
 Route::post('/reservasi/reschedule', [ReservasiController::class, 'submitReschedule'])->name('reservasi.reschedule');
 Route::get('/reservasi/booked-dates/{id}', [ReservasiController::class, 'getBookedDates'])->name('reservasi.booked-dates');
+Route::get('/reservasi/realtime-availability', [ReservasiController::class, 'realtimeAvailability'])->name('reservasi.realtime-availability');
 
 Route::get('/reservasi/metode-pembayaran/{id}', [ReservasiController::class, 'showMetode'])->name('reservasi.metode');
 

@@ -1307,6 +1307,97 @@ function closeValidationModal() {
             leaveModal.setAttribute('aria-hidden', 'true');
         }
     });
+
+    // Pantau status slot secara real-time saat berada di Overview (deteksi draft kedaluwarsa/dibatalkan atau slot baru terbuka)
+    const btnLanjutOverview = document.getElementById('btnLanjutkan');
+    let overviewRealtimeInFlight = false;
+    function ensureSlotAlertBanner(title, desc, showReloadAction) {
+        let alertEl = document.getElementById('overviewSlotAlert');
+        if (!alertEl) {
+            const leftBox = document.querySelector('.ov-left-container');
+            if (!leftBox) return;
+            alertEl = document.createElement('div');
+            alertEl.id = 'overviewSlotAlert';
+            alertEl.setAttribute('role', 'alert');
+            alertEl.style.cssText = 'margin-bottom:1.15rem;padding:0.9rem 1rem;border-radius:0.75rem;border:1px solid #fecaca;background:#fef2f2;color:#991b1b;font-size:0.86rem;line-height:1.5;display:flex;align-items:flex-start;gap:0.65rem;';
+            leftBox.insertBefore(alertEl, leftBox.firstChild);
+        }
+        if (showReloadAction) {
+            alertEl.style.background = '#ecfdf5';
+            alertEl.style.borderColor = '#a7f3d0';
+            alertEl.style.color = '#065f46';
+        }
+        alertEl.innerHTML = '';
+        const body = document.createElement('div');
+        const tDiv = document.createElement('div');
+        tDiv.style.cssText = 'font-weight:700;margin-bottom:0.2rem;';
+        tDiv.textContent = title;
+        const dDiv = document.createElement('div');
+        dDiv.textContent = desc;
+        body.appendChild(tDiv);
+        body.appendChild(dDiv);
+        if (showReloadAction) {
+            const reloadBtn = document.createElement('button');
+            reloadBtn.type = 'button';
+            reloadBtn.textContent = 'Ambil Slot Sekarang';
+            reloadBtn.style.cssText = 'margin-top:0.5rem;padding:0.45rem 0.9rem;border-radius:0.5rem;background:#3a523a;color:#ffffff;font-weight:700;font-size:0.8rem;border:none;cursor:pointer;min-height:44px;';
+            reloadBtn.addEventListener('click', function() { window.location.reload(); });
+            body.appendChild(reloadBtn);
+        }
+        alertEl.appendChild(body);
+    }
+
+    const overviewPollTimer = setInterval(async function() {
+        if (document.hidden || overviewRealtimeInFlight) return;
+        overviewRealtimeInFlight = true;
+        try {
+            const ciIso = checkinParam || serverResolvedCheckin || '';
+            const qs = new URLSearchParams({
+                scope: 'overview',
+                id: String(akoId),
+                is_corporate: isCorp ? '1' : '0',
+                checkin: ciIso,
+                malam: String(malam),
+                booking_no: activeBookingNo || ''
+            });
+            const res = await fetch('/reservasi/realtime-availability?' + qs.toString(), {
+                headers: { 'Accept': 'application/json' },
+                cache: 'no-store'
+            });
+            if (!res.ok) return;
+            const data = await res.json();
+
+            if (activeBookingNo) {
+                if (data.booking_status && data.booking_status !== 'pending' && data.booking_status !== 'success') {
+                    activeBookingNo = null;
+                    ensureSlotAlertBanner(
+                        'Batas Waktu Pemesanan Berakhir',
+                        'Pesanan sementara Anda telah kedaluwarsa atau dibatalkan sehingga slot dilepaskan. Silakan kembali untuk memilih ulang.',
+                        false
+                    );
+                    if (btnLanjutOverview) {
+                        btnLanjutOverview.disabled = true;
+                        btnLanjutOverview.textContent = 'Slot Tidak Tersedia';
+                        btnLanjutOverview.style.opacity = '0.75';
+                        btnLanjutOverview.style.cursor = 'not-allowed';
+                        btnLanjutOverview.style.background = '#6b7280';
+                    }
+                    clearInterval(overviewPollTimer);
+                }
+            } else if (data.available && data.remaining_slots > 0) {
+                ensureSlotAlertBanner(
+                    'Slot Tanggal Kini Tersedia',
+                    'Tamu sebelumnya baru saja membatalkan pemesanan di tanggal ini.',
+                    true
+                );
+                clearInterval(overviewPollTimer);
+            }
+        } catch (err) {
+            // Abaikan error jaringan sesaat saat polling
+        } finally {
+            overviewRealtimeInFlight = false;
+        }
+    }, 500);
 })();
 </script>
 @endpush
