@@ -1917,16 +1917,131 @@ window.submitDeleteCorp = async function() {
         return '';
     }
 
+    let pendingLiburAlertFocusId = null;
+
+    window.showLiburPaketAlert = function({ title = 'Data Belum Lengkap', message = '', type = 'warning', focusId = null, btnText = 'Mengerti, Lengkapi' } = {}) {
+        const modal = document.getElementById('modalLiburPaketAlert');
+        const box = document.getElementById('liburPaketAlertBox');
+        const bar = document.getElementById('liburPaketAlertBar');
+        const iconWrap = document.getElementById('liburPaketAlertIconWrap');
+        const iconEl = document.getElementById('liburPaketAlertIcon');
+        const titleEl = document.getElementById('liburPaketAlertTitle');
+        const msgEl = document.getElementById('liburPaketAlertMsg');
+        const btnTextEl = document.getElementById('liburPaketAlertBtnText');
+
+        const isError = type === 'error';
+        bar.className = isError
+            ? 'h-1.5 w-full bg-gradient-to-r from-red-500 via-rose-500 to-red-600'
+            : 'h-1.5 w-full bg-gradient-to-r from-amber-400 via-orange-500 to-red-500';
+        iconWrap.className = isError
+            ? 'w-16 h-16 bg-red-100/90 text-red-600 rounded-full flex items-center justify-center mx-auto mb-4 shadow-inner ring-4 ring-red-50'
+            : 'w-16 h-16 bg-amber-100/90 text-amber-600 rounded-full flex items-center justify-center mx-auto mb-4 shadow-inner ring-4 ring-amber-50';
+        iconEl.setAttribute('icon', isError ? 'lucide:x-circle' : 'lucide:alert-triangle');
+
+        titleEl.textContent = title;
+        msgEl.textContent = message;
+        btnTextEl.textContent = btnText;
+        pendingLiburAlertFocusId = focusId;
+
+        // Re-trigger entry animation cleanly
+        box.classList.remove('animate-[modalIn_0.22s_ease-out_forwards]');
+        void box.offsetWidth;
+        box.classList.add('animate-[modalIn_0.22s_ease-out_forwards]');
+
+        modal.classList.remove('hidden');
+        document.getElementById('btnCloseLiburPaketAlert')?.focus();
+    };
+
+    window.closeLiburPaketAlert = function() {
+        const modal = document.getElementById('modalLiburPaketAlert');
+        if (!modal || modal.classList.contains('hidden')) return;
+        modal.classList.add('hidden');
+        if (pendingLiburAlertFocusId) {
+            const target = document.getElementById(pendingLiburAlertFocusId);
+            if (target) {
+                target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                target.focus?.();
+            }
+            pendingLiburAlertFocusId = null;
+        }
+    };
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            const alertModal = document.getElementById('modalLiburPaketAlert');
+            if (alertModal && !alertModal.classList.contains('hidden')) {
+                closeLiburPaketAlert();
+            }
+        }
+    });
+
+    function clearLiburPaketFieldError(field) {
+        const errEl = document.getElementById(`liburPaket_${field}_err`);
+        if (errEl) {
+            errEl.classList.add('hidden');
+            const span = errEl.querySelector('span');
+            if (span) span.textContent = '';
+        }
+        if (field === 'categories') {
+            const box = document.getElementById('liburPaketCheckboxes');
+            box?.classList.remove('border-red-400', 'ring-2', 'ring-red-200', 'libur-field-shake');
+            box?.classList.add('border-stone-200');
+        } else if (field === 'name') {
+            const input = document.getElementById('liburPaket_name');
+            input?.classList.remove('border-red-400', 'ring-2', 'ring-red-200', 'libur-field-shake');
+            input?.classList.add('border-stone-200');
+        } else if (field === 'dates') {
+            const btn = document.getElementById('btnOpenKalenderLiburPaket');
+            btn?.classList.remove('ring-2', 'ring-red-300', 'border-red-500', 'libur-field-shake');
+            btn?.classList.add('border-red-300');
+        }
+    }
+
+    function clearLiburPaketErrors() {
+        ['categories', 'name', 'dates'].forEach(clearLiburPaketFieldError);
+    }
+
+    function setLiburPaketFieldError(field, message) {
+        const errEl = document.getElementById(`liburPaket_${field}_err`);
+        if (errEl) {
+            const span = errEl.querySelector('span');
+            if (span) span.textContent = message;
+            errEl.classList.remove('hidden');
+        }
+        let targetEl = null;
+        if (field === 'categories') {
+            targetEl = document.getElementById('liburPaketCheckboxes');
+            targetEl?.classList.remove('border-stone-200');
+            targetEl?.classList.add('border-red-400', 'ring-2', 'ring-red-200');
+        } else if (field === 'name') {
+            targetEl = document.getElementById('liburPaket_name');
+            targetEl?.classList.remove('border-stone-200');
+            targetEl?.classList.add('border-red-400', 'ring-2', 'ring-red-200');
+        } else if (field === 'dates') {
+            targetEl = document.getElementById('btnOpenKalenderLiburPaket');
+            targetEl?.classList.remove('border-red-300');
+            targetEl?.classList.add('border-red-500', 'ring-2', 'ring-red-300');
+        }
+        if (targetEl) {
+            targetEl.classList.remove('libur-field-shake');
+            void targetEl.offsetWidth;
+            targetEl.classList.add('libur-field-shake');
+        }
+    }
+
     window.openModalLiburkanPaket = function() {
+        clearLiburPaketErrors();
         const checkboxes = document.getElementById('liburPaketCheckboxes');
         checkboxes.innerHTML = LIBUR_PACKAGE_OPTIONS.map(opt => `
             <label class="flex items-center gap-2.5 cursor-pointer text-stone-700 hover:text-[#3a523a] text-xs font-semibold py-0.5 rounded-lg transition">
-                <input type="checkbox" name="libur_pkg_categories[]" value="${opt.value}" class="rounded border-stone-300 text-red-600 focus:ring-red-500 w-4 h-4 cursor-pointer">
+                <input type="checkbox" name="libur_pkg_categories[]" value="${opt.value}" onchange="clearLiburPaketFieldError('categories')" class="rounded border-stone-300 text-red-600 focus:ring-red-500 w-4 h-4 cursor-pointer">
                 <span>${opt.label}</span>
             </label>
         `).join('');
 
-        document.getElementById('liburPaket_name').value = '';
+        const nameInput = document.getElementById('liburPaket_name');
+        nameInput.value = '';
+        nameInput.oninput = () => clearLiburPaketFieldError('name');
         document.getElementById('liburPaket_dates').value = '';
         document.getElementById('btnOpenKalenderLiburPaket').innerHTML = `<iconify-icon icon="lucide:calendar-plus" class="text-xl"></iconify-icon> Pilih Tanggal Blokir`;
 
@@ -1943,6 +2058,7 @@ window.submitDeleteCorp = async function() {
             minDate: "today",
             onChange: function(selectedDates, dateStr) {
                 document.getElementById('liburPaket_dates').value = dateStr;
+                if (dateStr) clearLiburPaketFieldError('dates');
                 document.getElementById('btnOpenKalenderLiburPaket').innerHTML = dateStr
                     ? `<iconify-icon icon="lucide:calendar" class="text-xl shrink-0"></iconify-icon> <span class="truncate">${dateStr}</span>`
                     : `<iconify-icon icon="lucide:calendar-plus" class="text-xl"></iconify-icon> Pilih Tanggal Blokir`;
@@ -1965,6 +2081,8 @@ window.submitDeleteCorp = async function() {
     };
 
     window.submitLiburPaket = function() {
+        clearLiburPaketErrors();
+
         const checkedBoxes = document.querySelectorAll('input[name="libur_pkg_categories[]"]:checked');
         const selectedCategories = Array.from(checkedBoxes).map(cb => cb.value);
         const corporatePackageIds = CORP_DATA
@@ -1973,20 +2091,45 @@ window.submitDeleteCorp = async function() {
         const name = document.getElementById('liburPaket_name').value.trim();
         const dates = document.getElementById('liburPaket_dates').value.trim();
 
+        const missingMessages = [];
+        let firstFocusId = null;
+
         if (selectedCategories.length === 0) {
-            alert('Pilih minimal satu paket yang akan diliburkan.');
-            return;
+            const msg = 'Pilih minimal satu paket yang akan diliburkan.';
+            setLiburPaketFieldError('categories', msg);
+            missingMessages.push(msg);
+            if (!firstFocusId) firstFocusId = 'liburPaketCheckboxes';
+        } else if (corporatePackageIds.length === 0) {
+            const msg = 'Tidak ditemukan paket corporate yang sesuai dengan pilihan tersebut.';
+            setLiburPaketFieldError('categories', msg);
+            missingMessages.push(msg);
+            if (!firstFocusId) firstFocusId = 'liburPaketCheckboxes';
         }
-        if (corporatePackageIds.length === 0) {
-            alert('Tidak ditemukan paket corporate yang sesuai dengan pilihan tersebut.');
-            return;
-        }
+
         if (!name) {
-            alert('Masukkan nama periode atau alasan libur.');
-            return;
+            const msg = 'Masukkan nama periode atau alasan libur.';
+            setLiburPaketFieldError('name', msg);
+            missingMessages.push(msg);
+            if (!firstFocusId) firstFocusId = 'liburPaket_name';
         }
+
         if (!dates) {
-            alert('Pilih tanggal libur.');
+            const msg = 'Pilih tanggal libur terlebih dahulu.';
+            setLiburPaketFieldError('dates', msg);
+            missingMessages.push(msg);
+            if (!firstFocusId) firstFocusId = 'btnOpenKalenderLiburPaket';
+        }
+
+        if (missingMessages.length > 0) {
+            showLiburPaketAlert({
+                title: 'Data Belum Lengkap',
+                message: missingMessages.length === 1
+                    ? missingMessages[0]
+                    : 'Mohon lengkapi bagian yang ditandai merah sebelum menerapkan libur.',
+                type: 'warning',
+                focusId: firstFocusId,
+                btnText: 'Mengerti, Lengkapi'
+            });
             return;
         }
 
@@ -2022,7 +2165,12 @@ window.submitDeleteCorp = async function() {
                     btn.innerHTML = '<iconify-icon icon="lucide:check" class="text-base"></iconify-icon> Terapkan Libur';
                     btnCleared.disabled = false;
                     btnCleared.innerHTML = 'Konflik Bersih, Simpan Libur';
-                    alert('Gagal menyimpan: ' + (data.message || 'Terjadi kesalahan.'));
+                    showLiburPaketAlert({
+                        title: 'Gagal Menyimpan',
+                        message: data.message || 'Terjadi kesalahan saat menyimpan jadwal libur.',
+                        type: 'error',
+                        btnText: 'Tutup'
+                    });
                 }
             })
             .catch(err => {
@@ -2031,7 +2179,12 @@ window.submitDeleteCorp = async function() {
                 btn.innerHTML = '<iconify-icon icon="lucide:check" class="text-base"></iconify-icon> Terapkan Libur';
                 btnCleared.disabled = false;
                 btnCleared.innerHTML = 'Konflik Bersih, Simpan Libur';
-                alert('Terjadi kesalahan jaringan.');
+                showLiburPaketAlert({
+                    title: 'Kesalahan Jaringan',
+                    message: 'Tidak dapat terhubung ke server. Periksa koneksi internet Anda lalu coba lagi.',
+                    type: 'error',
+                    btnText: 'Tutup'
+                });
             });
         };
 
@@ -2063,7 +2216,12 @@ window.submitDeleteCorp = async function() {
         })
         .catch(err => {
             console.error(err);
-            alert('Gagal memeriksa konflik pesanan.');
+            showLiburPaketAlert({
+                title: 'Gagal Memeriksa Konflik',
+                message: 'Terjadi gangguan saat memeriksa konflik pesanan. Silakan coba lagi.',
+                type: 'error',
+                btnText: 'Tutup'
+            });
         });
     };
 
