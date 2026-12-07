@@ -1,23 +1,13 @@
 @php
-    $row1 = [
-        ['file'=>'bsi.png',           'name'=>'BSI',                'w'=>96,  'h'=>26],
-        ['file'=>'cimb.svg',          'name'=>'CIMB Niaga',         'w'=>116, 'h'=>24],
-        ['file'=>'webp/qris.webp',    'name'=>'QRIS',               'w'=>52,  'h'=>36],
-        ['file'=>'webp/bni.webp',     'name'=>'BNI',                'w'=>74,  'h'=>25],
-        ['file'=>'webp/bri.webp',     'name'=>'BRI',                'w'=>105, 'h'=>38],
-        ['file'=>'webp/gopay.webp',   'name'=>'GoPay',              'w'=>105, 'h'=>38],
-        ['file'=>'webp/mandiri.webp', 'name'=>'Bank Mandiri',       'w'=>108, 'h'=>38],
-        ['file'=>'permata.svg',       'name'=>'PermataBank',        'w'=>118, 'h'=>24],
-    ];
-    $row2 = [
-        ['file'=>'webp/mandiri.webp', 'name'=>'Bank Mandiri',       'w'=>108, 'h'=>38],
-        ['file'=>'permata.svg',       'name'=>'PermataBank',        'w'=>118, 'h'=>24],
-        ['file'=>'webp/gopay.webp',   'name'=>'GoPay',              'w'=>105, 'h'=>38],
-        ['file'=>'webp/bri.webp',     'name'=>'BRI',                'w'=>105, 'h'=>38],
-        ['file'=>'webp/bni.webp',     'name'=>'BNI',                'w'=>74,  'h'=>25],
-        ['file'=>'webp/qris.webp',    'name'=>'QRIS',               'w'=>52,  'h'=>36],
-        ['file'=>'cimb.svg',          'name'=>'CIMB Niaga',         'w'=>116, 'h'=>24],
-        ['file'=>'bsi.png',           'name'=>'BSI',                'w'=>96,  'h'=>26],
+    $partners = [
+        ['file'=>'bsi.png',     'name'=>'BSI',          'h'=>30],
+        ['file'=>'cimb.svg',    'name'=>'CIMB Niaga',   'h'=>24],
+        ['file'=>'qris.png',    'name'=>'QRIS',         'h'=>26],
+        ['file'=>'bni.png',     'name'=>'BNI',          'h'=>24],
+        ['file'=>'bri.png',     'name'=>'BRI',          'h'=>25],
+        ['file'=>'gopay.png',   'name'=>'GoPay',        'h'=>26],
+        ['file'=>'mandiri.png', 'name'=>'Bank Mandiri', 'h'=>28],
+        ['file'=>'permata.svg', 'name'=>'PermataBank',  'h'=>26],
     ];
 @endphp
 <section id="partner-pembayaran" class="partner-pembayaran-section relative py-16 overflow-hidden" style="background-color: #F8EDD8;">
@@ -34,32 +24,18 @@
             <p class="text-xs md:text-sm text-stone-500 mt-2">Mendukung berbagai metode pembayaran instan, aman, dan terpercaya</p>
         </div>
 
-        <div class="marquee-wrapper" style="overflow:hidden; margin-bottom:20px; -webkit-mask-image:linear-gradient(to right,transparent 0%,black 7%,black 93%,transparent 100%); mask-image:linear-gradient(to right,transparent 0%,black 7%,black 93%,transparent 100%);">
+        <div class="marquee-wrapper" style="overflow:hidden; -webkit-mask-image:linear-gradient(to right,transparent 0%,black 7%,black 93%,transparent 100%); mask-image:linear-gradient(to right,transparent 0%,black 7%,black 93%,transparent 100%);">
             <div class="marquee-track marquee-row1 flex flex-row flex-nowrap items-center gap-10 w-max">
                 @foreach ([1, 2] as $c)
-                    @foreach ($row1 as $p)
-                        <div class="shrink-0 flex items-center justify-center w-[120px] h-[40px]" title="{{ $p['name'] }}">
-                            <img loading="lazy" decoding="async" width="{{ $p['w'] }}" height="{{ $p['h'] }}"
-                                 src="{{ asset('images/partner-pembayaran/'.$p['file']) }}"
+                    @foreach ($partners as $p)
+                        @php $logoPath = 'images/partner-pembayaran/'.$p['file']; @endphp
+                        <div class="shrink-0 flex items-center justify-center h-[44px] px-1" title="{{ $p['name'] }}">
+                            <img loading="lazy" decoding="async"
+                                 src="{{ asset($logoPath) }}?v={{ @filemtime(public_path($logoPath)) ?: '20261207' }}"
                                  alt="{{ $p['name'] }}"
                                  draggable="false"
-                                 class="block max-w-full max-h-[36px] w-auto h-auto object-contain opacity-80 hover:opacity-100 transition-opacity select-none">
-                        </div>
-                    @endforeach
-                @endforeach
-            </div>
-        </div>
-
-        <div class="marquee-wrapper" style="overflow:hidden; -webkit-mask-image:linear-gradient(to right,transparent 0%,black 7%,black 93%,transparent 100%); mask-image:linear-gradient(to right,transparent 0%,black 7%,black 93%,transparent 100%);">
-            <div class="marquee-track marquee-row2 flex flex-row flex-nowrap items-center gap-10 w-max">
-                @foreach ([1, 2] as $c)
-                    @foreach ($row2 as $p)
-                        <div class="shrink-0 flex items-center justify-center w-[120px] h-[40px]" title="{{ $p['name'] }}">
-                            <img loading="lazy" decoding="async" width="{{ $p['w'] }}" height="{{ $p['h'] }}"
-                                 src="{{ asset('images/partner-pembayaran/'.$p['file']) }}"
-                                 alt="{{ $p['name'] }}"
-                                 draggable="false"
-                                 class="block max-w-full max-h-[36px] w-auto h-auto object-contain opacity-80 hover:opacity-100 transition-opacity select-none">
+                                 style="height: {{ $p['h'] }}px; width: auto;"
+                                 class="block max-w-[140px] object-contain opacity-85 hover:opacity-100 transition-opacity select-none">
                         </div>
                     @endforeach
                 @endforeach
