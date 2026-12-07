@@ -8,7 +8,7 @@
 
 <style>
 /* ── Page ──────────────────────────────────────────── */
-.corp-page { background:#F8EDD8; min-height:100vh; padding-bottom:4rem; }
+.corp-page { background:#F8EDD8; min-height:100vh; padding-bottom:4rem; position:relative; overflow-x:clip; }
 
 /* ── Hero ──────────────────────────────────────────── */
 .corp-hero {
@@ -434,17 +434,12 @@
 </style>
 
 <div class="corp-page">
+    <x-batik-ornaments top-class="top-[400px]" />
 
     {{-- Hero --}}
     <div class="corp-hero">
         <h1>Paket Corporate<br>Landeuh Village Riverside</h1>
         <p>Dirancang khusus untuk rombongan keluarga besar, tim perusahaan, instansi, dan komunitas. Nikmati pengalaman alam privat tepi sungai bersama seluruh tim.</p>
-        <div class="corp-pills">
-            <div class="corp-pill"><iconify-icon icon="lucide:users"></iconify-icon> 25 – 150 Peserta</div>
-            <div class="corp-pill"><iconify-icon icon="lucide:tag"></iconify-icon> Harga per Pax</div>
-            <div class="corp-pill"><iconify-icon icon="lucide:shield-check"></iconify-icon> Privat Seluruh Area</div>
-            <div class="corp-pill"><iconify-icon icon="lucide:utensils"></iconify-icon> Makan 3× Sehari</div>
-        </div>
     </div>
 
     {{-- Pax Bar --}}

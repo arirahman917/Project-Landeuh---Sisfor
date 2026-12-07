@@ -22,6 +22,8 @@
     min-height:100vh;
     font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
     color:#1c1917;
+    position:relative;
+    overflow-x:clip;
 }
 
 /* ── Topbar: Same bg as landing page (#F8EDD8) ──────────── */
@@ -47,6 +49,8 @@
 
 /* ── Body Layout: Match Landing max-w-7xl ───────────────── */
 .kf-body{
+    position:relative;
+    z-index:10;
     max-width:80rem; /* max-w-7xl */
     margin:0 auto;
     padding:2rem 1rem 3.5rem;
@@ -446,6 +450,7 @@
 </style>
 
 <div class="kf-page">
+    <x-batik-ornaments />
 
     {{-- ── Topbar (Background matches page: #F8EDD8) ── --}}
     <div class="kf-topbar">

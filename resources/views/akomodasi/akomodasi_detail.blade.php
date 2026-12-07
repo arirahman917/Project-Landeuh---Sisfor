@@ -74,10 +74,9 @@
 </div>
 
 {{-- Akomodasi List --}}
-<div class="relative max-w-7xl mx-auto px-4 py-6 min-h-screen">
-    <img src="{{ asset('images/assets_lain/batik.png') }}" class="absolute -top-4 -right-8 w-32 opacity-30 pointer-events-none rotate-12 scale-x-[-1] z-0" alt="">
-    <img src="{{ asset('images/assets_lain/batik.png') }}" class="absolute bottom-20 right-280 w-100 opacity-30 pointer-events-none -rotate-6 z-0" alt="">
-    <img src="{{ asset('images/assets_lain/batik.png') }}" class="absolute top-1/2 -right-12 w-44 opacity-40 pointer-events-none rotate-45 z-0" alt="">
+<div class="relative w-full overflow-x-clip">
+    <x-batik-ornaments top-class="top-6" />
+    <div class="relative z-10 max-w-7xl mx-auto px-4 py-6 min-h-screen">
 
     {{-- Filter Banner (shown when ?jenis= is in URL) --}}
     <!-- <div id="filterBannerWrap" class="relative z-10 mb-4 hidden">
@@ -100,6 +99,7 @@
         <div id="btnKembaliWrap"><button onclick="akomodasiNav('+(currentPage-1)+')" class="bg-[#3a523a] hover:bg-[#2c402c] text-white text-sm font-semibold px-5 py-2.5 rounded-full transition shadow">Kembali</button></div>
         <div id="paginationControls" class="flex items-center gap-1 flex-1 justify-center"></div>
         <div id="btnNextWrap" class="min-w-[100px] text-right"></div>
+    </div>
     </div>
 </div>
 

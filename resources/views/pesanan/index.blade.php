@@ -9,14 +9,7 @@
 {{-- Hero Section for Pesanan --}}
 <section class="relative w-full pt-[120px] pb-12 overflow-hidden bg-[#F8EDD8]">
     <!-- Batik Accents -->
-    <svg class="absolute top-0 right-0 w-64 h-64 opacity-20 pointer-events-none transform translate-x-1/4 -translate-y-1/4 text-[#d4a373]" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-        <path d="M10,40 Q20,20 40,30 T70,10 T90,30 T70,50 T40,40 T10,60" fill="none" stroke="currentColor" stroke-width="2"/>
-        <path d="M20,50 Q30,30 50,40 T80,20" fill="none" stroke="currentColor" stroke-width="1.5"/>
-    </svg>
-    <svg class="absolute bottom-0 left-0 w-48 h-48 opacity-20 pointer-events-none transform -translate-x-1/4 translate-y-1/4 text-[#d4a373] rotate-180" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-        <path d="M10,40 Q20,20 40,30 T70,10 T90,30 T70,50 T40,40 T10,60" fill="none" stroke="currentColor" stroke-width="2"/>
-        <path d="M20,50 Q30,30 50,40 T80,20" fill="none" stroke="currentColor" stroke-width="1.5"/>
-    </svg>
+    <x-batik-ornaments top-class="top-24" />
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
         <div class="text-center mb-10">

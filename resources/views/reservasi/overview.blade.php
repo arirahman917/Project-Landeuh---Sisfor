@@ -134,9 +134,7 @@
 
 <div class="ov-page">
     {{-- Batik Ornaments --}}
-    <img src="{{ asset('images/assets_lain/batik.png') }}" class="absolute top-20 -left-8 w-36 opacity-20 pointer-events-none rotate-12 z-0" style="transform:translateZ(0)" alt="">
-    <img src="{{ asset('images/assets_lain/batik.png') }}" class="absolute top-1/3 -right-10 w-40 opacity-15 pointer-events-none -rotate-12 scale-x-[-1] z-0" style="transform:translateZ(0)" alt="">
-    <img src="{{ asset('images/assets_lain/batik.png') }}" class="absolute bottom-10 left-1/4 w-32 opacity-10 pointer-events-none rotate-45 z-0" style="transform:translateZ(0)" alt="">
+    <x-batik-ornaments />
 
     {{-- Header --}}
     <div class="ov-header">
