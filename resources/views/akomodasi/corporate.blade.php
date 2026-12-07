@@ -16,6 +16,7 @@
     padding: 3.5rem 1.5rem 5.5rem;
     text-align:center;
     position:relative;
+    z-index:10;
     overflow:hidden;
 }
 .corp-badge {
@@ -205,6 +206,8 @@
 
 /* ── Category Filter Tabs ─────────────────────────── */
 .corp-tabs-wrap {
+    position: relative;
+    z-index: 10;
     max-width: 1200px;
     margin: 2.5rem auto 0;
     padding: 0 1rem;
@@ -258,6 +261,8 @@
 
 /* ── Cards Grid ───────────────────────────────────── */
 .corp-grid-container {
+    position: relative;
+    z-index: 10;
     max-width: 1200px;
     margin: 1.75rem auto 0;
     padding: 0 1rem;

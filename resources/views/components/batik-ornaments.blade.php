@@ -8,10 +8,10 @@
     {{-- Top-left peeking batik cloud --}}
     <img src="{{ $batikSrc }}"
          alt=""
-         width="256"
-         height="132"
+         width="288"
+         height="148"
          decoding="async"
-         class="absolute {{ $topClass }} -left-10 w-44 md:w-60 opacity-55 rotate-6">
+         class="absolute {{ $topClass }} -left-6 w-52 md:w-72 opacity-60 rotate-6">
 
     {{-- Mid-right sweeping batik cloud behind sidebar/cards --}}
     <img src="{{ $batikSrc }}"
@@ -19,13 +19,13 @@
          width="320"
          height="165"
          decoding="async"
-         class="absolute top-[38%] -right-14 w-52 md:w-72 opacity-50 -rotate-6 scale-x-[-1]">
+         class="absolute top-[36%] -right-8 w-56 md:w-80 opacity-55 -rotate-6 scale-x-[-1]">
 
     {{-- Bottom-left accent batik cloud --}}
     <img src="{{ $batikSrc }}"
          alt=""
-         width="256"
-         height="132"
+         width="288"
+         height="148"
          decoding="async"
-         class="absolute bottom-10 -left-10 w-44 md:w-60 opacity-45 -rotate-12">
+         class="absolute bottom-8 -left-6 w-52 md:w-72 opacity-50 -rotate-12">
 </div>
