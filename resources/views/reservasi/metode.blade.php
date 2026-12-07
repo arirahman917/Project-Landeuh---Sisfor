@@ -109,6 +109,11 @@
 .sidebar-card-cream{background:#FAF2E4;border-radius:1rem;border:1px solid rgba(223,212,190,0.8);padding:0.85rem 1rem;margin-bottom:1rem;box-shadow:0 2px 10px rgba(0,0,0,0.04);overflow:hidden}
 @media(min-width:768px){.sidebar-card-cream{padding:1.15rem 1.25rem}}
 .sidebar-card-cream h3{font-size:1.05rem;font-weight:800;display:flex;align-items:center;gap:0.5rem;margin-top:0.5rem;margin-bottom:1rem;color:#333;white-space:nowrap;text-transform:capitalize}
+.sb-accom-box{display:flex;align-items:center;gap:0.75rem;background:#ffffff;border:1px solid rgba(223,212,190,0.75);padding:0.7rem 0.85rem;margin-bottom:0.65rem}
+.sb-accom-icon{width:2.25rem;height:2.25rem;border-radius:0.6rem;background:#eef3ee;color:#3a523a;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sb-accom-meta{min-width:0;flex:1}
+.sb-accom-label{font-size:0.64rem;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:#78716c;line-height:1.2}
+.sb-accom-title{font-size:0.92rem;font-weight:800;color:#1f2937;line-height:1.3;margin-top:2px;word-break:break-word}
 /* Check-in/Check-out highlight — glass with border-radius: 0 */
 .ov-checkin-highlight{background:#ffffff;border:none;border-radius:0;padding:0.75rem 0.65rem;margin-bottom:0.85rem}
 @media(min-width:768px){.ov-checkin-highlight{padding:0.85rem 1rem}}
@@ -296,6 +301,17 @@
                     <h3>
                         <iconify-icon icon="lucide:clipboard-list" class="text-lg shrink-0"></iconify-icon> <span class="whitespace-nowrap">Rincian Reservasi</span>
                     </h3>
+
+                    {{-- Akomodasi yang Dipesan --}}
+                    <div class="sb-accom-box">
+                        <div class="sb-accom-icon">
+                            <iconify-icon icon="{{ $isCorpBooking ? 'lucide:briefcase' : 'lucide:home' }}" class="text-lg"></iconify-icon>
+                        </div>
+                        <div class="sb-accom-meta">
+                            <div class="sb-accom-label">{{ $isCorpBooking ? 'Paket Corporate' : 'Akomodasi Dipilih' }}</div>
+                            <div class="sb-accom-title" id="dynSidebarJudul">{{ $bookingJudul }}</div>
+                        </div>
+                    </div>
                     
                     {{-- Check-in / Check-out Highlight --}}
                     <div class="ov-checkin-highlight">
@@ -967,6 +983,7 @@ function updateBookingStatus(bookingNo, status, method, result) {
     if(dJudul) {
         if (document.getElementById('dynJudul')) document.getElementById('dynJudul').textContent = dJudul;
         if (document.getElementById('dynJudulDesk')) document.getElementById('dynJudulDesk').textContent = dJudul;
+        if (document.getElementById('dynSidebarJudul')) document.getElementById('dynSidebarJudul').textContent = dJudul;
     }
     if(dNama) document.getElementById('dynNama').textContent = dNama;
     if(dHp) document.getElementById('dynHp').textContent = dHp;
