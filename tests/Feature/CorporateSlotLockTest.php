@@ -329,11 +329,15 @@ class CorporateSlotLockTest extends TestCase
         $this->storeRegularBooking(3, '2026-12-12', 'glamping2@example.com')->assertStatus(400);
         $this->storeRegularBooking(12, '2026-12-12', 'glamping2@example.com')->assertStatus(400);
 
-        // Cabin packages and Cabin units stay available on 2026-12-12
+        // Cabin units & Cabin corporate packages stay available on 2026-12-12 while Glamping corporate is pending
+        $this->storeRegularBooking(1, '2026-12-12', 'cabin@example.com')->assertStatus(200);
+
+        // Entering overview on Paket Fullboard Cabin (ID 2) creates pending lock & excludes remaining 7 Cabin units
         $this->get('/reservasi/overview/2?is_corporate=1&checkin=2026-12-12&malam=1&pax=25')
             ->assertStatus(200)
-            ->assertViewHas('remainingSlots', 8);
-        $this->storeRegularBooking(1, '2026-12-12', 'cabin@example.com')->assertStatus(200);
+            ->assertViewHas('remainingSlots', 7);
+        // After overview created pending on corporate ID 2, other Cabin units are also locked
+        $this->storeRegularBooking(4, '2026-12-12', 'cabin2@example.com')->assertStatus(400);
 
         Carbon::setTestNow();
     }
@@ -358,16 +362,18 @@ class CorporateSlotLockTest extends TestCase
             ->assertStatus(200)
             ->assertViewHas('remainingSlots', 8);
 
-        $res2 = $this->storeCorporateBooking(2, '2026-12-10', 'user2@example.com')->assertStatus(200);
+        $res2 = $this->storeCorporateBooking(2, '2026-12-10', 'user2@example.com');
+        $this->assertSame(200, $res2->status(), 'Line 365 failed: ' . $res2->getContent());
         $no2 = $res2->json('booking.no_pesanan');
 
         // Step 2: Advance past 30-minute expiration window and verify expiry transitions to failed and unlocks ID 5 + Cabin 1
         Carbon::setTestNow('2026-12-01 10:35:00');
 
-        $this->postJson(route('reservasi.check-payment-status'), [
+        $check = $this->postJson(route('reservasi.check-payment-status'), [
             'no_pesanan' => $no2,
             'metode_pembayaran' => 'pending',
-        ])->assertStatus(200);
+        ]);
+        $this->assertSame(200, $check->status(), 'Line 374 failed: ' . $check->getContent());
 
         $this->assertEquals('failed', Booking::where('no_pesanan', $no2)->value('status'));
 
@@ -375,7 +381,8 @@ class CorporateSlotLockTest extends TestCase
             ->assertStatus(200)
             ->assertViewHas('remainingSlots', 8);
 
-        $this->storeCorporateBooking(5, '2026-12-10', 'user3@example.com')->assertStatus(200);
+        $res3 = $this->storeCorporateBooking(5, '2026-12-10', 'user3@example.com');
+        $this->assertSame(200, $res3->status(), 'Line 382 failed: ' . $res3->getContent());
 
         Carbon::setTestNow();
     }
@@ -479,6 +486,62 @@ class CorporateSlotLockTest extends TestCase
                 'check_in_date' => '2026-12-18',
                 'check_out_date' => '2026-12-19',
             ])->assertStatus(400)->assertJsonPath('success', false);
+
+        Carbon::setTestNow();
+    }
+
+    public function test_entering_overview_immediately_locks_slots_for_both_corporate_and_regular(): void
+    {
+        Carbon::setTestNow('2026-12-01 10:00:00');
+
+        // 1. User 1 opens Overview on Paket Fullboard Cabin + Trekking Curug Leuwi Asih (ID 4) -> immediately pending!
+        $corpOverview = $this->get('/reservasi/overview/4?is_corporate=1&checkin=2026-12-21&malam=1&pax=25')
+            ->assertStatus(200)
+            ->assertViewHas('remainingSlots', 8)
+            ->assertViewHas('isDraftSubmitted', false);
+
+        $corpDraft = Booking::where('corporate_package_id', 4)->where('check_in_date', '2026-12-21')->firstOrFail();
+        $this->assertSame('pending', $corpDraft->status);
+        $this->assertSame(25, (int) $corpDraft->jumlah_pax);
+        $corpOverview->assertSee($corpDraft->no_pesanan, false);
+
+        // User 2 (fresh session) cannot enter Overview or store on sibling Cabin packages OR any Cabin unit
+        $this->flushSession();
+        $this->get('/reservasi/overview/2?is_corporate=1&checkin=2026-12-21&malam=1&pax=25')
+            ->assertStatus(200)
+            ->assertViewHas('remainingSlots', 0)
+            ->assertSee('id="overviewSlotAlert"', false);
+        $this->storeCorporateBooking(2, '2026-12-21', 'user2@example.com')->assertStatus(400);
+        $this->storeCorporateBooking(5, '2026-12-21', 'user2@example.com')->assertStatus(400);
+        $this->storeRegularBooking(1, '2026-12-21', 'user2@example.com')->assertStatus(400);
+
+        // Cancelling User 1's Overview draft immediately frees sibling corporate packages & Cabin units
+        $this->postJson(route('reservasi.update-status'), [
+            'no_pesanan' => $corpDraft->no_pesanan,
+            'status' => 'failed',
+        ])->assertStatus(200);
+
+        $this->storeCorporateBooking(5, '2026-12-21', 'user2@example.com')->assertStatus(200);
+
+        // 2. Entering Overview on Glamping corporate (ID 7) immediately locks Glamping packages & units
+        $this->flushSession();
+        $this->get('/reservasi/overview/7?is_corporate=1&checkin=2026-12-24&malam=1&pax=25')
+            ->assertStatus(200)
+            ->assertViewHas('remainingSlots', 13);
+
+        $this->flushSession();
+        $this->storeCorporateBooking(3, '2026-12-24', 'glamp2@example.com')->assertStatus(400);
+        $this->storeRegularBooking(3, '2026-12-24', 'glamp2@example.com')->assertStatus(400);
+        $this->storeRegularBooking(12, '2026-12-24', 'glamp2@example.com')->assertStatus(400);
+
+        // 3. Entering Overview on regular Cabin 1 immediately creates pending lock on Cabin 1 & blocks User 2
+        $this->flushSession();
+        $this->get('/reservasi/overview/1?checkin=2026-12-25&malam=1')
+            ->assertStatus(200)
+            ->assertViewHas('remainingSlots', 1);
+
+        $this->flushSession();
+        $this->storeRegularBooking(1, '2026-12-25', 'user2@example.com')->assertStatus(400);
 
         Carbon::setTestNow();
     }

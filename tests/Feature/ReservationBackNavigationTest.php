@@ -373,4 +373,60 @@ class ReservationBackNavigationTest extends TestCase
 
         $this->assertSame('success', $paid->fresh()->status);
     }
+
+    public function test_entering_overview_immediately_creates_pending_booking_reuses_draft_on_reload_and_cancels_cleanly(): void
+    {
+        Carbon::setTestNow('2026-12-01 10:00:00');
+
+        // User 1 enters overview -> booking is created immediately with status 'pending'
+        $firstVisit = $this->get('/reservasi/overview/' . $this->cabin->id . '?malam=1&checkin=2026-12-08')
+            ->assertStatus(200)
+            ->assertViewHas('remainingSlots', 1)
+            ->assertViewHas('isDraftSubmitted', false);
+
+        $pending = Booking::where('accommodation_id', $this->cabin->id)->firstOrFail();
+        $this->assertSame('pending', $pending->status);
+        $this->assertSame(1, Booking::count());
+        $firstVisit->assertSee($pending->no_pesanan, false);
+
+        // Reloading overview in the same session reuses the same pending booking without creating duplicates
+        $this->get('/reservasi/overview/' . $this->cabin->id . '?malam=1&checkin=2026-12-08')
+            ->assertStatus(200)
+            ->assertViewHas('remainingSlots', 1)
+            ->assertViewHas('isDraftSubmitted', false);
+        $this->assertSame(1, Booking::count());
+
+        // Another user (fresh session) sees slot locked on overview and cannot store for 2026-12-08
+        $this->flushSession();
+        $secondVisit = $this->get('/reservasi/overview/' . $this->cabin->id . '?malam=1&checkin=2026-12-08')
+            ->assertStatus(200)
+            ->assertViewHas('remainingSlots', 0);
+        $secondVisit->assertSee('id="overviewSlotAlert"', false);
+        $this->assertSame(1, Booking::count());
+
+        $this->postJson('/reservasi/store', [
+            'accommodation_id' => $this->cabin->id,
+            'pemesan_nama' => 'User Dua',
+            'pemesan_telp' => '081233334444',
+            'pemesan_email' => 'user2@example.com',
+            'nama_tamu' => 'User Dua',
+            'check_in_date' => '2026-12-08',
+            'malam' => 1,
+            'total' => 1200000,
+            'metode_pembayaran' => 'pending',
+        ])->assertStatus(400);
+
+        // User 1 clicks "Lihat Kamar Lain" (failed) -> unlocks immediately for User 2
+        $this->postJson('/reservasi/update-status', [
+            'no_pesanan' => $pending->no_pesanan,
+            'status' => 'failed',
+        ])->assertStatus(200);
+
+        $this->get('/reservasi/overview/' . $this->cabin->id . '?malam=1&checkin=2026-12-08')
+            ->assertStatus(200)
+            ->assertViewHas('remainingSlots', 1);
+        $this->assertSame(2, Booking::count());
+
+        Carbon::setTestNow();
+    }
 }

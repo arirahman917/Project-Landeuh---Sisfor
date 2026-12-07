@@ -166,6 +166,15 @@
             <div class="ov-main-left">
                 {{-- Data Pemesan & Catatan Section --}}
                 <div class="ov-left-container">
+                    @if(!empty($slotUnavailableMessage) || ($remainingSlots ?? 1) <= 0)
+                        <div id="overviewSlotAlert" role="alert" style="margin-bottom:1.15rem;padding:0.9rem 1rem;border-radius:0.75rem;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:0.86rem;line-height:1.5;display:flex;align-items:flex-start;gap:0.65rem;">
+                            <iconify-icon icon="lucide:alert-circle" class="text-lg shrink-0" style="margin-top:2px;"></iconify-icon>
+                            <div>
+                                <div style="font-weight:700;margin-bottom:0.2rem;">Slot Tanggal Tidak Tersedia</div>
+                                <div>{{ $slotUnavailableMessage ?? 'Tanggal yang Anda pilih sedang dalam proses pemesanan oleh tamu lain atau sudah penuh. Silakan kembali untuk memilih kamar atau tanggal lain.' }}</div>
+                            </div>
+                        </div>
+                    @endif
                     <div class="ov-section-title">
                         <iconify-icon icon="lucide:mail" class="text-lg"></iconify-icon> Data Pemesan
                     </div>
@@ -332,7 +341,7 @@
                                 </div>
                             </div>
                         </div>
-                        <button class="ov-btn-lanjut" id="btnLanjutkan" type="button">Lanjutkan</button>
+                        <button class="ov-btn-lanjut" id="btnLanjutkan" type="button" {{ (!empty($slotUnavailableMessage) || ($remainingSlots ?? 1) <= 0) ? 'disabled style=opacity:0.75;cursor:not-allowed;background:#6b7280;color:#ffffff;' : '' }}>{{ (!empty($slotUnavailableMessage) || ($remainingSlots ?? 1) <= 0) ? 'Slot Tidak Tersedia' : 'Lanjutkan' }}</button>
                     </div>
                 </div>
             </div>
@@ -459,12 +468,20 @@ function closeValidationModal() {
             'jumlah_pax' => $pendingBooking->jumlah_pax ? (int) $pendingBooking->jumlah_pax : null,
             'malam' => max(1, (int) ($pendingBooking->malam ?? 1)),
             'check_in_date' => $pendingBooking->check_in_date ? \Carbon\Carbon::parse($pendingBooking->check_in_date)->format('Y-m-d') : null,
+            'is_draft_submitted' => (bool) ($isDraftSubmitted ?? false),
         ] : null;
     @endphp
     const serverPendingBooking = @json($pendingBookingData);
     const serverResolvedCheckin = @json($resolvedCheckin ?? null);
     const serverResolvedMalam = @json($resolvedMalam ?? null);
     let activeBookingNo = serverPendingBooking ? serverPendingBooking.no_pesanan : null;
+    if (activeBookingNo) {
+        const initOverviewUrl = new URL(window.location.href);
+        if (initOverviewUrl.searchParams.get('booking_no') !== activeBookingNo) {
+            initOverviewUrl.searchParams.set('booking_no', activeBookingNo);
+            window.history.replaceState(null, '', initOverviewUrl.toString());
+        }
+    }
 
     // Parse accommodation ID from URL
     const urlParts = window.location.pathname.split('/');
@@ -803,19 +820,21 @@ function closeValidationModal() {
             emailInput.value = serverPendingBooking.pemesan_email;
         }
 
-        const isSameGuest = (serverPendingBooking.pemesan_nama || '').trim() === (serverPendingBooking.nama_tamu || '').trim();
-        if (chkSaya && secUntukSiapa && stmtUntukSaya) {
-            if (isSameGuest) {
-                chkSaya.checked = true;
-                secUntukSiapa.style.display = 'none';
-                stmtUntukSaya.style.display = 'block';
-                stmtUntukSaya.textContent = 'Pesanan untuk: ' + (namaInput ? namaInput.value : serverPendingBooking.pemesan_nama);
-            } else {
-                chkSaya.checked = false;
-                secUntukSiapa.style.display = 'block';
-                stmtUntukSaya.style.display = 'none';
-                if (inputUntukSiapa) {
-                    inputUntukSiapa.value = serverPendingBooking.nama_tamu || '';
+        if (serverPendingBooking.pemesan_nama) {
+            const isSameGuest = (serverPendingBooking.pemesan_nama || '').trim() === (serverPendingBooking.nama_tamu || '').trim();
+            if (chkSaya && secUntukSiapa && stmtUntukSaya) {
+                if (isSameGuest) {
+                    chkSaya.checked = true;
+                    secUntukSiapa.style.display = 'none';
+                    stmtUntukSaya.style.display = 'block';
+                    stmtUntukSaya.textContent = 'Pesanan untuk: ' + (namaInput ? namaInput.value : serverPendingBooking.pemesan_nama);
+                } else {
+                    chkSaya.checked = false;
+                    secUntukSiapa.style.display = 'block';
+                    stmtUntukSaya.style.display = 'none';
+                    if (inputUntukSiapa) {
+                        inputUntukSiapa.value = serverPendingBooking.nama_tamu || '';
+                    }
                 }
             }
         }
@@ -839,8 +858,10 @@ function closeValidationModal() {
             if (btnPlusDewasa) btnPlusDewasa.disabled = (dewasa >= 5);
         }
 
-        const chkKebijakan = document.getElementById('chkKebijakan');
-        if (chkKebijakan) chkKebijakan.checked = true;
+        if (serverPendingBooking.is_draft_submitted) {
+            const chkKebijakan = document.getElementById('chkKebijakan');
+            if (chkKebijakan) chkKebijakan.checked = true;
+        }
     }
 
     // Render price breakdown immediately on page load
