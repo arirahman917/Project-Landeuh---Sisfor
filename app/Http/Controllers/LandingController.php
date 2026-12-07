@@ -19,29 +19,15 @@ class LandingController extends Controller
             }])->get();
         $dateSettings = \App\Models\DateSetting::all();
 
-        // Load all active corporate package bookings grouped by jenis_akomodasi
-        $corporateBookings = \App\Models\Booking::whereNotNull('corporate_package_id')
-            ->whereNotIn('status', ['failed', 'refunded'])
-            ->with('corporatePackage:id,jenis_akomodasi,accommodation_ids')
-            ->get(['id', 'corporate_package_id', 'check_in_date', 'check_out_date', 'status']);
-
-        // Build a map: jenis_akomodasi → array of {check_in_date, check_out_date}
-        $corpDatesByJenis = [];
-        foreach ($corporateBookings as $cb) {
-            $pkg = $cb->corporatePackage;
-            if (!$pkg || !$pkg->jenis_akomodasi) continue;
-            $jenis = $pkg->jenis_akomodasi;
-            if (!isset($corpDatesByJenis[$jenis])) $corpDatesByJenis[$jenis] = [];
-            $corpDatesByJenis[$jenis][] = [
-                'check_in_date'  => is_object($cb->check_in_date) ? $cb->check_in_date->format('Y-m-d\TH:i:s.000000\Z') : $cb->check_in_date,
-                'check_out_date' => is_object($cb->check_out_date) ? $cb->check_out_date->format('Y-m-d\TH:i:s.000000\Z') : $cb->check_out_date,
-                'status'         => 'success', // treat as active for JS
-            ];
-        }
-
         $corpPackages = \App\Models\CorporatePackage::all();
 
-        $accommodations->transform(function ($item) use ($corpDatesByJenis, $corpPackages) {
+        // Group active corporate package bookings by corporate_package_id
+        $corpBookingsByPkgId = \App\Models\Booking::whereNotNull('corporate_package_id')
+            ->whereNotIn('status', ['failed', 'refunded'])
+            ->get(['id', 'corporate_package_id', 'check_in_date', 'check_out_date', 'status'])
+            ->groupBy('corporate_package_id');
+
+        $accommodations->transform(function ($item) use ($corpBookingsByPkgId, $corpPackages) {
             $item->hargaWeekday    = $item->harga_weekday;
             $item->hargaWeekend    = $item->harga_weekend;
             $item->hargaHighseason = $item->harga_highseason;
@@ -55,18 +41,29 @@ class LandingController extends Controller
             }
             $item->blocked_dates = \App\Models\CorporatePackage::deduplicateBlockedDates($myBlockedDates);
 
-            // Inject corporate bookings: if there's a corp booking for this jenis,
-            // those dates should count as the FULL slot being occupied.
-            // We do this by injecting fake bookings with slot count equal to item->slot.
-            $jenis = $item->jenis;
-            if (isset($corpDatesByJenis[$jenis]) && count($corpDatesByJenis[$jenis]) > 0) {
+            // Inject active corporate bookings for matching category / overlapping packages as full unit occupancy
+            $matchingPackages = \App\Models\CorporatePackage::matchingAccommodation($item, $corpPackages);
+            $matchedCorpBookings = collect();
+            foreach ($matchingPackages as $mp) {
+                $matchedCorpBookings = $matchedCorpBookings->merge($corpBookingsByPkgId->get($mp->id, collect()));
+            }
+            $matchedCorpBookings = $matchedCorpBookings->unique('id')->values();
+
+            if ($matchedCorpBookings->isNotEmpty()) {
                 $existingBookings = $item->bookings->toArray();
-                foreach ($corpDatesByJenis[$jenis] as $cb) {
-                    // Add enough "fake" bookings to fill all slots
-                    for ($i = 0; $i < $item->slot; $i++) {
+                $slotCount = max(1, (int) $item->slot);
+                foreach ($matchedCorpBookings as $cb) {
+                    $checkInIso = is_object($cb->check_in_date)
+                        ? $cb->check_in_date->format('Y-m-d\TH:i:s.000000\Z')
+                        : $cb->check_in_date;
+                    $checkOutIso = is_object($cb->check_out_date)
+                        ? $cb->check_out_date->format('Y-m-d\TH:i:s.000000\Z')
+                        : $cb->check_out_date;
+
+                    for ($i = 0; $i < $slotCount; $i++) {
                         $existingBookings[] = [
-                            'check_in_date'  => $cb['check_in_date'],
-                            'check_out_date' => $cb['check_out_date'],
+                            'check_in_date'  => $checkInIso,
+                            'check_out_date' => $checkOutIso,
                             'status'         => 'success',
                         ];
                     }
@@ -103,24 +100,15 @@ class LandingController extends Controller
         $accommodations = \App\Models\CorporatePackage::with(['bookings' => function($query) {
                 $query->whereNotIn('status', ['failed', 'refunded']);
             }])->get();
-            
-        $dateSettings = \App\Models\DateSetting::all();
-        
-        // Ambil semua corporate booking aktif dan kelompokkan berdasarkan jenis_akomodasi
-        // agar saling memblokir antar paket dalam 1 jenis akomodasi (Cabin vs Glamping)
-        $allCorporateBookings = \App\Models\Booking::whereNotNull('corporate_package_id')
-            ->whereNotIn('status', ['failed', 'refunded'])
-            ->with('corporatePackage:id,jenis_akomodasi')
-            ->get(['id', 'corporate_package_id', 'check_in_date', 'check_out_date', 'status']);
 
-        $corpBookingsByJenis = [];
-        foreach ($allCorporateBookings as $cb) {
-            $pkg = $cb->corporatePackage;
-            if (!$pkg || !$pkg->jenis_akomodasi) continue;
-            $j = $pkg->jenis_akomodasi;
-            if (!isset($corpBookingsByJenis[$j])) $corpBookingsByJenis[$j] = [];
-            $corpBookingsByJenis[$j][] = $cb;
-        }
+        $dateSettings = \App\Models\DateSetting::all();
+        $allIndividualAccoms = Accommodation::all(['id', 'jenis', 'slot', 'blocked_dates'])->keyBy('id');
+
+        // Ambil semua corporate booking aktif agar seluruh paket sejenis atau beririsan unit saling memblokir
+        $corpBookingsByPkgId = \App\Models\Booking::whereNotNull('corporate_package_id')
+            ->whereNotIn('status', ['failed', 'refunded'])
+            ->get(['id', 'corporate_package_id', 'check_in_date', 'check_out_date', 'status'])
+            ->groupBy('corporate_package_id');
 
         $effectiveBlockedByCategory = [];
         foreach ($accommodations as $pkg) {
@@ -130,10 +118,29 @@ class LandingController extends Controller
             }
         }
 
-        $accommodations->transform(function ($item) use ($corpBookingsByJenis, $effectiveBlockedByCategory) {
+        // Get all active individual bookings once, then map to every package sharing that category or unit ID
+        $individualBookings = \App\Models\Booking::whereNotNull('accommodation_id')
+            ->whereNotIn('status', ['failed', 'refunded'])
+            ->get(['id', 'accommodation_id', 'check_in_date', 'check_out_date', 'status']);
+
+        $indBookingsPerPackage = [];
+
+        $accommodations->transform(function ($item) use (
+            $accommodations,
+            $allIndividualAccoms,
+            $corpBookingsByPkgId,
+            $effectiveBlockedByCategory,
+            $individualBookings,
+            &$indBookingsPerPackage
+        ) {
             $item->setAttribute('blocked_dates', $effectiveBlockedByCategory[$item->categoryKey()] ?? ($item->blocked_dates ?? []));
-            $j = $item->jenis_akomodasi;
-            $relatedBookings = collect($corpBookingsByJenis[$j] ?? []);
+
+            $overlappingPackages = $item->overlappingPackages($accommodations);
+            $relatedBookings = collect();
+            foreach ($overlappingPackages as $op) {
+                $relatedBookings = $relatedBookings->merge($corpBookingsByPkgId->get($op->id, collect()));
+            }
+            $relatedBookings = $relatedBookings->unique('id')->values();
 
             $bookedDates = $relatedBookings->map(function ($booking) {
                 $cin  = is_object($booking->check_in_date) ? $booking->check_in_date->format('Y-m-d') : substr($booking->check_in_date, 0, 10);
@@ -141,9 +148,25 @@ class LandingController extends Controller
                 return $cin . ' -> ' . $cout;
             });
             $item->bookedDates = $bookedDates;
-            
-            // Relasikan seluruh booking dalam jenis akomodasi yang sama ke item ini untuk kalender JS
+
+            // Relasikan seluruh booking corporate yang tumpang-tindih ke item ini untuk kalender JS
             $item->setRelation('bookings', $relatedBookings);
+
+            $relatedAccomIds = $item->relatedAccommodationIds($accommodations, $allIndividualAccoms);
+            $indBookingsPerPackage[$item->id] = $individualBookings->filter(function ($b) use ($relatedAccomIds) {
+                return in_array((int) $b->accommodation_id, $relatedAccomIds, true);
+            })->values();
+
+            $relatedUnitSlots = $allIndividualAccoms->only($relatedAccomIds)->sum('slot');
+            $item->setAttribute('total_unit_slots', $relatedUnitSlots > 0 ? (int) $relatedUnitSlots : (int) $item->slot);
+            $item->setAttribute(
+                'assoc_blocked_dates',
+                $allIndividualAccoms->only(array_map('intval', (array) ($item->accommodation_ids ?? [])))
+                    ->pluck('blocked_dates')
+                    ->filter()
+                    ->flatten(1)
+                    ->toArray()
+            );
 
             // Map keys for JS compatibility
             $item->hargaWeekday = $item->harga_weekday;
@@ -152,22 +175,6 @@ class LandingController extends Controller
             $item->maxOrang = $item->max_orang;
             return $item;
         });
-
-        // Get all individual bookings (non-corporate) that are active
-        $individualBookings = \App\Models\Booking::whereNotNull('accommodation_id')
-          ->whereNotIn('status', ['failed', 'refunded'])
-          ->get(['id', 'accommodation_id', 'check_in_date', 'check_out_date', 'status']);
-
-        // Build a per-package map: package_id → filtered individual bookings
-        // Only include bookings for units that are in the package's accommodation_ids
-        $indBookingsPerPackage = [];
-        foreach ($accommodations as $pkg) {
-            $pkgAccomIds = is_array($pkg->accommodation_ids) ? $pkg->accommodation_ids : [];
-            $pkgAccomIds = array_map('intval', $pkgAccomIds);
-            $indBookingsPerPackage[$pkg->id] = $individualBookings->filter(function($b) use ($pkgAccomIds) {
-                return in_array((int) $b->accommodation_id, $pkgAccomIds);
-            })->values();
-        }
 
         return view('akomodasi.corporate', compact('accommodations', 'dateSettings', 'indBookingsPerPackage'));
     }

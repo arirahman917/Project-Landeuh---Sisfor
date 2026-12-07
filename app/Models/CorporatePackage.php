@@ -125,6 +125,76 @@ class CorporatePackage extends Model
     }
 
     /**
+     * Return all corporate packages that conflict with this package (same category or overlapping accommodation IDs).
+     */
+    public function overlappingPackages(?Collection $allPackages = null): Collection
+    {
+        $source = $allPackages ?? static::all();
+        $cat = $this->categoryKey();
+        $myIds = array_map('intval', (array) ($this->accommodation_ids ?? []));
+
+        $matches = $source->filter(function (self $pkg) use ($cat, $myIds) {
+            if ($pkg->id === $this->id) {
+                return true;
+            }
+            if ($cat !== '' && $pkg->categoryKey() === $cat) {
+                return true;
+            }
+            $otherIds = array_map('intval', (array) ($pkg->accommodation_ids ?? []));
+            return !empty($myIds) && !empty($otherIds) && !empty(array_intersect($myIds, $otherIds));
+        })->values();
+
+        return $matches->isNotEmpty() ? $matches : collect([$this]);
+    }
+
+    /**
+     * Resolve all accommodation IDs associated with this package (direct, sibling packages, or matching category).
+     */
+    public function relatedAccommodationIds(?Collection $allPackages = null, ?Collection $allAccommodations = null): array
+    {
+        $ids = [];
+        foreach ($this->overlappingPackages($allPackages) as $pkg) {
+            foreach ((array) ($pkg->accommodation_ids ?? []) as $aid) {
+                $intId = (int) $aid;
+                if ($intId > 0) {
+                    $ids[$intId] = $intId;
+                }
+            }
+        }
+
+        $cat = $this->categoryKey();
+        if ($cat !== '') {
+            $accoms = $allAccommodations ?? Accommodation::all(['id', 'jenis']);
+            foreach ($accoms as $acc) {
+                if (static::normalizeCategory($acc->jenis) === $cat) {
+                    $intId = (int) $acc->id;
+                    $ids[$intId] = $intId;
+                }
+            }
+        }
+
+        return array_values($ids);
+    }
+
+    /**
+     * Find all corporate packages that cover the given individual accommodation.
+     */
+    public static function matchingAccommodation(Accommodation $accommodation, ?Collection $allPackages = null): Collection
+    {
+        $source = $allPackages ?? static::all();
+        $accomCat = static::normalizeCategory($accommodation->jenis);
+        $accomId = (int) $accommodation->id;
+
+        return $source->filter(function (self $pkg) use ($accomCat, $accomId) {
+            $pkgIds = array_map('intval', (array) ($pkg->accommodation_ids ?? []));
+            if (in_array($accomId, $pkgIds, true)) {
+                return true;
+            }
+            return $accomCat !== '' && $pkg->categoryKey() === $accomCat;
+        })->values();
+    }
+
+    /**
      * Deduplicate blocked date period entries by block ID or name+dates signature.
      */
     public static function deduplicateBlockedDates(array $entries): array

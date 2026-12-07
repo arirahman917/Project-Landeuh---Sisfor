@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
+use App\Support\ReservationAvailability;
 use Illuminate\Http\Request;
 use App\Mail\BookingSuccessMail;
 use Illuminate\Support\Facades\Mail;
@@ -77,62 +78,24 @@ class PesananController extends Controller
             $isCorporate = !is_null($booking->corporate_package_id);
             if ($isCorporate) {
                 $target = \App\Models\CorporatePackage::findOrFail($booking->corporate_package_id);
-                $totalSlots = 1; // Max 1 booking per day for corporate packages
             } else {
                 $target = \App\Models\Accommodation::findOrFail($booking->accommodation_id);
-                $totalSlots = $target->slot;
             }
+
+            $scope = ReservationAvailability::resolveScope($target, $isCorporate);
 
             for ($d = $bIn->copy(); $d->lt($bOut); $d->addDay()) {
                 $currentDate = $d->format('Y-m-d');
 
-                if ($isCorporate) {
-                    $count = Booking::where('corporate_package_id', $target->id)
-                        ->where('id', '!=', $booking->id)
-                        ->whereNotIn('status', ['failed', 'refunded'])
-                        ->where('check_in_date', '<=', $currentDate)
-                        ->where('check_out_date', '>', $currentDate)
-                        ->count();
+                if (!ReservationAvailability::isNightAvailable($target, $isCorporate, $currentDate, $booking->id, $scope)) {
+                    $message = $isCorporate
+                        ? 'Maaf, tanggal ' . $currentDate . ' tidak tersedia karena paket corporate atau unit akomodasi terkait sudah terisi.'
+                        : 'Maaf, tanggal ' . $currentDate . ' sudah penuh atau sedang dibooking melalui paket corporate.';
 
-                    if ($count >= $totalSlots) {
-                        return response()->json([
-                            'success' => false,
-                            'message' => 'Maaf, tanggal ' . $currentDate . ' sudah penuh/terdapat reservasi lain untuk paket corporate ini.'
-                        ], 400);
-                    }
-                } else {
-                    $count = Booking::where('accommodation_id', $target->id)
-                        ->where('id', '!=', $booking->id)
-                        ->whereNotIn('status', ['failed', 'refunded'])
-                        ->where('check_in_date', '<=', $currentDate)
-                        ->where('check_out_date', '>', $currentDate)
-                        ->count();
-
-                    if ($count >= $totalSlots) {
-                        return response()->json([
-                            'success' => false,
-                            'message' => 'Maaf, tanggal ' . $currentDate . ' sudah penuh/terdapat reservasi lain untuk kamar ini.'
-                        ], 400);
-                    }
-
-                    // Check if package of this type is booked on this date
-                    $accomJenis = $target->jenis;
-                    if ($accomJenis === 'Glamping' || $accomJenis === 'Cabin') {
-                        $corpBooked = Booking::whereHas('corporatePackage', function($q) use ($accomJenis) {
-                                $q->where('jenis_akomodasi', $accomJenis);
-                            })
-                            ->where('id', '!=', $booking->id)
-                            ->whereNotIn('status', ['failed', 'refunded'])
-                            ->where('check_in_date', '<=', $currentDate)
-                            ->where('check_out_date', '>', $currentDate)
-                            ->exists();
-                        if ($corpBooked) {
-                            return response()->json([
-                                'success' => false,
-                                'message' => 'Maaf, tanggal ' . $currentDate . ' sudah di-booking oleh paket corporate.'
-                            ], 400);
-                        }
-                    }
+                    return response()->json([
+                        'success' => false,
+                        'message' => $message,
+                    ], 400);
                 }
 
                 // Check global libur

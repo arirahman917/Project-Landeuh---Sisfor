@@ -10,6 +10,7 @@ use App\Models\DateSetting;
 use App\Services\MidtransService;
 use App\Services\WhatsAppService;
 use App\Support\BookingPaymentSchema;
+use App\Support\ReservationAvailability;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\Request;
@@ -71,106 +72,20 @@ class ReservasiController extends Controller
 
             $isCorporate = !empty($validated['corporate_package_id']);
 
-            // Saat user kembali dari metode pembayaran lalu mengirim ulang form overview,
-            // perbarui booking pending aktif miliknya agar tidak duplikat atau memblokir slot sendiri.
-            $existingPending = null;
-            if (!empty($validated['booking_no'])) {
-                $candidate = Booking::where('no_pesanan', $validated['booking_no'])
-                    ->where('status', 'pending')
-                    ->first();
-                if ($candidate) {
-                    $sameTarget = $isCorporate
-                        ? (int) $candidate->corporate_package_id === (int) $validated['corporate_package_id']
-                        : (int) $candidate->accommodation_id === (int) $validated['accommodation_id'];
-                    if ($sameTarget) {
-                        if ($this->isBookingExpired($candidate)) {
-                            $this->markBookingFailedIfPending($candidate);
-                        } else {
-                            $existingPending = $candidate;
-                        }
-                    }
-                }
-            }
-
             // Parsing tanggal check-in dari format Indonesia ke YYYY-MM-DD
             $checkInDate = $this->parseIndonesianDate($validated['check_in_date']);
             $malam = intval($validated['malam']);
             $checkOutDate = $checkInDate->copy()->addDays($malam);
 
-            // Validasi Pencegahan Double Booking (Ketersediaan Slot Kamar)
             if ($isCorporate) {
                 $target = CorporatePackage::findOrFail($validated['corporate_package_id']);
             } else {
                 $target = Accommodation::findOrFail($validated['accommodation_id']);
             }
-            $totalSlots = $target->slot;
+
+            $scope = ReservationAvailability::resolveScope($target, $isCorporate);
             $globalLibur = DateSetting::where('type', 'libur_landeuh')->get();
             $effectiveBlocked = $this->resolveEffectiveBlockedPeriods($target, $isCorporate);
-
-            // Loop untuk setiap malam dari check-in hingga check-out - 1 hari
-            for ($d = $checkInDate->copy(); $d->lt($checkOutDate); $d->addDay()) {
-                $currentDate = $d->format('Y-m-d');
-                $isAvailable = true;
-
-                if (CorporatePackage::isDateInGlobalHoliday($currentDate, $globalLibur)
-                    || CorporatePackage::isDateInBlockedList($effectiveBlocked, $currentDate)) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'Maaf, tanggal yang Anda pilih sedang diliburkan/diblokir untuk paket/akomodasi ini.',
-                    ], 400);
-                }
-
-                if ($isCorporate) {
-                    $targetJenis = $target->jenis_akomodasi;
-                    $corpBookingsCount = Booking::whereHas('corporatePackage', function ($q) use ($targetJenis) {
-                        $q->where('jenis_akomodasi', $targetJenis);
-                    })
-                        ->when($existingPending, fn ($q) => $q->where('id', '!=', $existingPending->id))
-                        ->whereNotIn('status', ['failed', 'refunded'])
-                        ->where(function ($query) use ($currentDate) {
-                            $query->where('check_in_date', '<=', $currentDate)
-                                ->where('check_out_date', '>', $currentDate);
-                        })
-                        ->count();
-
-                    if ($corpBookingsCount >= 1) {
-                        $isAvailable = false;
-                    }
-                } else {
-                    $activeBookingsCount = Booking::where('accommodation_id', $target->id)
-                        ->when($existingPending, fn ($q) => $q->where('id', '!=', $existingPending->id))
-                        ->whereNotIn('status', ['failed', 'refunded'])
-                        ->where(function ($query) use ($currentDate) {
-                            $query->where('check_in_date', '<=', $currentDate)
-                                ->where('check_out_date', '>', $currentDate);
-                        })
-                        ->count();
-
-                    if ($activeBookingsCount + 1 > $totalSlots) {
-                        $isAvailable = false;
-                    } else {
-                        $accomJenis = $target->jenis;
-                        $corpBooked = Booking::whereHas('corporatePackage', function ($q) use ($accomJenis) {
-                            $q->where('jenis_akomodasi', $accomJenis);
-                        })
-                            ->when($existingPending, fn ($q) => $q->where('id', '!=', $existingPending->id))
-                            ->whereNotIn('status', ['failed', 'refunded'])
-                            ->where('check_in_date', '<=', $currentDate)
-                            ->where('check_out_date', '>', $currentDate)
-                            ->exists();
-                        if ($corpBooked) {
-                            $isAvailable = false;
-                        }
-                    }
-                }
-
-                if (!$isAvailable) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'Maaf, tipe akomodasi/paket ' . $target->judul . ' sudah penuh/terdapat reservasi lain pada tanggal yang Anda pilih.',
-                    ], 400);
-                }
-            }
 
             $tambahanAnak = $isCorporate ? 0 : intval($validated['tambahan_anak'] ?? 0);
             $tambahanDewasa = $isCorporate ? 0 : intval($validated['tambahan_dewasa'] ?? 0);
@@ -190,36 +105,112 @@ class ReservasiController extends Controller
             $clientTotal = floatval($clientTotalStr);
             $total = $serverTotal > 0 ? $serverTotal : $clientTotal;
 
-            if ($existingPending) {
-                $amountChanged = (int) round((float) $existingPending->total) !== (int) round((float) $total);
-                $datesChanged = $existingPending->check_in_date?->format('Y-m-d') !== $checkInDate->format('Y-m-d')
-                    || $existingPending->check_out_date?->format('Y-m-d') !== $checkOutDate->format('Y-m-d');
-
-                $existingPending->pemesan_nama = $validated['pemesan_nama'];
-                $existingPending->pemesan_telp = $validated['pemesan_telp'];
-                $existingPending->pemesan_email = $validated['pemesan_email'];
-                $existingPending->nama_tamu = $validated['nama_tamu'];
-                $existingPending->check_in_date = $checkInDate->format('Y-m-d');
-                $existingPending->check_out_date = $checkOutDate->format('Y-m-d');
-                $existingPending->malam = $malam;
-                $existingPending->jumlah_pax = $jumlahPax;
-                $existingPending->tambahan_anak = $tambahanAnak;
-                $existingPending->tambahan_dewasa = $tambahanDewasa;
-                $existingPending->total = $total;
-
-                if ($amountChanged || $datesChanged) {
-                    $existingPending->midtrans_order_id = null;
-                    $existingPending->midtrans_transaction_id = null;
-                    $existingPending->payment_payload = null;
+            $txResult = DB::transaction(function () use (
+                $validated,
+                $isCorporate,
+                $target,
+                $scope,
+                $globalLibur,
+                $effectiveBlocked,
+                $checkInDate,
+                $checkOutDate,
+                $malam,
+                $tambahanAnak,
+                $tambahanDewasa,
+                $jumlahPax,
+                $total
+            ): array {
+                // Kunci baris inventaris secara deterministik untuk mencegah race condition antar request bersamaan
+                if (!empty($scope['accommodation_ids'])) {
+                    Accommodation::whereIn('id', $scope['accommodation_ids'])
+                        ->orderBy('id')
+                        ->lockForUpdate()
+                        ->get(['id']);
+                }
+                if (!empty($scope['corporate_package_ids'])) {
+                    CorporatePackage::whereIn('id', $scope['corporate_package_ids'])
+                        ->orderBy('id')
+                        ->lockForUpdate()
+                        ->get(['id']);
                 }
 
-                $existingPending->save();
-                $booking = $existingPending;
-            } else {
+                // Saat user kembali dari metode pembayaran lalu mengirim ulang form overview,
+                // perbarui booking pending aktif miliknya agar tidak duplikat atau memblokir slot sendiri.
+                $existingPending = null;
+                if (!empty($validated['booking_no'])) {
+                    $candidate = Booking::where('no_pesanan', $validated['booking_no'])
+                        ->where('status', 'pending')
+                        ->lockForUpdate()
+                        ->first();
+                    if ($candidate) {
+                        $sameTarget = $isCorporate
+                            ? (int) $candidate->corporate_package_id === (int) $validated['corporate_package_id']
+                            : (int) $candidate->accommodation_id === (int) $validated['accommodation_id'];
+                        if ($sameTarget) {
+                            if ($this->isBookingExpired($candidate)) {
+                                $this->markBookingFailedIfPending($candidate);
+                            } else {
+                                $existingPending = $candidate;
+                            }
+                        }
+                    }
+                }
+
+                // Validasi Pencegahan Double Booking (Ketersediaan Slot Kamar / Paket Corporate)
+                for ($d = $checkInDate->copy(); $d->lt($checkOutDate); $d->addDay()) {
+                    $currentDate = $d->format('Y-m-d');
+
+                    if (CorporatePackage::isDateInGlobalHoliday($currentDate, $globalLibur)
+                        || CorporatePackage::isDateInBlockedList($effectiveBlocked, $currentDate)) {
+                        return [
+                            'error' => 'Maaf, tanggal yang Anda pilih sedang diliburkan/diblokir untuk paket/akomodasi ini.',
+                        ];
+                    }
+
+                    if (!ReservationAvailability::isNightAvailable(
+                        $target,
+                        $isCorporate,
+                        $currentDate,
+                        $existingPending?->id,
+                        $scope
+                    )) {
+                        return [
+                            'error' => 'Maaf, tipe akomodasi/paket ' . $target->judul . ' sudah penuh/terdapat reservasi lain pada tanggal yang Anda pilih.',
+                        ];
+                    }
+                }
+
+                if ($existingPending) {
+                    $amountChanged = (int) round((float) $existingPending->total) !== (int) round((float) $total);
+                    $datesChanged = $existingPending->check_in_date?->format('Y-m-d') !== $checkInDate->format('Y-m-d')
+                        || $existingPending->check_out_date?->format('Y-m-d') !== $checkOutDate->format('Y-m-d');
+
+                    $existingPending->pemesan_nama = $validated['pemesan_nama'];
+                    $existingPending->pemesan_telp = $validated['pemesan_telp'];
+                    $existingPending->pemesan_email = $validated['pemesan_email'];
+                    $existingPending->nama_tamu = $validated['nama_tamu'];
+                    $existingPending->check_in_date = $checkInDate->format('Y-m-d');
+                    $existingPending->check_out_date = $checkOutDate->format('Y-m-d');
+                    $existingPending->malam = $malam;
+                    $existingPending->jumlah_pax = $jumlahPax;
+                    $existingPending->tambahan_anak = $tambahanAnak;
+                    $existingPending->tambahan_dewasa = $tambahanDewasa;
+                    $existingPending->total = $total;
+
+                    if ($amountChanged || $datesChanged) {
+                        $existingPending->midtrans_order_id = null;
+                        $existingPending->midtrans_transaction_id = null;
+                        $existingPending->payment_payload = null;
+                    }
+
+                    $existingPending->save();
+                    return ['booking' => $existingPending];
+                }
+
                 // Membuat No. Pesanan unik
                 $noPesanan = 'LDH-' . strtoupper(substr(uniqid(), -6)) . rand(10, 99);
 
-                $booking = Booking::create([
+                $created = Booking::create([
                     'no_pesanan' => $noPesanan,
                     'accommodation_id' => $isCorporate ? null : $validated['accommodation_id'],
                     'corporate_package_id' => $isCorporate ? $validated['corporate_package_id'] : null,
@@ -238,7 +229,18 @@ class ReservasiController extends Controller
                     'payment_expired_at' => Carbon::now()->addMinutes(MidtransService::PAYMENT_TIMEOUT_MINUTES),
                     'status' => 'pending',
                 ]);
+
+                return ['booking' => $created];
+            });
+
+            if (!empty($txResult['error'])) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $txResult['error'],
+                ], 400);
             }
+
+            $booking = $txResult['booking'];
 
             return response()->json([
                 'success' => true,
@@ -314,36 +316,13 @@ class ReservasiController extends Controller
 
         $checkOutDate = $checkInDate->copy()->addDays($malam);
 
-        // Hitung maksimum booking aktif pada setiap malam (mengecualikan pending booking milik user ini sendiri)
-        $maxBookedCount = 0;
-        for ($d = $checkInDate->copy(); $d->lt($checkOutDate); $d->addDay()) {
-            $currentDate = $d->format('Y-m-d');
-
-            $query = Booking::whereNotIn('status', ['failed', 'refunded'])
-                ->when($pendingBooking, fn ($q) => $q->where('id', '!=', $pendingBooking->id))
-                ->where(function ($q) use ($currentDate) {
-                    $q->where('check_in_date', '<=', $currentDate)
-                        ->where('check_out_date', '>', $currentDate);
-                });
-
-            if ($isCorporate) {
-                $targetJenis = $accommodation->jenis_akomodasi;
-                $query->whereHas('corporatePackage', function ($q) use ($targetJenis) {
-                    if ($targetJenis) {
-                        $q->where('jenis_akomodasi', $targetJenis);
-                    }
-                });
-            } else {
-                $query->where('accommodation_id', $id);
-            }
-
-            $count = $query->count();
-            if ($count > $maxBookedCount) {
-                $maxBookedCount = $count;
-            }
-        }
-
-        $remainingSlots = max(0, $accommodation->slot - $maxBookedCount);
+        $remainingSlots = ReservationAvailability::remainingSlotsForRange(
+            $accommodation,
+            $isCorporate,
+            $checkInDate,
+            $checkOutDate,
+            $pendingBooking?->id
+        );
         $dateSettings = DateSetting::all();
 
         return response()
@@ -1079,13 +1058,12 @@ class ReservasiController extends Controller
 
             $newCheckIn = Carbon::parse($validated['new_check_in']);
             $newCheckOut = $newCheckIn->copy()->addDays($booking->malam);
-            $totalSlots = $target->slot;
             $globalLibur = $settings->where('type', 'libur_landeuh');
             $effectiveBlocked = $this->resolveEffectiveBlockedPeriods($target, $isCorporate);
+            $scope = ReservationAvailability::resolveScope($target, $isCorporate);
 
             for ($d = $newCheckIn->copy(); $d->lt($newCheckOut); $d->addDay()) {
                 $currentDate = $d->format('Y-m-d');
-                $isAvailable = true;
 
                 if (CorporatePackage::isDateInGlobalHoliday($currentDate, $globalLibur)
                     || CorporatePackage::isDateInBlockedList($effectiveBlocked, $currentDate)) {
@@ -1095,67 +1073,7 @@ class ReservasiController extends Controller
                     ], 400);
                 }
 
-                if ($isCorporate) {
-                    $targetJenis = $target->jenis_akomodasi ?? '';
-                    $corpBookingsCount = Booking::whereHas('corporatePackage', function ($q) use ($targetJenis) {
-                        if ($targetJenis) {
-                            $q->where('jenis_akomodasi', $targetJenis);
-                        }
-                    })
-                        ->whereNotIn('status', ['failed', 'refunded'])
-                        ->where('id', '!=', $booking->id)
-                        ->where(function ($query) use ($currentDate) {
-                            $query->where('check_in_date', '<=', $currentDate)
-                                ->where('check_out_date', '>', $currentDate);
-                        })
-                        ->count();
-
-                    if ($corpBookingsCount + 1 > $totalSlots) {
-                        $isAvailable = false;
-                    } else {
-                        if ($targetJenis) {
-                            $maxUnits = Accommodation::where('jenis', $targetJenis)->sum('slot') ?: (strtolower($targetJenis) === 'glamping' ? 13 : 8);
-                            $regularBookedCount = Booking::whereHas('accommodation', function ($q) use ($targetJenis) {
-                                $q->where('jenis', $targetJenis);
-                            })
-                                ->whereNotIn('status', ['failed', 'refunded'])
-                                ->where('id', '!=', $booking->id)
-                                ->where('check_in_date', '<=', $currentDate)
-                                ->where('check_out_date', '>', $currentDate)
-                                ->count();
-                            if ($regularBookedCount >= $maxUnits) {
-                                $isAvailable = false;
-                            }
-                        }
-                    }
-                } else {
-                    $activeBookingsCount = Booking::where('accommodation_id', $target->id)
-                        ->whereNotIn('status', ['failed', 'refunded'])
-                        ->where('id', '!=', $booking->id)
-                        ->where(function ($query) use ($currentDate) {
-                            $query->where('check_in_date', '<=', $currentDate)
-                                ->where('check_out_date', '>', $currentDate);
-                        })
-                        ->count();
-
-                    if ($activeBookingsCount + 1 > $totalSlots) {
-                        $isAvailable = false;
-                    } else {
-                        $accomJenis = $target->jenis;
-                        $corpBooked = Booking::whereHas('corporatePackage', function ($q) use ($accomJenis) {
-                            $q->where('jenis_akomodasi', $accomJenis);
-                        })
-                            ->whereNotIn('status', ['failed', 'refunded'])
-                            ->where('check_in_date', '<=', $currentDate)
-                            ->where('check_out_date', '>', $currentDate)
-                            ->exists();
-                        if ($corpBooked) {
-                            $isAvailable = false;
-                        }
-                    }
-                }
-
-                if (!$isAvailable) {
+                if (!ReservationAvailability::isNightAvailable($target, $isCorporate, $currentDate, $booking->id, $scope)) {
                     return response()->json([
                         'success' => false,
                         'message' => 'Maaf, tanggal yang Anda pilih sudah penuh atau terkunci oleh reservasi lain.',
@@ -1199,24 +1117,23 @@ class ReservasiController extends Controller
             $accommodation = Accommodation::findOrFail($id);
         }
 
-        $totalSlots = $accommodation->slot;
+        $totalSlots = (int) $accommodation->slot;
+        $scope = ReservationAvailability::resolveScope($accommodation, $isCorporate);
 
-        $bookings = Booking::where(function ($q) use ($isCorporate, $id, $accommodation) {
-            if ($isCorporate) {
-                $targetJenis = $accommodation->jenis_akomodasi;
-                $q->whereHas('corporatePackage', function ($sq) use ($targetJenis) {
-                    if ($targetJenis) {
-                        $sq->where('jenis_akomodasi', $targetJenis);
-                    }
-                });
-            } else {
-                $q->where('accommodation_id', $id);
-            }
-        })
-            ->whereNotIn('status', ['failed', 'refunded'])
-            ->get();
+        $corpBookings = empty($scope['corporate_package_ids'])
+            ? collect()
+            : Booking::whereIn('corporate_package_id', $scope['corporate_package_ids'])
+                ->whereNotIn('status', ['failed', 'refunded'])
+                ->get(['id', 'check_in_date', 'check_out_date']);
+
+        $unitBookings = empty($scope['accommodation_ids'])
+            ? collect()
+            : Booking::whereIn('accommodation_id', $scope['accommodation_ids'])
+                ->whereNotIn('status', ['failed', 'refunded'])
+                ->get(['id', 'check_in_date', 'check_out_date']);
 
         $excludeId = $request->query('exclude_booking_id');
+        $excludeBookingId = $excludeId ? (int) $excludeId : null;
 
         $bookedDates = [];
         $startDate = Carbon::now()->startOfDay();
@@ -1231,48 +1148,17 @@ class ReservasiController extends Controller
             $isLibur = CorporatePackage::isDateInGlobalHoliday($currentDate, $globalLibur)
                 || CorporatePackage::isDateInBlockedList($pkgBlocked, $currentDate);
 
-            $count = $bookings->filter(function ($b) use ($currentDate, $excludeId) {
-                if ($excludeId && $b->id == $excludeId) {
-                    return false;
-                }
-                return $b->check_in_date->format('Y-m-d') <= $currentDate
-                    && $b->check_out_date->format('Y-m-d') > $currentDate;
-            })->count();
+            $isAvailable = !$isLibur && ReservationAvailability::isNightAvailableFromCollections(
+                $isCorporate,
+                $currentDate,
+                $corpBookings,
+                $unitBookings,
+                $totalSlots,
+                $scope['total_unit_slots'],
+                $excludeBookingId
+            );
 
-            $isBooked = false;
-
-            if ($isCorporate) {
-                if ($count >= 1) {
-                    $isBooked = true;
-                }
-            } else {
-                $accomJenis = $accommodation->jenis;
-                if ($accomJenis === 'Glamping' || $accomJenis === 'Cabin') {
-                    $corpBooked = Booking::whereHas('corporatePackage', function ($q) use ($accomJenis) {
-                        $q->where('jenis_akomodasi', $accomJenis);
-                    })
-                        ->whereNotIn('status', ['failed', 'refunded'])
-                        ->when($excludeId, function ($q) use ($excludeId) {
-                            return $q->where('id', '!=', $excludeId);
-                        })
-                        ->where('check_in_date', '<=', $currentDate)
-                        ->where('check_out_date', '>', $currentDate)
-                        ->count();
-                    if ($corpBooked > 0 || $count >= $totalSlots) {
-                        $isBooked = true;
-                    }
-                } else {
-                    if ($count >= $totalSlots) {
-                        $isBooked = true;
-                    }
-                }
-            }
-
-            if ($isLibur) {
-                $isBooked = true;
-            }
-
-            if ($isBooked) {
+            if (!$isAvailable) {
                 $bookedDates[] = $currentDate;
             }
         }

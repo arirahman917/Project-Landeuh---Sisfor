@@ -665,11 +665,18 @@
     @php
         $k = 'pkg_' . $pkg->id;
         $jenisName = $pkg->jenis_akomodasi ?: 'Unit';
-        $maxUnits = $pkg->slot;
-        $indB = isset($indBookingsPerPackage[$pkg->id]) ? $indBookingsPerPackage[$pkg->id]->map(function($b){ return ['ci'=>(string)$b->check_in_date,'co'=>(string)$b->check_out_date,'st'=>$b->status]; })->toArray() : [];
-        
+        $formatYmd = static function ($val) {
+            return is_object($val) ? $val->format('Y-m-d') : substr((string) $val, 0, 10);
+        };
+        $maxUnits = $pkg->total_unit_slots ?? $pkg->slot;
+        $indB = isset($indBookingsPerPackage[$pkg->id])
+            ? $indBookingsPerPackage[$pkg->id]->map(function ($b) use ($formatYmd) {
+                return ['ci' => $formatYmd($b->check_in_date), 'co' => $formatYmd($b->check_out_date), 'st' => $b->status];
+            })->toArray()
+            : [];
+
         $pkgBlocked = $pkg->blocked_dates ?: [];
-        $assocAccomBlocked = \App\Models\Accommodation::whereIn('id', $pkg->accommodation_ids ?? [])
+        $assocAccomBlocked = $pkg->assoc_blocked_dates ?? \App\Models\Accommodation::whereIn('id', $pkg->accommodation_ids ?? [])
             ->get()
             ->pluck('blocked_dates')
             ->filter()
@@ -688,7 +695,7 @@
         jenisName: "{{ $jenisName }}",
         maxUnits: {{ $maxUnits }},
         images: @json(is_array($pkg->gambar) ? $pkg->gambar : (json_decode($pkg->gambar ?? '[]', true) ?: [])),
-        bookings: @json($pkg->bookings->map(function($b){ return ['ci'=>(string)$b->check_in_date,'co'=>(string)$b->check_out_date,'st'=>$b->status]; })->toArray()),
+        bookings: @json($pkg->bookings->map(function($b) use ($formatYmd) { return ['ci' => $formatYmd($b->check_in_date), 'co' => $formatYmd($b->check_out_date), 'st' => $b->status]; })->toArray()),
         indBookings: @json($indB),
         blockedDates: @json($mergedBlocked)
     };
@@ -789,10 +796,31 @@
         if (formulaEl) formulaEl.textContent = calc.formula;
     }
 
+    function parseLocalNoon(val) {
+        if (val instanceof Date) {
+            var cloned = new Date(val.getTime());
+            cloned.setHours(12, 0, 0, 0);
+            return cloned;
+        }
+        var raw = String(val || '').trim().slice(0, 10);
+        var parts = raw.split('-');
+        if (parts.length === 3) {
+            var y = parseInt(parts[0], 10);
+            var m = parseInt(parts[1], 10);
+            var day = parseInt(parts[2], 10);
+            if (!isNaN(y) && !isNaN(m) && !isNaN(day)) {
+                return new Date(y, m - 1, day, 12, 0, 0, 0);
+            }
+        }
+        var fallback = new Date(val);
+        if (!isNaN(fallback.getTime())) fallback.setHours(12, 0, 0, 0);
+        return fallback;
+    }
+
     function isBooked(t, dates){
         if(!dates||dates.length<2) return false;
-        var s=new Date(dates[0]); s.setHours(12,0,0,0);
-        var e=new Date(dates[1]); e.setHours(12,0,0,0);
+        var s=parseLocalNoon(dates[0]);
+        var e=parseLocalNoon(dates[1]);
         var bks=CORP[t].bookings||[];
         for(var dt=new Date(s); dt<e; dt.setDate(dt.getDate()+1)){
             var tp=dt.getTime();
@@ -823,8 +851,8 @@
             for(var i=0;i<bks.length;i++){
                 var b=bks[i];
                 if(b.st==='failed'||b.st==='refunded') continue;
-                var bi=new Date(b.ci); bi.setHours(12,0,0,0);
-                var bo=new Date(b.co); bo.setHours(12,0,0,0);
+                var bi=parseLocalNoon(b.ci);
+                var bo=parseLocalNoon(b.co);
                 if(tp>=bi.getTime()&&tp<bo.getTime()) return true;
             }
             // Check individual bookings availability: block ONLY if ALL units of that type are booked
@@ -834,8 +862,8 @@
             for(var j=0; j<indBks.length; j++){
                 var b2 = indBks[j];
                 if(b2.st==='failed'||b2.st==='refunded') continue;
-                var bi2 = new Date(b2.ci); bi2.setHours(12,0,0,0);
-                var bo2 = new Date(b2.co); bo2.setHours(12,0,0,0);
+                var bi2 = parseLocalNoon(b2.ci);
+                var bo2 = parseLocalNoon(b2.co);
                 if(tp >= bi2.getTime() && tp < bo2.getTime()) dayBooked++;
             }
             if(dayBooked >= maxU) return true;
@@ -846,8 +874,8 @@
     function getAvailableUnits(t, dates) {
         var maxU = CORP[t].maxUnits;
         if(!dates || dates.length < 2) return maxU;
-        var s=new Date(dates[0]); s.setHours(12,0,0,0);
-        var e=new Date(dates[1]); e.setHours(12,0,0,0);
+        var s=parseLocalNoon(dates[0]);
+        var e=parseLocalNoon(dates[1]);
         var bks = CORP[t].indBookings || [];
         var maxBookedOverlap = 0;
         
@@ -857,8 +885,8 @@
             for(var i=0; i<bks.length; i++){
                 var b = bks[i];
                 if(b.st==='failed'||b.st==='refunded') continue;
-                var bi = new Date(b.ci); bi.setHours(12,0,0,0);
-                var bo = new Date(b.co); bo.setHours(12,0,0,0);
+                var bi = parseLocalNoon(b.ci);
+                var bo = parseLocalNoon(b.co);
                 if(tp >= bi.getTime() && tp < bo.getTime()) dayBooked++;
             }
             if(dayBooked > maxBookedOverlap) maxBookedOverlap = dayBooked;
@@ -867,7 +895,7 @@
     }
 
     function isDayBooked(t, dateObj){
-        var d=new Date(dateObj); d.setHours(12,0,0,0); var tp=d.getTime();
+        var d=parseLocalNoon(dateObj); var tp=d.getTime();
 
         var y = d.getFullYear();
         var m = String(d.getMonth() + 1).padStart(2, '0');
@@ -892,8 +920,8 @@
         for(var i=0;i<bks.length;i++){
             var b=bks[i];
             if(b.st==='failed'||b.st==='refunded') continue;
-            var bi=new Date(b.ci); bi.setHours(12,0,0,0);
-            var bo=new Date(b.co); bo.setHours(12,0,0,0);
+            var bi=parseLocalNoon(b.ci);
+            var bo=parseLocalNoon(b.co);
             if(tp>=bi.getTime()&&tp<bo.getTime()) return true;
         }
         // Check individual bookings availability: block ONLY if ALL units of that type are booked
@@ -903,8 +931,8 @@
         for(var j=0; j<indBks.length; j++){
             var b2 = indBks[j];
             if(b2.st==='failed'||b2.st==='refunded') continue;
-            var bi2 = new Date(b2.ci); bi2.setHours(12,0,0,0);
-            var bo2 = new Date(b2.co); bo2.setHours(12,0,0,0);
+            var bi2 = parseLocalNoon(b2.ci);
+            var bo2 = parseLocalNoon(b2.co);
             if(tp >= bi2.getTime() && tp < bo2.getTime()) dayBooked++;
         }
         if(dayBooked >= maxU) return true;
