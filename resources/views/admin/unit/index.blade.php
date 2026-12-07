@@ -1535,8 +1535,13 @@
 
         const proceedSave = () => {
             const btn = document.getElementById('btnSaveLiburKamar');
+            const btnCleared = document.getElementById('btnSaveAfterLiburKamarConflictsCleared');
             btn.disabled = true;
             btn.innerHTML = '<iconify-icon icon="lucide:loader-2" class="animate-spin"></iconify-icon> Memproses...';
+            if (btnCleared) {
+                btnCleared.disabled = true;
+                btnCleared.innerHTML = '<iconify-icon icon="lucide:loader-2" class="animate-spin"></iconify-icon> Menyimpan...';
+            }
 
             fetch('/admin/unit/blocked-dates', {
                 method: 'POST',
@@ -1563,6 +1568,10 @@
                     });
                     btn.disabled = false;
                     btn.innerHTML = '<iconify-icon icon="lucide:check"></iconify-icon> Terapkan Libur';
+                    if (btnCleared) {
+                        btnCleared.disabled = false;
+                        btnCleared.innerHTML = 'Konflik Bersih, Simpan Libur';
+                    }
                 }
             })
             .catch(err => {
@@ -1574,6 +1583,10 @@
                 });
                 btn.disabled = false;
                 btn.innerHTML = '<iconify-icon icon="lucide:check"></iconify-icon> Terapkan Libur';
+                if (btnCleared) {
+                    btnCleared.disabled = false;
+                    btnCleared.innerHTML = 'Konflik Bersih, Simpan Libur';
+                }
             });
         };
 
@@ -1637,15 +1650,16 @@
                 </div>
             `;
             saveBtn.disabled = false;
-            saveBtn.className = 'w-full py-3 rounded-xl font-bold text-xs text-white bg-green-600 hover:bg-green-700 transition shadow-sm cursor-pointer';
+            saveBtn.className = 'px-8 py-2.5 rounded-full text-sm font-bold text-white bg-green-600 hover:bg-green-700 transition-all shadow-md active:scale-95 cursor-pointer';
             return;
         }
 
         saveBtn.disabled = true;
-        saveBtn.className = 'w-full py-3 rounded-xl font-bold text-xs text-stone-400 bg-stone-100 cursor-not-allowed';
+        saveBtn.className = 'px-8 py-2.5 rounded-full text-sm font-bold text-stone-400 bg-stone-100 cursor-not-allowed';
 
         container.innerHTML = conflicts.map(p => window.LandeuhReschedulePicker.buildAdminConflictCardHtml(p, {
             prefix: 'unit',
+            pendingBlockedDates: window.currentLiburKamarDates,
             waReason: 'kamar tersebut sedang dalam perawatan/diliburkan',
             onRefresh: recheckLiburKamarConflicts,
             onAlert: (type, title, message) => showAdminAlertModal({ type, title, message }),

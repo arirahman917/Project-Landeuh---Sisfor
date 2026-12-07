@@ -801,6 +801,16 @@
         return p.length === 3 ? `${p[2]}-${p[1]}-${p[0]}` : d;
     }
 
+    function normalizePendingDates(input) {
+        if (Array.isArray(input)) {
+            return input.map(s => String(s).trim().slice(0, 10)).filter(s => /^\d{4}-\d{2}-\d{2}$/.test(s));
+        }
+        return String(input || '')
+            .split(',')
+            .map(s => s.trim().slice(0, 10))
+            .filter(s => /^\d{4}-\d{2}-\d{2}$/.test(s));
+    }
+
     function buildAdminConflictCardHtml(p, ctx) {
         const prefix = ctx.prefix;
         const nights = Array.isArray(p.booked_dates) && p.booked_dates.length > 0
@@ -809,6 +819,7 @@
         const malam = p.malam || nights.length || 1;
         const counts = p.category_counts || { weekday: 0, weekend: 0, highseason: 0 };
         const isSamePrice = !!p.is_same_price;
+        const pendingBlockedDates = normalizePendingDates(ctx.pendingBlockedDates);
 
         _adminConflictMeta[`${prefix}_${p.id}`] = {
             bookingId: p.id,
@@ -818,6 +829,7 @@
             pkgId: p.corporate_package_id,
             isCorp: !!p.is_corporate,
             bookedDates: nights,
+            pendingBlockedDates,
             malam: malam,
             isSamePrice: isSamePrice,
             onRefresh: ctx.onRefresh,
@@ -870,6 +882,7 @@
 
                 <div id="${prefix}-resched-form-${p.id}" class="hidden p-3 rounded-xl bg-white border border-stone-200 mt-1 flex flex-col gap-2.5">
                     <div id="${prefix}-resched-quota-${p.id}"></div>
+                    ${pendingBlockedDates.length > 0 ? `<div class="text-[11px] font-semibold text-red-700 bg-red-50 border border-red-200/80 rounded-lg px-2.5 py-1.5 text-center">Tanggal yang sedang akan diliburkan (${pendingBlockedDates.map(fmtSlashDate).join(', ')}) otomatis dikunci & tidak dapat dipilih.</div>` : ''}
                     <div class="resched-colored-cal-wrap">
                         <input type="text" id="${prefix}-resched-input-${p.id}" class="hidden">
                     </div>
@@ -919,11 +932,16 @@
                     delete _adminConflictControllers[key];
                 }
 
+                const mergedBookedDates = Array.from(new Set([
+                    ...(data.booked_dates || []),
+                    ...(meta.pendingBlockedDates || []),
+                ]));
+
                 const controller = create({
                     inputEl,
                     quotaEl,
                     previewEl,
-                    bookedDates: data.booked_dates || [],
+                    bookedDates: mergedBookedDates,
                     dateSettings: data.date_settings || [],
                     originalDates: meta.bookedDates,
                     fallbackMalam: meta.malam,

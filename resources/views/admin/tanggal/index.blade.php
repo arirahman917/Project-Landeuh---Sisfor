@@ -584,6 +584,7 @@
 
         container.innerHTML = conflicts.map(p => window.LandeuhReschedulePicker.buildAdminConflictCardHtml(p, {
             prefix: 'tgl',
+            pendingBlockedDates: window.currentConflictDates,
             waReason: 'terdapat agenda libur kawasan pada tanggal tersebut',
             onRefresh: recheckConflictsAfterReschedule,
             onAlert: (type, title, message) => showAdminAlertModal({ type, title, message }),

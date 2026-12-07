@@ -2255,15 +2255,16 @@ window.submitDeleteCorp = async function() {
                 </div>
             `;
             saveBtn.disabled = false;
-            saveBtn.className = 'w-full py-3 rounded-xl font-bold text-xs text-white bg-green-600 hover:bg-green-700 transition shadow-sm cursor-pointer';
+            saveBtn.className = 'px-8 py-2.5 rounded-full text-sm font-bold text-white bg-green-600 hover:bg-green-700 transition-all shadow-md active:scale-95 cursor-pointer';
             return;
         }
 
         saveBtn.disabled = true;
-        saveBtn.className = 'w-full py-3 rounded-xl font-bold text-xs text-stone-400 bg-stone-100 cursor-not-allowed';
+        saveBtn.className = 'px-8 py-2.5 rounded-full text-sm font-bold text-stone-400 bg-stone-100 cursor-not-allowed';
 
         container.innerHTML = conflicts.map(p => window.LandeuhReschedulePicker.buildAdminConflictCardHtml(p, {
             prefix: 'corp',
+            pendingBlockedDates: window.currentLiburPaketDates,
             waReason: 'paket/kawasan tersebut sedang diliburkan',
             onRefresh: recheckLiburPaketConflicts,
             onAlert: (type, title, message) => showAdminAlertModal({ type, title, message }),
