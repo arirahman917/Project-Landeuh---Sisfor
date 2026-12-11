@@ -61,6 +61,26 @@ class Booking extends Model
     }
 
     /**
+     * Resolve the authoritative payment expiration timestamp for this booking.
+     */
+    public function resolvePaymentExpiry(int $timeoutMinutes = 30): ?Carbon
+    {
+        if ($this->payment_expired_at) {
+            return $this->payment_expired_at instanceof Carbon
+                ? $this->payment_expired_at->copy()
+                : Carbon::parse($this->payment_expired_at);
+        }
+
+        if (!$this->created_at) {
+            return null;
+        }
+
+        return $this->created_at instanceof Carbon
+            ? $this->created_at->copy()->addMinutes($timeoutMinutes)
+            : Carbon::parse($this->created_at)->addMinutes($timeoutMinutes);
+    }
+
+    /**
      * Return sorted unique night dates ('Y-m-d') occupied by this booking.
      *
      * @return string[]

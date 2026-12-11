@@ -465,7 +465,6 @@ class ReservasiController extends Controller
         }
 
         $midtransConfig = $this->midtrans->resolveConfig();
-        $remainingSeconds = $this->getRemainingSeconds($booking);
         $bookingNominal = $booking ? (int) round((float) $booking->total) : null;
         $activeMethodLabels = [
             'Mandiri Virtual Account',
@@ -487,7 +486,6 @@ class ReservasiController extends Controller
                 'id' => $id,
                 'booking' => $booking,
                 'midtransConfig' => $midtransConfig,
-                'remainingSeconds' => $remainingSeconds,
                 'methodEligibility' => $methodEligibility,
             ])
             ->header('Cache-Control', 'no-cache, no-store, must-revalidate')
@@ -1568,18 +1566,22 @@ class ReservasiController extends Controller
 
     private function isBookingExpired(Booking $booking): bool
     {
-        if ($booking->status !== 'pending' || !$booking->created_at) {
+        if ($booking->status !== 'pending') {
             return false;
         }
-        return Carbon::now()->gte($booking->created_at->copy()->addMinutes(MidtransService::PAYMENT_TIMEOUT_MINUTES));
+        $expiresAt = $booking->resolvePaymentExpiry(MidtransService::PAYMENT_TIMEOUT_MINUTES);
+        if (!$expiresAt) {
+            return false;
+        }
+        return Carbon::now()->gte($expiresAt);
     }
 
     private function getRemainingSeconds(?Booking $booking): int
     {
-        if (!$booking || !$booking->created_at) {
+        $expiresAt = $booking?->resolvePaymentExpiry(MidtransService::PAYMENT_TIMEOUT_MINUTES);
+        if (!$expiresAt) {
             return MidtransService::PAYMENT_TIMEOUT_MINUTES * 60;
         }
-        $expiresAt = $booking->created_at->copy()->addMinutes(MidtransService::PAYMENT_TIMEOUT_MINUTES);
         return max(0, Carbon::now()->diffInSeconds($expiresAt, false));
     }
 

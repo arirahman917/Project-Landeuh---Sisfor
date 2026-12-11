@@ -472,6 +472,12 @@ class MidtransService
             ];
         }
 
+        // Start the 30-minute payment countdown when the guest first enters payment method details
+        if (empty($booking->payment_payload) && empty($booking->midtrans_order_id)) {
+            $expiresAt = Carbon::now()->addMinutes(self::PAYMENT_TIMEOUT_MINUTES);
+            $remainingSeconds = self::PAYMENT_TIMEOUT_MINUTES * 60;
+        }
+
         $expiryMinutes = max(1, (int) ceil($remainingSeconds / 60));
         $spec = $this->resolveMethodSpec($methodName);
         if ($limitErr = $this->validateAmountLimit($spec, $grossAmount)) {
@@ -1242,8 +1248,8 @@ class MidtransService
 
     private function getBookingExpiry(Booking $booking): Carbon
     {
-        $createdAt = $booking->created_at ? $booking->created_at->copy() : Carbon::now();
-        return $createdAt->addMinutes(self::PAYMENT_TIMEOUT_MINUTES);
+        return $booking->resolvePaymentExpiry(self::PAYMENT_TIMEOUT_MINUTES)
+            ?? Carbon::now()->addMinutes(self::PAYMENT_TIMEOUT_MINUTES);
     }
 
     private function generateOrderId(Booking $booking): string

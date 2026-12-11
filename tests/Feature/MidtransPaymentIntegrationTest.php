@@ -6,6 +6,7 @@ use App\Mail\BookingSuccessMail;
 use App\Models\Accommodation;
 use App\Models\Booking;
 use App\Models\CorporatePackage;
+use App\Support\ReservationAvailability;
 use Carbon\Carbon;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Http;
@@ -954,5 +955,115 @@ class MidtransPaymentIntegrationTest extends TestCase
             'no_pesanan' => $b300m->no_pesanan,
             'metode_pembayaran' => 'BNI Virtual Account',
         ])->assertStatus(200)->assertJson(['success' => true, 'snap_token' => 'snap-300m-bni-token']);
+    }
+
+    public function test_method_selection_has_no_countdown_and_30_minute_timer_starts_at_payment_detail(): void
+    {
+        $startAt = Carbon::create(2026, 12, 10, 10, 0, 0, config('app.timezone'));
+        Carbon::setTestNow($startAt);
+
+        try {
+            $this->setProductionEnv();
+
+            Http::fake([
+                'https://api.midtrans.com/v2/charge' => Http::sequence()
+                    ->push([
+                        'status_code' => '201',
+                        'transaction_id' => 'trx-qris-start',
+                        'order_id' => 'ORDER-QRIS-START',
+                        'transaction_status' => 'pending',
+                        'payment_type' => 'qris',
+                        'gross_amount' => '1350000.00',
+                        'expiry_time' => $startAt->copy()->addMinutes(35)->format('Y-m-d H:i:s'),
+                        'actions' => [
+                            ['name' => 'generate-qr-code', 'url' => 'https://api.midtrans.com/v2/qris/qr-start/qr-code'],
+                        ],
+                    ], 200)
+                    ->push([
+                        'status_code' => '201',
+                        'transaction_id' => 'trx-bni-switch',
+                        'order_id' => 'ORDER-BNI-SWITCH',
+                        'transaction_status' => 'pending',
+                        'payment_type' => 'bank_transfer',
+                        'gross_amount' => '1350000.00',
+                        'expiry_time' => $startAt->copy()->addMinutes(35)->format('Y-m-d H:i:s'),
+                        'va_numbers' => [
+                            ['bank' => 'bni', 'va_number' => '988123456789'],
+                        ],
+                    ], 200),
+            ]);
+
+            $activeBooking = $this->createPendingBooking(1350000);
+            $abandonedDraft = $this->createPendingBooking(1350000);
+
+            // Spend 5 minutes before choosing a payment method on /reservasi/metode-pembayaran
+            Carbon::setTestNow($startAt->copy()->addMinutes(5));
+
+            $metodeRes = $this->get('/reservasi/metode-pembayaran/' . $this->cabin->id . '?booking_no=' . $activeBooking->no_pesanan);
+            $metodeRes->assertStatus(200);
+            $metodeRes->assertDontSee('id="countdownTimer"', false);
+            $metodeRes->assertDontSee('pay-timer-bar', false);
+            $metodeRes->assertDontSee('timeoutModal', false);
+            $metodeRes->assertDontSee('Selesaikan pembayaran dalam', false);
+
+            // Selecting QRIS starts a fresh 30-minute window from 10:05 -> 10:35
+            $this->postJson('/reservasi/get-snap-token', [
+                'no_pesanan' => $activeBooking->no_pesanan,
+                'metode_pembayaran' => 'QRIS',
+            ])->assertStatus(200)->assertJson(['success' => true]);
+
+            $activeBooking->refresh();
+            $this->assertNotNull($activeBooking->payment_expired_at);
+            $this->assertSame(
+                $startAt->copy()->addMinutes(35)->toDateTimeString(),
+                $activeBooking->payment_expired_at->toDateTimeString()
+            );
+
+            // Payment detail page displays the red countdown starting at 00:30:00
+            $qrisRes = $this->get('/payment/qris?booking_no=' . $activeBooking->no_pesanan);
+            $qrisRes->assertStatus(200);
+            $qrisRes->assertSee('id="countdownTimer"', false);
+            $qrisRes->assertSee('00:30:00');
+
+            // At T+31m (10:31): created_at + 30m has passed, so abandoned draft expires,
+            // while active booking still has 4 minutes remaining (until 10:35).
+            Carbon::setTestNow($startAt->copy()->addMinutes(31));
+            $expiredCount = ReservationAvailability::expireStalePendingBookings();
+            $this->assertSame(1, $expiredCount);
+            $this->assertSame('failed', $abandonedDraft->fresh()->status);
+            $this->assertSame('pending', $activeBooking->fresh()->status);
+
+            $qrisResAfter = $this->get('/payment/qris?booking_no=' . $activeBooking->no_pesanan);
+            $qrisResAfter->assertStatus(200);
+            $qrisResAfter->assertSee('00:04:00');
+
+            // Switching payment methods must keep the started 10:35 deadline instead of resetting to 30 minutes
+            $this->postJson('/reservasi/get-snap-token', [
+                'no_pesanan' => $activeBooking->no_pesanan,
+                'metode_pembayaran' => 'BNI Virtual Account',
+            ])->assertStatus(200)->assertJson(['success' => true]);
+
+            $activeBooking->refresh();
+            $this->assertSame(
+                $startAt->copy()->addMinutes(35)->toDateTimeString(),
+                $activeBooking->payment_expired_at->toDateTimeString()
+            );
+
+            Http::assertSent(function ($request) {
+                if (!str_contains($request->url(), '/v2/charge')) {
+                    return false;
+                }
+                $data = $request->data();
+                $duration = $data['custom_expiry']['expiry_duration'] ?? null;
+                return ($data['payment_type'] ?? null) === 'bank_transfer' && $duration === 4;
+            });
+
+            // Once 10:35 passes, active booking expires properly
+            Carbon::setTestNow($startAt->copy()->addMinutes(35)->addSeconds(5));
+            $this->assertSame(1, ReservationAvailability::expireStalePendingBookings());
+            $this->assertSame('failed', $activeBooking->fresh()->status);
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 }

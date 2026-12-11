@@ -382,11 +382,13 @@ class ReservationAvailability
 
         return Booking::where('status', 'pending')
             ->where(function ($q) use ($cutoff, $now) {
-                $q->where('created_at', '<=', $cutoff)
-                    ->orWhere(function ($q2) use ($now) {
-                        $q2->whereNotNull('payment_expired_at')
-                            ->where('payment_expired_at', '<=', $now);
-                    });
+                $q->where(function ($q1) use ($now) {
+                    $q1->whereNotNull('payment_expired_at')
+                        ->where('payment_expired_at', '<=', $now);
+                })->orWhere(function ($q2) use ($cutoff) {
+                    $q2->whereNull('payment_expired_at')
+                        ->where('created_at', '<=', $cutoff);
+                });
             })
             ->update(['status' => 'failed']);
     }

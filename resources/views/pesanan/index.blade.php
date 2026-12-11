@@ -270,7 +270,7 @@ function renderOrders(container, bookings) {
                         </div>
                         <div class="bg-red-100 text-red-700 px-3 py-1.5 rounded-lg text-sm font-bold flex items-center gap-2">
                             <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                            <span class="countdown-timer" data-created="${b.created_at}" id="countdown_${b.no_pesanan}">--:--:--</span>
+                            <span class="countdown-timer" data-created="${b.created_at}" data-expired="${b.payment_expired_at || ''}" id="countdown_${b.no_pesanan}">--:--:--</span>
                         </div>
                     </div>
                     <div class="p-4 md:p-6 flex flex-col md:flex-row gap-6">
@@ -528,19 +528,25 @@ function initCountdownTimers() {
         let activeTimers = 0;
 
         timers.forEach(el => {
+            const expiredStr = el.getAttribute('data-expired');
             const createdStr = el.getAttribute('data-created');
             const bookingNo = el.id.replace('countdown_', '');
-            if (!createdStr) return;
-            
-            // createdStr is typically in MySQL format "YYYY-MM-DD HH:MM:SS" or ISO format.
-            let createdTime;
-            if (createdStr.includes('T')) {
-                createdTime = new Date(createdStr).getTime();
-            } else {
-                createdTime = new Date(createdStr.replace(/-/g, '/')).getTime();
+            if (!expiredStr && !createdStr) return;
+
+            const parseTimestamp = (raw) => {
+                if (!raw) return NaN;
+                return raw.includes('T')
+                    ? new Date(raw).getTime()
+                    : new Date(raw.replace(/-/g, '/')).getTime();
+            };
+
+            let expireTime = parseTimestamp(expiredStr);
+            if (isNaN(expireTime)) {
+                const createdTime = parseTimestamp(createdStr);
+                if (isNaN(createdTime)) return;
+                // Fallback batas waktu pembayaran 30 menit sejak pesanan dibuat
+                expireTime = createdTime + 30 * 60 * 1000;
             }
-            // Batas waktu pembayaran 30 menit sejak pesanan dibuat
-            const expireTime = createdTime + 30 * 60 * 1000;
             const now = new Date().getTime();
             const remaining = expireTime - now;
 

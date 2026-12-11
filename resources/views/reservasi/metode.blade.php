@@ -30,11 +30,6 @@
     } else {
         $backToOverviewUrl = route('reservasi.overview', ['id' => $bookingAkoId]);
     }
-    $remainingSecVal = (int) ($remainingSeconds ?? 1800);
-    $initH = str_pad((string) intdiv($remainingSecVal, 3600), 2, '0', STR_PAD_LEFT);
-    $initM = str_pad((string) intdiv($remainingSecVal % 3600, 60), 2, '0', STR_PAD_LEFT);
-    $initS = str_pad((string) ($remainingSecVal % 60), 2, '0', STR_PAD_LEFT);
-    $initialCountdownText = "{$initH}:{$initM}:{$initS}";
 @endphp
 <style>
 .pay-page{background:#F8EDD8;min-height:100vh;position:relative;overflow-x:clip;width:100%;max-width:100vw}
@@ -64,8 +59,6 @@
 @media(min-width:768px){.pay-service-title h1{font-size:1.25rem}}
 .pay-back{display:inline-flex;align-items:center;gap:0.5rem;font-weight:700;font-size:0.95rem;cursor:pointer;color:#2b2722;min-height:44px;margin:0.5rem 0 0.75rem;text-decoration:none}
 .pay-back:focus-visible,.pay-btn:focus-visible,.pay-radio input:focus-visible,.pay-method-header input:focus-visible{outline:2px solid #2c402c;outline-offset:2px}
-.pay-timer-bar{background:#3a523a;color:#fff;padding:0.65rem 1.15rem;border-radius:0.75rem;font-size:clamp(0.8rem, 2.5vw, 0.9rem);font-weight:600;margin-bottom:1.2rem;display:flex;align-items:center;justify-content:space-between;gap:0.65rem;flex-wrap:wrap}
-.pay-timer-bar .timer{background:#c0392b;color:#fff;padding:0.25rem 0.65rem;border-radius:0.4rem;font-weight:700;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace;font-size:clamp(0.82rem, 2.6vw, 0.95rem);font-variant-numeric:tabular-nums;flex-shrink:0;white-space:nowrap}
 .pay-method-container{background:#FAF2E4;border-radius:1rem;border:1px solid rgba(223,212,190,0.8);margin-bottom:1rem;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,0.04)}
 .pm-main-title{display:flex;align-items:center;gap:0.5rem;padding:1.35rem 1rem 1rem;font-size:1.05rem;font-weight:800;border-bottom:1px solid rgba(223,212,190,0.8);color:#333;white-space:nowrap;text-transform:capitalize}
 @media(min-width:768px){.pm-main-title{gap:0.5rem;padding:1.65rem 1.25rem 1rem}}
@@ -177,7 +170,6 @@
 
     <div class="max-w-7xl mx-auto px-4 py-1 relative z-10">
         <a href="{{ $backToOverviewUrl }}" id="btnBackToOverview" class="pay-back">← Kembali</a>
-        <div class="pay-timer-bar"><span class="whitespace-nowrap">Selesaikan pembayaran dalam</span> <span class="timer shrink-0" id="countdownTimer">{{ $initialCountdownText }}</span></div>
 
         <div class="pay-grid" style="display:flex;gap:1.5rem;align-items:flex-start;width:100%">
             {{-- LEFT --}}
@@ -377,25 +369,6 @@
                     <button class="pay-btn" onclick="processPayment()">Bayar</button>
                 </div>
             </div>
-        </div>
-    </div>
-</div>
-
-{{-- Modal Waktu Habis --}}
-<div id="timeoutModal" class="fixed inset-0 z-50 flex items-center justify-center hidden" style="opacity: 0; transition: opacity 0.3s ease;">
-    <div class="absolute inset-0 bg-black/40 backdrop-blur-sm"></div>
-    <div class="bg-white rounded-2xl shadow-xl w-[90%] max-w-sm overflow-hidden z-10 transform scale-95 transition-transform duration-300" id="timeoutBox">
-        <div class="p-6 text-center">
-            <div class="flex items-center justify-center mx-auto mb-4 text-red-600">
-                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                </svg>
-            </div>
-            <h3 class="text-lg font-bold text-gray-900 mb-2">Waktu Habis!</h3>
-            <p class="text-sm text-gray-500 mb-6">Waktu pembayaran Anda telah habis. Pesanan otomatis dibatalkan.</p>
-            <button onclick="window.location.href='/pesanan'" class="w-full bg-red-500 hover:bg-red-600 text-white font-bold py-3 px-4 rounded-xl transition">
-                Kembali ke Pesanan
-            </button>
         </div>
     </div>
 </div>
@@ -771,7 +744,7 @@ function updateBookingStatus(bookingNo, status, method, result) {
         window.location.href = `/reservasi/konfirmasi?booking_no=${bookingNo}&status=${status}`;
     });
 }
-// Countdown timer & Booking Hydration (30 menit konsisten dengan AppServiceProvider & Midtrans)
+// Booking Hydration (sinkronisasi ringkasan reservasi dengan sidebar)
 (function(){
     function escapeHtml(value) {
         return String(value ?? '').replace(/[&<>"']/g, function (ch) {
@@ -781,7 +754,6 @@ function updateBookingStatus(bookingNo, status, method, result) {
 
     let dbSidebarUnit = null;
     const hasServerBooking = @json(isset($booking));
-    const serverRemainingSeconds = @json($remainingSecVal);
 
     @if(isset($booking))
         @php
@@ -833,77 +805,6 @@ function updateBookingStatus(bookingNo, status, method, result) {
         sessionStorage.setItem('res_corp_makanan', JSON.stringify(@json($unitMakanan)));
         @endif
     @endif
-
-    let expireTime = 0;
-    if (hasServerBooking) {
-        expireTime = Date.now() + (Math.max(0, serverRemainingSeconds) * 1000);
-    } else {
-        const createdAtStr = sessionStorage.getItem('res_created_at');
-        if (createdAtStr) {
-            const createdTime = new Date(createdAtStr).getTime();
-            if (!isNaN(createdTime)) {
-                expireTime = createdTime + 30 * 60 * 1000;
-            }
-        }
-    }
-
-    const el = document.getElementById('countdownTimer');
-    let expiryTriggered = false;
-
-    function showExpiredModal() {
-        const modal = document.getElementById('timeoutModal');
-        const box = document.getElementById('timeoutBox');
-        modal.classList.remove('hidden');
-        void modal.offsetWidth;
-        modal.style.opacity = '1';
-        box.classList.remove('scale-95');
-        box.classList.add('scale-100');
-    }
-
-    function updateTimer() {
-        const now = Date.now();
-        const seconds = expireTime > 0
-            ? Math.max(0, Math.floor((expireTime - now) / 1000))
-            : 30 * 60;
-
-        if (seconds <= 0 && expireTime > 0) {
-            el.textContent = '00:00:00';
-            if (!expiryTriggered) {
-                expiryTriggered = true;
-                const bookingNo = sessionStorage.getItem('res_booking_no');
-                if (bookingNo) {
-                    fetch('/reservasi/update-status', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-                        },
-                        body: JSON.stringify({
-                            no_pesanan: bookingNo,
-                            status: 'failed'
-                        })
-                    }).finally(showExpiredModal);
-                } else {
-                    showExpiredModal();
-                }
-            }
-            return true;
-        }
-
-        const h = String(Math.floor(seconds / 3600)).padStart(2, '0');
-        const m = String(Math.floor((seconds % 3600) / 60)).padStart(2, '0');
-        const s = String(seconds % 60).padStart(2, '0');
-        el.textContent = `${h}:${m}:${s}`;
-        return false;
-    }
-
-    if (!updateTimer()) {
-        const interval = setInterval(() => {
-            if (updateTimer()) {
-                clearInterval(interval);
-            }
-        }, 1000);
-    }
 
     const isCorporate = dbSidebarUnit
         ? dbSidebarUnit.isCorporate
