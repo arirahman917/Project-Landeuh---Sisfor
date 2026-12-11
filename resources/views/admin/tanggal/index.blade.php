@@ -6,61 +6,64 @@
      ============================================================ --}}
 
 <div id="modalEditTanggal"
-    class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm hidden"
+    class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-3 sm:p-4 hidden"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modalTglTitle"
 >
-    <div class="relative w-full max-w-xl mx-4 bg-[#fdf6e3] rounded-3xl shadow-2xl border border-amber-200/60
-                animate-[modalIn_0.25s_ease-out_forwards]" style="font-family:'Georgia',serif;">
-        <div class="h-1 w-full rounded-t-3xl bg-gradient-to-r from-amber-400 via-yellow-500 to-amber-600"></div>
-        <div class="flex items-center justify-between px-5 sm:px-8 pt-6 sm:pt-7 pb-0">
+    <div class="relative w-full max-w-xl bg-[#fdf6e3] rounded-2xl sm:rounded-3xl shadow-2xl border border-amber-200/60
+                animate-[modalIn_0.25s_ease-out_forwards] max-h-[92dvh] flex flex-col overflow-hidden" style="font-family:'Georgia',serif;">
+        <div class="h-1 w-full shrink-0 rounded-t-3xl bg-gradient-to-r from-amber-400 via-yellow-500 to-amber-600"></div>
+        <div class="shrink-0 flex items-start sm:items-center justify-between gap-3 px-5 sm:px-8 pt-5 sm:pt-7 pb-3.5 border-b border-amber-200/50">
             <div>
-                <h2 class="text-lg sm:text-xl font-bold text-stone-800 tracking-tight" id="modalTglTitle">Edit Tanggal</h2>
-                <p class="text-xs text-stone-400 mt-0.5" id="modalTglSubtitle">Perbarui daftar tanggal</p>
+                <h2 class="text-lg sm:text-xl font-bold text-stone-900 tracking-tight" id="modalTglTitle">Edit Tanggal</h2>
+                <p class="text-xs text-stone-600 mt-0.5 font-sans" id="modalTglSubtitle">Perbarui daftar tanggal</p>
             </div>
-            <button onclick="closeModalTanggal()" class="p-2 rounded-xl text-stone-400 hover:bg-stone-200/60 hover:text-stone-600 transition" aria-label="Tutup Modal">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            <button type="button" onclick="closeModalTanggal()" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-stone-600 hover:bg-stone-200/70 hover:text-stone-900 transition shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2d4a2d]" aria-label="Tutup Modal">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
         <input type="hidden" id="editTgl_key">
         <input type="hidden" id="editTgl_idx">
-        <div class="px-5 sm:px-8 pt-5 pb-3">
+        <div id="editTglFormWrap" class="flex-1 min-h-0 overflow-y-auto custom-scrollbar px-5 sm:px-8 pt-4 sm:pt-5 pb-4 font-sans">
             <div id="editTgl_nameWrap" class="mb-4 hidden">
-                <label for="editTgl_name" class="block text-xs font-semibold text-stone-600 mb-1.5 tracking-wider uppercase">Nama Periode</label>
+                <label for="editTgl_name" class="block text-xs font-semibold text-stone-700 mb-1.5 tracking-wider uppercase">Nama Periode</label>
                 <input type="text" id="editTgl_name"
-                    class="w-full px-4 py-2.5 rounded-xl border border-stone-200 bg-white/80 text-stone-800 text-sm
-                           focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition"/>
+                    class="w-full px-4 py-2.5 rounded-xl border border-stone-200 bg-white text-stone-800 text-sm placeholder-stone-400
+                           focus:outline-none focus:ring-2 focus:ring-amber-600 focus:border-amber-600 transition"/>
             </div>
             
-            <label for="editTgl_nonDates" class="block text-xs font-semibold text-stone-600 mb-1.5 tracking-wider uppercase">Teks Manual (Opsional)</label>
+            <label for="editTgl_nonDates" class="block text-xs font-semibold text-stone-700 mb-1.5 tracking-wider uppercase">Teks Manual (Opsional)</label>
             <div class="mb-4 flex items-center gap-2.5 w-full px-4 sm:px-5 py-3.5 rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50/50 hover:bg-amber-100/50 focus-within:bg-amber-50/90 focus-within:border-amber-400 focus-within:ring-2 focus-within:ring-amber-300/60 transition shadow-sm cursor-text"
                  onclick="document.getElementById('editTgl_nonDates').focus()">
-                <iconify-icon icon="lucide:pencil" class="text-lg sm:text-xl text-amber-700 shrink-0 pointer-events-none" aria-hidden="true"></iconify-icon>
+                <iconify-icon icon="lucide:pencil" class="text-lg sm:text-xl text-amber-800 shrink-0 pointer-events-none" aria-hidden="true"></iconify-icon>
                 <input type="text" id="editTgl_nonDates"
-                    class="w-full bg-transparent text-amber-900 placeholder:text-amber-700/70 text-xs sm:text-base font-bold placeholder:font-normal leading-6 focus:outline-none"
+                    class="w-full bg-transparent text-amber-900 placeholder:text-amber-800/70 text-xs sm:text-base font-bold placeholder:font-normal leading-6 focus:outline-none"
                     placeholder="Misal: Jum'at, Sabtu (Pisahkan dengan koma)"/>
             </div>
 
-            <label class="block text-xs font-semibold text-stone-600 mb-1.5 tracking-wider uppercase">Pilih Tanggal</label>
+            <label for="btnOpenKalender" class="block text-xs font-semibold text-stone-700 mb-1.5 tracking-wider uppercase">Pilih Tanggal</label>
             <div class="mb-5">
                 <input type="text" id="editTgl_dates" class="hidden">
                 <button type="button" id="btnOpenKalender"
-                    class="w-full px-5 py-3.5 rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50/50 hover:bg-amber-100/50 text-amber-700 font-bold flex items-center justify-center gap-2 transition shadow-sm active:scale-[0.98]">
-                    <iconify-icon icon="lucide:calendar-plus" class="text-xl"></iconify-icon>
-                    Pilih Tanggal
+                    class="w-full min-h-[48px] px-4 sm:px-5 py-3.5 rounded-2xl border-2 border-dashed border-amber-400 bg-amber-50/60 hover:bg-amber-100/70 text-amber-800 font-bold flex items-center justify-center gap-2 transition shadow-xs active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700">
+                    <iconify-icon icon="lucide:calendar-plus" class="text-xl shrink-0" aria-hidden="true"></iconify-icon>
+                    <span>Pilih Tanggal</span>
                 </button>
             </div>
 
-            <label class="block text-xs font-semibold text-stone-600 mb-1.5 tracking-wider uppercase">Preview Tanggal Terpilih</label>
+            <label class="block text-xs font-semibold text-stone-700 mb-1.5 tracking-wider uppercase">Preview Tanggal Terpilih</label>
             <div id="editTgl_preview" class="p-4 rounded-xl bg-white border border-stone-200 min-h-[60px] text-sm text-stone-700">
                 <!-- Preview formatDatesGrouped -->
             </div>
         </div>
-        <div class="flex items-center justify-end gap-3 px-5 sm:px-8 pb-6 sm:pb-7 pt-2">
-            <button onclick="closeModalTanggal()"
-                class="px-5 sm:px-6 py-2.5 rounded-full text-sm font-semibold text-stone-600 bg-stone-100 hover:bg-stone-200 transition">Batal</button>
-            <button onclick="saveModalTanggal()"
-                class="px-6 sm:px-8 py-2.5 rounded-full text-sm font-bold text-[#fdf6e3] bg-gradient-to-r from-amber-500 to-amber-600
-                       hover:from-amber-600 hover:to-amber-700 shadow-lg shadow-amber-900/20 transition-all active:scale-[0.98] flex items-center gap-2">
-                <iconify-icon icon="lucide:check" class="text-base"></iconify-icon> Selesai
+        <div class="shrink-0 flex flex-wrap items-center justify-end gap-3 px-5 sm:px-8 pb-5 sm:pb-6 pt-3.5 border-t border-amber-200/60 bg-[#fdf6e3] font-sans">
+            <button type="button" onclick="closeModalTanggal()"
+                class="min-h-[44px] px-5 sm:px-6 py-2.5 rounded-full text-sm font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-600">Batal</button>
+            <button type="button" onclick="saveModalTanggal()"
+                class="min-h-[44px] px-6 sm:px-8 py-2.5 rounded-full text-sm font-bold text-white bg-gradient-to-r from-amber-700 to-amber-800
+                       hover:from-amber-800 hover:to-amber-900 shadow-lg shadow-amber-900/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800">
+                <iconify-icon icon="lucide:check" class="text-base" aria-hidden="true"></iconify-icon> Selesai
             </button>
         </div>
     </div>
@@ -68,24 +71,27 @@
 
 {{-- ── MODAL KONFLIK PESANAN ────────────────────────────────────────── --}}
 <div id="modalKonflikTanggal"
-    class="fixed inset-0 z-[110] flex items-center justify-center bg-black/60 backdrop-blur-sm hidden"
+    class="fixed inset-0 z-[110] flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-4 hidden"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modalKonflikTanggalTitle"
 >
-    <div class="relative w-full max-w-2xl mx-4 bg-white rounded-3xl shadow-2xl border border-stone-200
-                animate-[modalIn_0.25s_ease-out_forwards]" style="font-family:'Georgia',serif;">
-        <div class="h-1.5 w-full rounded-t-3xl bg-red-500"></div>
-        <div class="flex items-center justify-between px-5 sm:px-8 pt-6 pb-0">
+    <div class="relative w-full max-w-2xl bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-stone-200
+                animate-[modalIn_0.25s_ease-out_forwards] max-h-[92dvh] flex flex-col overflow-hidden" style="font-family:'Georgia',serif;">
+        <div class="h-1.5 w-full shrink-0 rounded-t-3xl bg-red-500"></div>
+        <div class="shrink-0 flex items-start sm:items-center justify-between gap-3 px-5 sm:px-8 pt-5 pb-3.5 border-b border-stone-100">
             <div>
-                <h2 class="text-lg sm:text-xl font-bold text-stone-800 tracking-tight">Tabrakan Pesanan Ditemukan</h2>
-                <p class="text-xs text-stone-400 mt-0.5">Selesaikan konflik pesanan di bawah ini sebelum melanjutkan.</p>
+                <h2 id="modalKonflikTanggalTitle" class="text-lg sm:text-xl font-bold text-stone-900 tracking-tight">Tabrakan Pesanan Ditemukan</h2>
+                <p class="text-xs text-stone-600 mt-0.5 font-sans">Selesaikan konflik pesanan di bawah ini sebelum melanjutkan.</p>
             </div>
-            <button onclick="closeConflictModal()" class="p-2 rounded-xl text-stone-400 hover:bg-stone-100 hover:text-stone-600 transition" aria-label="Tutup Modal">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            <button type="button" onclick="closeConflictModal()" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-stone-600 hover:bg-stone-100 hover:text-stone-900 transition shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-700" aria-label="Tutup Modal">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
         
-        <div class="px-5 sm:px-8 py-5 max-h-[60vh] overflow-y-auto">
-            <div class="p-3 bg-red-50 text-red-700 rounded-xl border border-red-200 text-xs font-semibold mb-4 flex items-start gap-2">
-                <iconify-icon icon="lucide:triangle-alert" class="text-base shrink-0 mt-0.5"></iconify-icon>
+        <div class="flex-1 min-h-0 px-5 sm:px-8 py-5 overflow-y-auto custom-scrollbar font-sans">
+            <div class="p-3 bg-red-50 text-red-800 rounded-xl border border-red-200 text-xs font-semibold mb-4 flex items-start gap-2">
+                <iconify-icon icon="lucide:triangle-alert" class="text-base shrink-0 mt-0.5" aria-hidden="true"></iconify-icon>
                 <p class="leading-relaxed">Tanggal yang dipilih memiliki pesanan aktif. Silakan reschedule/hubungi tamu terlebih dahulu.</p>
             </div>
             <div id="conflictList" class="space-y-3">
@@ -93,13 +99,13 @@
             </div>
         </div>
 
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 px-5 sm:px-8 pb-6 sm:pb-7 pt-4 border-t border-stone-100 bg-stone-50 rounded-b-3xl">
-            <span class="text-xs text-stone-500 font-medium text-center sm:text-left" id="conflictCountLabel">Tersisa 0 bentrokan</span>
-            <div class="flex items-center justify-end gap-3">
-                <button onclick="closeConflictModal()"
-                    class="px-5 sm:px-6 py-2.5 rounded-full text-sm font-semibold text-stone-600 bg-white border border-stone-200 hover:bg-stone-50 transition">Batal</button>
-                <button id="btnForceProceedConflict" disabled onclick="saveAfterConflictsCleared()"
-                    class="px-6 sm:px-8 py-2.5 rounded-full text-sm font-bold text-white bg-stone-400 cursor-not-allowed transition-all shadow-sm">
+        <div class="shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 px-5 sm:px-8 pb-5 sm:pb-6 pt-4 border-t border-stone-100 bg-stone-50 rounded-b-3xl font-sans">
+            <span class="text-xs text-stone-600 font-medium text-center sm:text-left" id="conflictCountLabel">Tersisa 0 bentrokan</span>
+            <div class="flex flex-wrap items-center justify-end gap-3">
+                <button type="button" onclick="closeConflictModal()"
+                    class="min-h-[44px] px-5 sm:px-6 py-2.5 rounded-full text-sm font-semibold text-stone-700 bg-white border border-stone-200 hover:bg-stone-50 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-600">Batal</button>
+                <button type="button" id="btnForceProceedConflict" disabled onclick="saveAfterConflictsCleared()"
+                    class="min-h-[44px] px-6 sm:px-8 py-2.5 rounded-full text-sm font-bold text-white bg-stone-400 cursor-not-allowed transition-all shadow-sm">
                     Simpan & Terapkan
                 </button>
             </div>
@@ -185,6 +191,12 @@
 @keyframes modalIn {
     from { opacity: 0; transform: scale(0.95) translateY(8px); }
     to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+    #modalEditTanggal > div,
+    #modalKonflikTanggal > div {
+        animation: none !important;
+    }
 }
 </style>
 
@@ -435,21 +447,45 @@
             else nonDatesArr.push(p);
         });
         
+        const formWrap = document.getElementById('editTglFormWrap');
+        const btnCal = document.getElementById('btnOpenKalender');
+        const datesInput = document.getElementById('editTgl_dates');
+
         document.getElementById('editTgl_nonDates').value = nonDatesArr.join(', ');
-        document.getElementById('editTgl_dates').value = datesArr.join(', ');
+        window.LandeuhHolidayModalHelper.renderDatePickerButton({
+            buttonEl: btnCal,
+            inputEl: datesInput,
+            dateStr: datesArr.join(', '),
+            emptyLabel: 'Pilih Tanggal',
+            theme: 'amber',
+            countOnly: true,
+        });
         
         if (window.editFp) window.editFp.destroy();
         window.editFp = flatpickr("#btnOpenKalender", {
             mode: "multiple",
             defaultDate: datesArr,
             position: "auto center",
+            onOpen: function(selectedDates, dateStr, instance) {
+                window.LandeuhHolidayModalHelper.repositionCalendar(instance, formWrap);
+            },
             onChange: function(selectedDates, dateStr, instance) {
-                document.getElementById('editTgl_dates').value = dateStr;
+                window.LandeuhHolidayModalHelper.renderDatePickerButton({
+                    buttonEl: btnCal,
+                    inputEl: datesInput,
+                    dateStr: dateStr,
+                    emptyLabel: 'Pilih Tanggal',
+                    theme: 'amber',
+                    countOnly: true,
+                });
                 updatePreview();
+                window.LandeuhHolidayModalHelper.repositionCalendar(instance, formWrap);
             }
         });
+        window.LandeuhHolidayModalHelper.bindScrollableCalendar(formWrap, () => window.editFp);
         updatePreview();
 
+        formWrap.scrollTop = 0;
         document.getElementById('modalEditTanggal').classList.remove('hidden');
     };
 
@@ -692,6 +728,27 @@
             }
         }
     });
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key !== 'Escape') return;
+        const alertModal = document.getElementById('modalAdminAlert');
+        if (alertModal && !alertModal.classList.contains('hidden')) return;
+
+        const conflictModal = document.getElementById('modalKonflikTanggal');
+        if (conflictModal && !conflictModal.classList.contains('hidden')) {
+            closeConflictModal();
+            return;
+        }
+        const editModal = document.getElementById('modalEditTanggal');
+        if (editModal && !editModal.classList.contains('hidden')) {
+            if (window.editFp && window.editFp.isOpen) {
+                e.stopPropagation();
+                window.editFp.close();
+                return;
+            }
+            closeModalTanggal();
+        }
+    }, true);
 })();
 </script>
 @endpush

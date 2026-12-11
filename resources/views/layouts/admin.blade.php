@@ -173,6 +173,7 @@
     <script src="{{ asset('vendor/flatpickr/flatpickr.min.js') }}"></script>
     <script src="{{ asset('vendor/flatpickr/id.js') }}"></script>
     <x-reschedule-picker-assets />
+    @include('admin.components._holiday-modal-helper')
     @stack('scripts')
 </body>
 </html>

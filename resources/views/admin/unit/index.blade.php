@@ -445,6 +445,11 @@
         }
         const liburModal = document.getElementById('modalLiburkanKamar');
         if (liburModal && !liburModal.classList.contains('hidden')) {
+            if (window._landeuhLiburKamarFp && window._landeuhLiburKamarFp.isOpen) {
+                e.stopPropagation();
+                window._landeuhLiburKamarFp.close();
+                return;
+            }
             window.closeLiburKamarModal?.();
             return;
         }
@@ -457,7 +462,7 @@
         if (kalenderModal && kalenderModal.classList.contains('opacity-100')) {
             window.closeKalenderModal?.();
         }
-    });
+    }, true);
 </script>
 <script>
 (function () {
@@ -1544,36 +1549,66 @@
     window.openModalLiburkanKamar = function() {
         const checkboxes = document.getElementById('liburKamarCheckboxes');
         checkboxes.innerHTML = AKOMODASI_DATA.map(accom => `
-            <label class="flex items-center gap-2 cursor-pointer text-stone-700 hover:text-[#3a523a] text-xs font-semibold">
-                <input type="checkbox" name="libur_accom_ids[]" value="${accom.id}" class="rounded border-stone-300 text-red-600 focus:ring-red-500 w-4 h-4 cursor-pointer">
+            <label class="flex items-center gap-2 cursor-pointer text-stone-700 hover:text-[#3a523a] text-xs font-semibold py-1 px-1 rounded-lg">
+                <input type="checkbox" name="libur_accom_ids[]" value="${accom.id}" class="rounded border-stone-300 text-red-600 focus:ring-red-500 w-4 h-4 cursor-pointer shrink-0">
                 <span>${accom.judul}</span>
             </label>
         `).join('');
 
+        const formWrap = document.getElementById('liburKamarFormWrap');
+        const btnCal = document.getElementById('btnOpenKalenderLibur');
+        const datesInput = document.getElementById('liburKamar_dates');
+        const btnSave = document.getElementById('btnSaveLiburKamar');
+        const btnSaveCleared = document.getElementById('btnSaveAfterLiburKamarConflictsCleared');
+
         document.getElementById('liburKamar_name').value = '';
-        document.getElementById('liburKamar_dates').value = '';
-        document.getElementById('btnOpenKalenderLibur').innerHTML = `<iconify-icon icon="lucide:calendar-plus" class="text-xl"></iconify-icon> Pilih Tanggal Blokir`;
+        btnSave.disabled = false;
+        btnSave.innerHTML = '<iconify-icon icon="lucide:check" class="text-base" aria-hidden="true"></iconify-icon> Terapkan Libur';
+        btnSaveCleared.disabled = false;
+        btnSaveCleared.innerHTML = 'Konflik Bersih, Simpan Libur';
+
+        window.LandeuhHolidayModalHelper.renderDatePickerButton({
+            buttonEl: btnCal,
+            inputEl: datesInput,
+            dateStr: '',
+            emptyLabel: 'Pilih Tanggal Blokir',
+            theme: 'red',
+        });
 
         if (liburKamarFp) liburKamarFp.destroy();
         liburKamarFp = flatpickr("#btnOpenKalenderLibur", {
             mode: "multiple",
             minDate: "today",
-            onChange: function(selectedDates, dateStr) {
-                document.getElementById('liburKamar_dates').value = dateStr;
-                document.getElementById('btnOpenKalenderLibur').innerHTML = `<iconify-icon icon="lucide:calendar" class="text-xl"></iconify-icon> ${dateStr}`;
+            onOpen: function(selectedDates, dateStr, instance) {
+                window.LandeuhHolidayModalHelper.repositionCalendar(instance, formWrap);
+            },
+            onChange: function(selectedDates, dateStr, instance) {
+                window.LandeuhHolidayModalHelper.renderDatePickerButton({
+                    buttonEl: btnCal,
+                    inputEl: datesInput,
+                    dateStr: dateStr,
+                    emptyLabel: 'Pilih Tanggal Blokir',
+                    theme: 'red',
+                });
+                window.LandeuhHolidayModalHelper.repositionCalendar(instance, formWrap);
             }
         });
+        window._landeuhLiburKamarFp = liburKamarFp;
+        window.LandeuhHolidayModalHelper.bindScrollableCalendar(formWrap, () => liburKamarFp);
 
-        document.getElementById('liburKamarFormWrap').classList.remove('hidden');
+        formWrap.classList.remove('hidden');
+        formWrap.scrollTop = 0;
         document.getElementById('liburKamarConflictWrap').classList.add('hidden');
-        document.getElementById('btnSaveLiburKamar').classList.remove('hidden');
-        document.getElementById('btnSaveAfterLiburKamarConflictsCleared').classList.add('hidden');
+        btnSave.classList.remove('hidden');
+        btnSaveCleared.classList.add('hidden');
+        pendingLiburKamarCallback = null;
 
         document.getElementById('modalLiburkanKamar').classList.remove('hidden');
     };
 
     window.closeLiburKamarModal = function() {
         if (liburKamarFp) { liburKamarFp.close(); liburKamarFp.destroy(); liburKamarFp = null; }
+        window._landeuhLiburKamarFp = null;
         document.getElementById('modalLiburkanKamar').classList.add('hidden');
         pendingLiburKamarCallback = null;
     };
@@ -1813,16 +1848,16 @@
 </script>
 
 {{-- MODAL LIST LIBUR --}}
-<div id="modalListLibur" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm hidden" onclick="if(event.target===this) closeModalListLibur()">
-    <div class="relative w-full max-w-lg mx-4 bg-[#fdf6e3] rounded-3xl shadow-2xl border border-amber-200/60 overflow-hidden animate-[modalIn_0.25s_ease-out_forwards]" style="font-family:'Georgia',serif;">
-        <div class="h-1.5 w-full bg-gradient-to-r from-red-400 via-rose-500 to-red-600"></div>
-        <div class="flex items-center justify-between px-6 pt-5 pb-0">
-            <h2 class="text-lg font-bold text-stone-800 tracking-tight" id="modalListLiburTitle">Tanggal Libur/Blokir</h2>
-            <button onclick="closeModalListLibur()" class="p-2 rounded-xl text-stone-400 hover:bg-stone-200/60 hover:text-stone-600 transition">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+<div id="modalListLibur" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-3 sm:p-4 hidden" role="dialog" aria-modal="true" aria-labelledby="modalListLiburTitle" onclick="if(event.target===this) closeModalListLibur()">
+    <div class="relative w-full max-w-lg bg-[#fdf6e3] rounded-2xl sm:rounded-3xl shadow-2xl border border-amber-200/60 overflow-hidden animate-[modalIn_0.25s_ease-out_forwards] max-h-[92dvh] flex flex-col" style="font-family:'Georgia',serif;">
+        <div class="h-1.5 w-full shrink-0 bg-gradient-to-r from-red-400 via-rose-500 to-red-600"></div>
+        <div class="shrink-0 flex items-center justify-between gap-3 px-5 sm:px-6 pt-5 pb-3 border-b border-amber-200/50">
+            <h2 class="text-lg font-bold text-stone-900 tracking-tight" id="modalListLiburTitle">Tanggal Libur/Blokir</h2>
+            <button type="button" onclick="closeModalListLibur()" aria-label="Tutup daftar tanggal libur" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-stone-600 hover:bg-stone-200/70 hover:text-stone-900 transition shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2d4a2d]">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
-        <div class="px-6 pt-2 pb-6 max-h-[60vh] overflow-y-auto" id="modalListLiburContent">
+        <div class="flex-1 min-h-0 px-5 sm:px-6 pt-3 pb-6 overflow-y-auto custom-scrollbar font-sans" id="modalListLiburContent">
             <!-- Content injected here -->
         </div>
     </div>

@@ -2021,13 +2021,31 @@ window.submitDeleteCorp = async function() {
     };
 
     document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') {
-            const alertModal = document.getElementById('modalLiburPaketAlert');
-            if (alertModal && !alertModal.classList.contains('hidden')) {
-                closeLiburPaketAlert();
-            }
+        if (e.key !== 'Escape') return;
+
+        const alertModal = document.getElementById('modalLiburPaketAlert');
+        if (alertModal && !alertModal.classList.contains('hidden')) {
+            closeLiburPaketAlert();
+            return;
         }
-    });
+        const adminAlertModal = document.getElementById('modalAdminAlert');
+        if (adminAlertModal && !adminAlertModal.classList.contains('hidden')) return;
+
+        const liburPaketModal = document.getElementById('modalLiburkanPaket');
+        if (liburPaketModal && !liburPaketModal.classList.contains('hidden')) {
+            if (liburPaketFp && liburPaketFp.isOpen) {
+                e.stopPropagation();
+                liburPaketFp.close();
+                return;
+            }
+            closeLiburPaketModal();
+            return;
+        }
+        const listLiburCorpModal = document.getElementById('modalListLiburCorp');
+        if (listLiburCorpModal && !listLiburCorpModal.classList.contains('hidden')) {
+            closeModalListLiburCorp();
+        }
+    }, true);
 
     function clearLiburPaketFieldError(field) {
         const errEl = document.getElementById(`liburPaket_${field}_err`);
@@ -2087,39 +2105,57 @@ window.submitDeleteCorp = async function() {
         clearLiburPaketErrors();
         const checkboxes = document.getElementById('liburPaketCheckboxes');
         checkboxes.innerHTML = LIBUR_PACKAGE_OPTIONS.map(opt => `
-            <label class="flex items-center gap-2.5 cursor-pointer text-stone-700 hover:text-[#3a523a] text-xs font-semibold py-0.5 rounded-lg transition">
-                <input type="checkbox" name="libur_pkg_categories[]" value="${opt.value}" onchange="clearLiburPaketFieldError('categories')" class="rounded border-stone-300 text-red-600 focus:ring-red-500 w-4 h-4 cursor-pointer">
+            <label class="flex items-center gap-2.5 cursor-pointer text-stone-700 hover:text-[#3a523a] text-xs font-semibold py-1 px-1 rounded-lg transition">
+                <input type="checkbox" name="libur_pkg_categories[]" value="${opt.value}" onchange="clearLiburPaketFieldError('categories')" class="rounded border-stone-300 text-red-600 focus:ring-red-500 w-4 h-4 cursor-pointer shrink-0">
                 <span>${opt.label}</span>
             </label>
         `).join('');
 
+        const formWrap = document.getElementById('liburPaketFormWrap');
+        const btnCal = document.getElementById('btnOpenKalenderLiburPaket');
+        const datesInput = document.getElementById('liburPaket_dates');
         const nameInput = document.getElementById('liburPaket_name');
         nameInput.value = '';
         nameInput.oninput = () => clearLiburPaketFieldError('name');
-        document.getElementById('liburPaket_dates').value = '';
-        document.getElementById('btnOpenKalenderLiburPaket').innerHTML = `<iconify-icon icon="lucide:calendar-plus" class="text-xl"></iconify-icon> Pilih Tanggal Blokir`;
 
         const btnSave = document.getElementById('btnSaveLiburPaket');
         btnSave.disabled = false;
-        btnSave.innerHTML = '<iconify-icon icon="lucide:check" class="text-base"></iconify-icon> Terapkan Libur';
+        btnSave.innerHTML = '<iconify-icon icon="lucide:check" class="text-base" aria-hidden="true"></iconify-icon> Terapkan Libur';
         const btnSaveCleared = document.getElementById('btnSaveAfterLiburPaketConflictsCleared');
         btnSaveCleared.disabled = false;
         btnSaveCleared.innerHTML = 'Konflik Bersih, Simpan Libur';
+
+        window.LandeuhHolidayModalHelper.renderDatePickerButton({
+            buttonEl: btnCal,
+            inputEl: datesInput,
+            dateStr: '',
+            emptyLabel: 'Pilih Tanggal Blokir',
+            theme: 'red',
+        });
 
         if (liburPaketFp) liburPaketFp.destroy();
         liburPaketFp = flatpickr("#btnOpenKalenderLiburPaket", {
             mode: "multiple",
             minDate: "today",
-            onChange: function(selectedDates, dateStr) {
-                document.getElementById('liburPaket_dates').value = dateStr;
-                if (dateStr) clearLiburPaketFieldError('dates');
-                document.getElementById('btnOpenKalenderLiburPaket').innerHTML = dateStr
-                    ? `<iconify-icon icon="lucide:calendar" class="text-xl shrink-0"></iconify-icon> <span class="truncate">${dateStr}</span>`
-                    : `<iconify-icon icon="lucide:calendar-plus" class="text-xl"></iconify-icon> Pilih Tanggal Blokir`;
+            onOpen: function(selectedDates, dateStr, instance) {
+                window.LandeuhHolidayModalHelper.repositionCalendar(instance, formWrap);
+            },
+            onChange: function(selectedDates, dateStr, instance) {
+                const sorted = window.LandeuhHolidayModalHelper.renderDatePickerButton({
+                    buttonEl: btnCal,
+                    inputEl: datesInput,
+                    dateStr: dateStr,
+                    emptyLabel: 'Pilih Tanggal Blokir',
+                    theme: 'red',
+                });
+                if (sorted.length > 0) clearLiburPaketFieldError('dates');
+                window.LandeuhHolidayModalHelper.repositionCalendar(instance, formWrap);
             }
         });
+        window.LandeuhHolidayModalHelper.bindScrollableCalendar(formWrap, () => liburPaketFp);
 
-        document.getElementById('liburPaketFormWrap').classList.remove('hidden');
+        formWrap.classList.remove('hidden');
+        formWrap.scrollTop = 0;
         document.getElementById('liburPaketConflictWrap').classList.add('hidden');
         btnSave.classList.remove('hidden');
         btnSaveCleared.classList.add('hidden');
@@ -2401,16 +2437,16 @@ applyCorpFilter(true);
 </script>
 
 {{-- MODAL LIST LIBUR --}}
-<div id="modalListLiburCorp" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm hidden" onclick="if(event.target===this) closeModalListLiburCorp()">
-    <div class="relative w-full max-w-lg mx-4 bg-[#fdf6e3] rounded-3xl shadow-2xl border border-amber-200/60 overflow-hidden animate-[modalIn_0.25s_ease-out_forwards]" style="font-family:'Georgia',serif;">
-        <div class="h-1.5 w-full bg-gradient-to-r from-red-400 via-rose-500 to-red-600"></div>
-        <div class="flex items-center justify-between px-6 pt-5 pb-0">
-            <h2 class="text-lg font-bold text-stone-800 tracking-tight" id="modalListLiburCorpTitle">Tanggal Libur/Blokir</h2>
-            <button onclick="closeModalListLiburCorp()" class="p-2 rounded-xl text-stone-400 hover:bg-stone-200/60 hover:text-stone-600 transition">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+<div id="modalListLiburCorp" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-3 sm:p-4 hidden" role="dialog" aria-modal="true" aria-labelledby="modalListLiburCorpTitle" onclick="if(event.target===this) closeModalListLiburCorp()">
+    <div class="relative w-full max-w-lg bg-[#fdf6e3] rounded-2xl sm:rounded-3xl shadow-2xl border border-amber-200/60 overflow-hidden animate-[modalIn_0.25s_ease-out_forwards] max-h-[92dvh] flex flex-col" style="font-family:'Georgia',serif;">
+        <div class="h-1.5 w-full shrink-0 bg-gradient-to-r from-red-400 via-rose-500 to-red-600"></div>
+        <div class="shrink-0 flex items-center justify-between gap-3 px-5 sm:px-6 pt-5 pb-3 border-b border-amber-200/50">
+            <h2 class="text-lg font-bold text-stone-900 tracking-tight" id="modalListLiburCorpTitle">Tanggal Libur/Blokir</h2>
+            <button type="button" onclick="closeModalListLiburCorp()" aria-label="Tutup daftar tanggal libur" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-stone-600 hover:bg-stone-200/70 hover:text-stone-900 transition shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2d4a2d]">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
-        <div class="px-6 pt-2 pb-6 max-h-[60vh] overflow-y-auto" id="modalListLiburCorpContent">
+        <div class="flex-1 min-h-0 px-5 sm:px-6 pt-3 pb-6 overflow-y-auto custom-scrollbar font-sans" id="modalListLiburCorpContent">
             <!-- Content injected here -->
         </div>
     </div>
