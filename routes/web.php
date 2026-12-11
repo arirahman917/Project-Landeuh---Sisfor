@@ -333,6 +333,8 @@ Route::prefix('admin')->group(function () {
         $bookings = \App\Models\Booking::with(['accommodation', 'corporatePackage'])
             ->whereIn('status', ['reschedule_pending', 'rescheduled', 'reschedule_rejected'])
             ->orderBy('updated_at', 'desc')
+            ->orderBy('check_in_date', 'asc')
+            ->orderBy('id', 'asc')
             ->get();
             
         $formattedBookings = $bookings->map(function ($booking) {

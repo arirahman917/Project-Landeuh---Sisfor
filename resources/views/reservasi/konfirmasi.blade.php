@@ -465,6 +465,52 @@
                     </div>
                 </div>
                 <div id="dynSelectedNightsNote" style="display:none;margin-top:.55rem;padding:.55rem .75rem;border-radius:.55rem;background:#faf5e8;border:1px solid #e5d8bc;font-size:.78rem;color:#44403c;line-height:1.45"></div>
+                <div id="dynPendingReschedNote" style="display:none;margin-top:.55rem;padding:.6rem .8rem;border-radius:.55rem;background:#fffbeb;border:1px solid #fde68a;font-size:.78rem;color:#92400e;line-height:1.45"></div>
+
+                @if(isset($booking, $splitSiblings) && $splitSiblings->count() > 1)
+                <div id="dynSplitOrdersCard" style="margin:.75rem 0 1.4rem;padding:.9rem 1rem;border-radius:.75rem;background:#faf5e8;border:1px solid #dfd4be">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;margin-bottom:.6rem">
+                        <div style="font-size:.82rem;font-weight:800;color:#2e5a2e">
+                            Jadwal Terpecah Menjadi {{ $splitSiblings->count() }} Pesanan
+                        </div>
+                        <a href="{{ url('/pesanan') }}" style="font-size:.75rem;font-weight:700;color:#2e5a2e;text-decoration:underline">
+                            Lihat Semua di Pesanan Saya
+                        </a>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:.5rem">
+                        @foreach($splitSiblings as $sib)
+                        @php
+                            $isCurrentSib = (int) $sib->id === (int) $booking->id;
+                            $sibCi = \Carbon\Carbon::parse($sib->check_in_date)->locale('id')->isoFormat('D MMM YYYY');
+                            $sibCo = \Carbon\Carbon::parse($sib->check_out_date)->locale('id')->isoFormat('D MMM YYYY');
+                        @endphp
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;padding:.55rem .7rem;border-radius:.55rem;background:#fff;border:1px solid {{ $isCurrentSib ? '#2e5a2e' : '#e5d8bc' }}">
+                            <div style="font-size:.78rem;line-height:1.4;color:#292524">
+                                <div style="font-weight:800;color:#1c1917">
+                                    {{ $sib->no_pesanan }}
+                                    @if($isCurrentSib)
+                                        <span style="display:inline-block;margin-left:.3rem;padding:1px 6px;border-radius:9999px;font-size:.66rem;background:#e8f3e8;color:#2e5a2e">Sedang dibuka</span>
+                                    @endif
+                                </div>
+                                <div>{{ $sibCi }} &ndash; {{ $sibCo }} ({{ $sib->malam }} malam) &bull; <strong>IDR {{ number_format($sib->total, 0, ',', '.') }}</strong></div>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:.4rem">
+                                @if(!$isCurrentSib)
+                                <a href="{{ url('/reservasi/konfirmasi?booking_no=' . urlencode($sib->no_pesanan)) }}"
+                                   style="padding:.32rem .65rem;border-radius:.4rem;border:1px solid #d6cbb3;background:#faf5e8;color:#292524;font-size:.72rem;font-weight:700;text-decoration:none">
+                                    Detail
+                                </a>
+                                @endif
+                                <a href="{{ url('/invoice/' . urlencode($sib->no_pesanan) . '/download') }}" target="_blank"
+                                   style="padding:.32rem .65rem;border-radius:.4rem;border:1px solid #2e5a2e;background:#fff;color:#2e5a2e;font-size:.72rem;font-weight:700;text-decoration:none">
+                                    E-Invoice
+                                </a>
+                            </div>
+                        </div>
+                        @endforeach
+                    </div>
+                </div>
+                @endif
 
                 {{-- Hidden anchors for fallback compatibility --}}
                 <span id="dynCheckin" style="display:none"></span>
@@ -719,6 +765,7 @@
         sessionStorage.setItem('res_checkin_raw', @json((string) $booking->check_in_date));
         sessionStorage.setItem('res_checkout_raw', @json((string) $booking->check_out_date));
         sessionStorage.setItem('res_booked_dates', JSON.stringify(@json($booking->nightDates())));
+        sessionStorage.setItem('res_pending_resched_dates', JSON.stringify(@json($booking->status === 'reschedule_pending' ? $booking->rescheduleNightDates() : [])));
         sessionStorage.setItem('res_checkin', @json($ciStr));
         sessionStorage.setItem('res_checkout', @json($coStr));
         @if($unit)
@@ -1032,11 +1079,35 @@
         }
     } catch (e) {}
 
+    try {
+        const storedPending = JSON.parse(sessionStorage.getItem('res_pending_resched_dates') || '[]');
+        if (status === 'reschedule_pending' && Array.isArray(storedPending) && storedPending.length > 0) {
+            renderPendingReschedNote(storedPending);
+        }
+    } catch (e) {}
+
     // Reschedule modal duration
     const reschedDurasi = document.getElementById('reschedDurasi');
     if (reschedDurasi) reschedDurasi.textContent = dMalam + ' malam';
 
 })();
+
+function renderPendingReschedNote(selectedDates) {
+    const pendingEl = document.getElementById('dynPendingReschedNote');
+    if (!pendingEl || !Array.isArray(selectedDates) || selectedDates.length === 0) return;
+    const sorted = Array.from(new Set(selectedDates.map(d => String(d).slice(0, 10)))).sort();
+    const mNamesShort = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    const labels = sorted.map(ymd => {
+        const d = window.LandeuhReschedulePicker.parseYmd(ymd);
+        return d ? `${d.getDate()} ${mNamesShort[d.getMonth()]} ${d.getFullYear()}` : ymd;
+    });
+    const blockCount = window.LandeuhReschedulePicker.countContiguousBlocks(sorted);
+    const splitNotice = blockCount > 1
+        ? ` <span style="font-weight:700">(akan dipecah menjadi ${blockCount} pesanan terpisah setelah disetujui admin)</span>`
+        : '';
+    pendingEl.innerHTML = `<strong>Ajuan Jadwal Baru:</strong> ${labels.join(', ')}${splitNotice}`;
+    pendingEl.style.display = 'block';
+}
 
 // ── unduhPdf ─────────────────────────────────────────────────────────────────
 function unduhPdf() {
@@ -1205,6 +1276,8 @@ function submitReschedule() {
             closeModalReschedule();
             if(data.success){
                 sessionStorage.setItem('res_payment_status','reschedule_pending');
+                sessionStorage.setItem('res_pending_resched_dates', JSON.stringify(selectedDates));
+                renderPendingReschedNote(selectedDates);
                 applyReschedulePendingUi();
                 const curUrl = new URL(window.location.href);
                 if (bookingNo && bookingNo !== 'XXXXXXXXXX') {

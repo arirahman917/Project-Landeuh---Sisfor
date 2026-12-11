@@ -225,4 +225,43 @@ class Booking extends Model
             return (int) $a->id <=> (int) $b->id;
         })->values();
     }
+
+    /**
+     * Find all sibling orders belonging to the same split reschedule group,
+     * sorted chronologically by check-in date.
+     */
+    public static function findSplitSiblings(self $booking): Collection
+    {
+        $no = (string) $booking->no_pesanan;
+        if ($no === '') {
+            return collect([$booking]);
+        }
+
+        $root = $no;
+        if (preg_match('/^(.+)-(\d+)$/', $no, $matches)) {
+            $base = $matches[1];
+            $hasParentOrSibling = static::where('no_pesanan', $base)->exists()
+                || static::where('no_pesanan', 'like', $base . '-%')
+                    ->where('id', '!=', $booking->id)
+                    ->exists();
+            if ($hasParentOrSibling) {
+                $root = $base;
+            }
+        }
+
+        $pattern = '/^' . preg_quote($root, '/') . '(?:-\d+)?$/';
+        $candidates = static::with(['accommodation', 'corporatePackage'])
+            ->where(function ($q) use ($root) {
+                $q->where('no_pesanan', $root)
+                    ->orWhere('no_pesanan', 'like', $root . '-%');
+            })
+            ->whereNotIn('status', ['failed', 'refunded'])
+            ->orderBy('check_in_date', 'asc')
+            ->orderBy('id', 'asc')
+            ->get()
+            ->filter(fn (self $item) => preg_match($pattern, (string) $item->no_pesanan) === 1)
+            ->values();
+
+        return $candidates->isNotEmpty() ? $candidates : collect([$booking]);
+    }
 }

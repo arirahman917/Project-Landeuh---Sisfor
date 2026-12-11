@@ -499,6 +499,17 @@
         return true;
     }
 
+    function countContiguousBlocks(sortedYmds) {
+        if (!sortedYmds || sortedYmds.length === 0) return 0;
+        let blocks = 1;
+        for (let i = 1; i < sortedYmds.length; i++) {
+            if (addDaysYmd(sortedYmds[i - 1], 1) !== sortedYmds[i]) {
+                blocks++;
+            }
+        }
+        return blocks;
+    }
+
     function formatDurationSummaryHtml(counts, totalNights, isSamePrice) {
         const badges = [];
         if (isSamePrice) {
@@ -535,6 +546,7 @@
             `;
         }
 
+        const blockCount = countContiguousBlocks(sortedYmds);
         const chips = sortedYmds.map(ymd => {
             const cat = classifyDate(ymd, settings);
             const meta = CAT_META[cat];
@@ -542,8 +554,9 @@
         }).join('');
 
         return `
-            <div style="font-size:.75rem;font-weight:700;color:#166534;margin-bottom:.35rem">Tanggal Menginap Terpilih (${sortedYmds.length} malam):</div>
+            <div style="font-size:.75rem;font-weight:700;color:#166534;margin-bottom:.35rem">Tanggal Menginap Terpilih (${sortedYmds.length} malam &bull; ${blockCount} pesanan terpisah):</div>
             <div style="display:flex;flex-wrap:wrap;gap:5px">${chips}</div>
+            <div style="font-size:.71rem;color:#15803d;margin-top:.4rem;line-height:1.4">Karena tanggal tidak berturut-turut, pesanan otomatis dipecah menjadi <strong>${blockCount} pesanan</strong> setelah disimpan/disetujui.</div>
         `;
     }
 
@@ -1034,6 +1047,7 @@
         classifyDate,
         expandNightRange,
         countByCategory,
+        countContiguousBlocks,
         formatDurationSummaryHtml,
         formatPreviewHtml,
         create,

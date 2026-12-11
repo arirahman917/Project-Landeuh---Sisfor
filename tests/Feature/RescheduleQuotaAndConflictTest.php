@@ -203,7 +203,7 @@ class RescheduleQuotaAndConflictTest extends TestCase
     {
         Carbon::setTestNow();
         foreach (glob(public_path('invoices/Invoice_LDH-*.pdf')) ?: [] as $path) {
-            if (preg_match('/Invoice_LDH-(QUOTA001|ADMIN001|ARI001|PARTIAL001|CORP001|CONTIG001)/', basename($path))) {
+            if (preg_match('/Invoice_LDH-(QUOTA001|ADMIN001|ARI001|PARTIAL001|CORP001|CONTIG001|GUEST001)/', basename($path))) {
                 @unlink($path);
             }
         }
@@ -720,5 +720,84 @@ class RescheduleQuotaAndConflictTest extends TestCase
         $this->assertEquals(12500000.0, (float) $corpSplits[0]->total);
         $this->assertEquals(15000000.0, (float) $corpSplits[1]->total);
         $this->assertSame(25, (int) $corpSplits[1]->jumlah_pax);
+    }
+
+    public function test_guest_pesanan_saya_and_konfirmasi_flow_supports_non_contiguous_split_and_displays_siblings(): void
+    {
+        Carbon::setTestNow('2026-12-10 10:00:00');
+        DateSetting::where('type', 'weekend')->update(['dates' => "Jum'at, Sabtu, 2026-12-27"]);
+        DateSetting::where('type', 'highseason')->update([
+            'dates' => '2026-12-20, 2026-12-21, 2026-12-22, 2026-12-31, 2027-01-02, 2027-01-05',
+        ]);
+
+        $guest = User::create([
+            'name' => 'Tamu Reschedule',
+            'email' => 'guest-resched@landeuh.test',
+            'phone' => '081234567891',
+            'role' => 'user',
+            'status' => 'approved',
+            'password' => Hash::make('secret123'),
+        ]);
+
+        $booking = Booking::create([
+            'no_pesanan' => 'LDH-GUEST001',
+            'accommodation_id' => $this->cabin->id,
+            'pemesan_nama' => 'Tamu Reschedule',
+            'pemesan_telp' => '081234567891',
+            'pemesan_email' => 'guest-resched@landeuh.test',
+            'nama_tamu' => 'Tamu Reschedule',
+            'check_in_date' => '2026-12-19',
+            'check_out_date' => '2026-12-23',
+            'malam' => 4,
+            'total' => 7000000,
+            'metode_pembayaran' => 'QRIS',
+            'status' => 'success',
+        ]);
+
+        // 1. Both /pesanan and /reservasi/konfirmasi pages render cleanly and load shared reschedule picker
+        $this->actingAs($guest)->get(route('pesanan.index'))
+            ->assertStatus(200)
+            ->assertSee('LandeuhReschedulePicker', false);
+
+        $this->get('/reservasi/konfirmasi?booking_no=' . $booking->no_pesanan . '&status=success')
+            ->assertStatus(200)
+            ->assertSee('LandeuhReschedulePicker', false);
+
+        // 2. Guest submits non-contiguous reschedule from Pesanan Saya / Konfirmasi
+        $this->actingAs($guest)->postJson('/reservasi/reschedule', [
+            'no_pesanan' => $booking->no_pesanan,
+            'selected_dates' => ['2026-12-27', '2026-12-31', '2027-01-02', '2027-01-05'],
+        ])->assertStatus(200)->assertJson(['success' => true]);
+
+        $booking->refresh();
+        $this->assertSame('reschedule_pending', $booking->status);
+
+        // While pending, /reservasi/konfirmasi exposes pending reschedule dates in session bootstrap
+        $this->get('/reservasi/konfirmasi?booking_no=' . $booking->no_pesanan . '&status=success')
+            ->assertStatus(200)
+            ->assertSee('res_pending_resched_dates', false)
+            ->assertSee('2026-12-27', false);
+
+        // 3. Admin approves in Data Ajuan Reschedule -> splits into 4 contiguous orders
+        $this->actingAs($this->admin, 'admin')->postJson('/reservasi/update-status', [
+            'no_pesanan' => $booking->no_pesanan,
+            'status' => 'rescheduled',
+        ])->assertStatus(200)->assertJson([
+            'success' => true,
+            'split_count' => 4,
+        ]);
+
+        // 4. Guest visits /pesanan -> sees all 4 separate orders
+        $pesananRes = $this->actingAs($guest)->get(route('pesanan.index'))->assertStatus(200);
+        $this->assertCount(4, $pesananRes->viewData('bookings'));
+
+        // 5. Guest visits /reservasi/konfirmasi with original booking_no (even with stale &status=success) -> sees split siblings card
+        $konfirmasiRes = $this->get('/reservasi/konfirmasi?booking_no=' . $booking->no_pesanan . '&status=success')
+            ->assertStatus(200)
+            ->assertSee('Jadwal Terpecah Menjadi 4 Pesanan')
+            ->assertSee('LDH-GUEST001-2')
+            ->assertSee('LDH-GUEST001-3')
+            ->assertSee('LDH-GUEST001-4');
+        $this->assertCount(4, $konfirmasiRes->viewData('splitSiblings'));
     }
 }

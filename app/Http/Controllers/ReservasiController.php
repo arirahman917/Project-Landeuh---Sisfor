@@ -583,8 +583,9 @@ class ReservasiController extends Controller
 
         $booking = $this->resolveBookingFromRequest($request, pendingOnlyFallback: false);
         $resumePaymentUrl = $booking ? $this->buildResumePaymentUrl($booking) : null;
+        $splitSiblings = $booking ? Booking::findSplitSiblings($booking) : collect();
 
-        return view('reservasi.konfirmasi', compact('booking', 'resumePaymentUrl'));
+        return view('reservasi.konfirmasi', compact('booking', 'resumePaymentUrl', 'splitSiblings'));
     }
 
     /**
