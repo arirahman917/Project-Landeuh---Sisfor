@@ -47,8 +47,14 @@ function toggleInst(el) {
     @if(isset($booking))
         @php
             $formattedBookingTotal = number_format((float) $booking->total, 0, ',', '.');
+            $unitJudulScript = $booking->corporatePackage
+                ? $booking->corporatePackage->judul
+                : ($booking->accommodation ? $booking->accommodation->judul : null);
         @endphp
         sessionStorage.setItem('res_booking_no', @json($booking->no_pesanan));
+        @if($unitJudulScript)
+            sessionStorage.setItem('res_judul', @json($unitJudulScript));
+        @endif
         sessionStorage.setItem('res_nama', @json($booking->pemesan_nama));
         sessionStorage.setItem('res_hp', @json($booking->pemesan_telp));
         sessionStorage.setItem('res_email', @json($booking->pemesan_email));
@@ -57,6 +63,14 @@ function toggleInst(el) {
         sessionStorage.setItem('res_malam', @json((string) $booking->malam));
         sessionStorage.setItem('res_payment_method', @json($booking->metode_pembayaran));
     @endif
+
+    const sidebarJudulEl = document.getElementById('dynSidebarJudul');
+    if (sidebarJudulEl && (sidebarJudulEl.textContent.trim() === '' || sidebarJudulEl.textContent.trim() === '-')) {
+        const storedJudul = sessionStorage.getItem('res_judul');
+        if (storedJudul) {
+            sidebarJudulEl.textContent = storedJudul;
+        }
+    }
 
     let seconds = {{ max(0, (int) ($remainingSeconds ?? 1800)) }};
     const timerEl = document.getElementById('countdownTimer');

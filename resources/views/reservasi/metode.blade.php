@@ -75,18 +75,18 @@
 .pay-method-content{display:none;padding:0 1rem 1rem 1rem}
 .pay-method-row.open .accordion-content{display:block}
 .pay-method-row.selected .direct-content{display:block}
-.pay-radio{display:flex;align-items:center;justify-content:space-between;gap:0.65rem;padding:0.7rem 0.9rem;min-height:66px;border:1px solid #dfd4be;border-radius:0.6rem;margin-bottom:0.5rem;cursor:pointer;transition:0.2s;background:#fff}
+.pay-radio{display:flex;align-items:center;justify-content:space-between;gap:0.75rem;padding:0.7rem 0.9rem;min-height:66px;border:1px solid #dfd4be;border-radius:0.6rem;margin-bottom:0.5rem;cursor:pointer;transition:0.2s;background:#fff}
 .pay-radio:hover{border-color:#3a523a;background:#f9f9f5}
 .pay-radio input[type=radio]{accent-color:#3a523a;margin-right:0.2rem;flex-shrink:0}
-.pay-radio .logo-wrapper{display:flex;justify-content:flex-end;align-items:center;flex-shrink:0;width:clamp(84px, 25vw, 114px)}
+.pay-radio .logo-wrapper{display:flex;justify-content:flex-end;align-items:center;flex-shrink:0;width:clamp(84px, 25vw, 114px);overflow:hidden}
 .pay-radio img{height:var(--logo-h, clamp(18px, 4.2vw, 22px));width:auto;max-width:100%;object-fit:contain;object-position:right center;display:block}
-.method-label-col{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:0.55rem;row-gap:0.12rem;flex:1;min-width:0}
-.method-label-col label{font-size:clamp(0.84rem, 2.5vw, 0.92rem);font-weight:600;color:#1f2937;cursor:pointer;line-height:1.3;white-space:nowrap}
+.method-label-col{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:0.55rem;row-gap:0.15rem;flex:1;min-width:0}
+.method-label-col label{display:block;font-size:clamp(0.84rem, 2.5vw, 0.92rem);font-weight:600;color:#1f2937;cursor:pointer;line-height:1.28;white-space:normal;word-break:break-word;max-width:100%}
 .method-subtitle{flex-basis:100%;font-size:clamp(0.7rem, 2.2vw, 0.76rem);font-weight:400;color:#554f44;line-height:1.3}
 .method-limit-status{display:inline-flex;align-items:baseline;min-width:0;max-width:100%}
 .method-limit-status:empty{display:none}
-.method-limit-badge{display:inline;font-size:clamp(0.62rem, 2.2vw, 0.74rem);font-weight:500;color:#991b1b;background:transparent;border:none;padding:0;margin:0;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.method-soft-note{display:inline;font-size:clamp(0.62rem, 2.1vw, 0.74rem);font-weight:500;color:#92400e;background:transparent;border:none;padding:0;margin:0;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.method-limit-badge{display:inline;font-size:clamp(0.62rem, 2.2vw, 0.74rem);font-weight:500;color:#991b1b;background:transparent;border:none;padding:0;margin:0;line-height:1.25;white-space:normal;max-width:100%}
+.method-soft-note{display:inline;font-size:clamp(0.62rem, 2.1vw, 0.74rem);font-weight:500;color:#92400e;background:transparent;border:none;padding:0;margin:0;line-height:1.25;white-space:normal;max-width:100%}
 .pay-radio.is-disabled,.pay-method-row.is-disabled .pay-method-header{opacity:0.65;background:#f5f0e6;cursor:not-allowed;border-color:#e2d8c5}
 .pay-radio.is-disabled:hover,.pay-method-row.is-disabled .pay-method-header:hover{background:#f5f0e6;border-color:#e2d8c5}
 .pay-radio.is-disabled label,.pay-method-row.is-disabled .method-label-col label{cursor:not-allowed;color:#57534e}

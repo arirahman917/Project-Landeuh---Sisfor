@@ -674,7 +674,8 @@ class RescheduleQuotaAndConflictTest extends TestCase
         ])->assertStatus(200);
 
         $res = $this->actingAs($this->admin, 'admin')->get(route('admin.pesanan.index'))->assertStatus(200);
-        $res->assertSee('Urutkan: Tanggal Memesan Terbaru');
+        $res->assertSee('data-display="Urutkan">Terbaru', false);
+        $res->assertSee("sortMode = 'tanggal-desc'", false);
 
         $rows = collect($res->viewData('formattedBookings'));
         $this->assertSame([

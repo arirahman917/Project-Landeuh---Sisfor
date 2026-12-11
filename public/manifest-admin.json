@@ -1,0 +1,25 @@
+{
+  "name": "Admin Landeuh Village Riverside",
+  "short_name": "Landeuh Admin",
+  "description": "Panel admin reservasi, akomodasi, dan pesanan Landeuh Village Riverside",
+  "start_url": "/admin/unit",
+  "scope": "/admin",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#1e2d1e",
+  "theme_color": "#1e2d1e",
+  "icons": [
+    {
+      "src": "/images/logo-landeuh.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/images/logo-landeuh.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

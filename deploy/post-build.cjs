@@ -90,6 +90,14 @@ if (fs.existsSync(clearCacheSrc)) {
     fs.copyFileSync(clearCacheSrc, path.join(buildDir, 'clear-cache.php'));
 }
 
+// Copy Service Worker & Admin PWA Manifest ke root build (untuk Hostinger public_html)
+['sw.js', 'manifest-admin.json'].forEach((pwaFile) => {
+    const srcPath = path.join(root, 'public', pwaFile);
+    if (fs.existsSync(srcPath)) {
+        fs.copyFileSync(srcPath, path.join(buildDir, pwaFile));
+    }
+});
+
 console.log('✅ File frontend & deploy Hostinger berhasil disalin ke public/build/');
 
 // ══════════════════════════════════════════════════════════════════

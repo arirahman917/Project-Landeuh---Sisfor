@@ -2,8 +2,14 @@
 <html lang='id'>
 <head>
     <link rel="icon" type="image/png" href="{{ asset('images/logo-landeuh.png') }}">
+    <link rel="manifest" href="{{ asset('manifest-admin.json') }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/logo-landeuh.png') }}">
     <meta charset='UTF-8'>
     <meta name='viewport' content='width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no'>
+    <meta name="theme-color" content="#1e2d1e">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="description" content="Admin Panel Landeuh Village Riverside - Sistem Informasi & Manajemen Penginapan">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Admin Panel — Landeuh Village')</title>
@@ -14,6 +20,10 @@
         /* Sidebar visible by default on desktop, hidden on mobile */
         @media (max-width: 767px) {
             #adminSidebar { transform: translateX(-100%); }
+            #mainWrapper { margin-left: 0 !important; }
+        }
+        @media (min-width: 768px) {
+            #mainWrapper { margin-left: 16rem; }
         }
 
         /* ── Smooth sidebar transitions ─────────────────────────── */
@@ -155,7 +165,7 @@
         style="opacity:0"></div>
 
     {{-- Main wrapper --}}
-    <div id="mainWrapper" class="min-h-screen flex flex-col" style="margin-left:16rem">
+    <div id="mainWrapper" class="min-h-screen flex flex-col">
 
         {{-- Topbar --}}
         @include('admin.components.topbar')
@@ -166,8 +176,9 @@
         </main>
     </div>
 
-    {{-- Shared modern alert/validation modal --}}
+    {{-- Shared modern alert/validation modal & floating select component --}}
     @include('admin.components._modal-alert')
+    @include('admin.components._modern-select')
 
     {{-- Scripts stack --}}
     <script src="{{ asset('vendor/flatpickr/flatpickr.min.js') }}"></script>

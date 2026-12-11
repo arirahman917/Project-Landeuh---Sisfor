@@ -47,6 +47,8 @@
             <iconify-icon icon="lucide:clipboard-list" class="text-xl"></iconify-icon> Rincian Reservasi
         </h3>
 
+        <div class="sb-accom-title" id="dynSidebarJudul">{{ $unitSidebar->judul ?? '-' }}</div>
+
         <div class="sb-checkin">
             <div>
                 <div class="label green">Check-in</div>

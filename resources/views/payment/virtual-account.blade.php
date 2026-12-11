@@ -145,9 +145,9 @@
 
                 <div class="va-card">
                     <div class="va-title">
-                        <span id="dynVaName">{{ $bankMeta['title'] }}</span>
-                        <div style="height:36px; display:flex; align-items:center; justify-content:flex-end;">
-                            <img id="dynVaLogo" src="{{ asset('images/partner-pembayaran/' . $bankMeta['logo']) }}" alt="{{ $bankMeta['title'] }}" style="height:{{ $bankMeta['h'] }}; object-fit:contain;">
+                        <span id="dynVaName" style="min-width:0; flex:1; line-height:1.3; word-break:break-word;">{{ $bankMeta['title'] }}</span>
+                        <div style="height:36px; display:flex; align-items:center; justify-content:flex-end; flex-shrink:0; max-width:128px;">
+                            <img id="dynVaLogo" src="{{ asset('images/partner-pembayaran/' . $bankMeta['logo']) }}" alt="{{ $bankMeta['title'] }}" style="height:{{ $bankMeta['h'] }}; max-width:100%; width:auto; object-fit:contain;">
                         </div>
                     </div>
 

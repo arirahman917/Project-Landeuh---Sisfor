@@ -49,7 +49,8 @@
 .pay-main-col { flex:1.4; min-width:0; width:100%; }
 .pay-side-col { flex:0.8; min-width:300px; width:100%; position:sticky; top:80px; }
 .sidebar-card-cream { background:#f1e5cc; border-radius:1rem; border:1px solid #dfd4be; padding:1.5rem; margin-bottom:1rem; box-shadow:0 10px 25px rgba(0,0,0,0.05); overflow:hidden; }
-.sidebar-card-cream h3 { font-size:1.15rem; font-weight:800; display:flex; align-items:center; gap:0.5rem; margin-bottom:1.2rem; color:#222; }
+.sidebar-card-cream h3 { font-size:1.15rem; font-weight:800; display:flex; align-items:center; gap:0.5rem; margin-bottom:0.5rem; color:#222; }
+.sb-accom-title { font-size:0.98rem; font-weight:800; color:#1f2937; line-height:1.3; margin-bottom:0.85rem; word-break:break-word; }
 .sb-checkin { display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.4); backdrop-filter:blur(5px); margin:0 -1.5rem 1rem -1.5rem; padding:1rem 1.5rem; border-bottom:1px solid #dfd4be; border-top:1px solid #dfd4be; gap:0.5rem; }
 .sb-checkin .label { font-size:0.75rem; font-weight:700; margin-bottom:0.2rem; }
 .sb-checkin .label.green { color:#27ae60; }

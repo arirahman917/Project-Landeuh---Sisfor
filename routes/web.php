@@ -409,7 +409,7 @@ Route::prefix('admin')->group(function () {
             return response()->json([], 401);
         }
 
-        $recentBookings = \App\Models\Booking::with('accommodation')
+        $recentBookings = \App\Models\Booking::with(['accommodation', 'corporatePackage'])
             ->where(function($query) {
                 $query->where(function($q) {
                     $q->where('status', 'success')
@@ -425,7 +425,9 @@ Route::prefix('admin')->group(function () {
             $type = $booking->status === 'reschedule_pending' ? 'reschedule' : 'order';
             $title = $booking->status === 'reschedule_pending' ? 'Pengajuan Reschedule' : 'Pesanan Baru Masuk';
             
-            $accTitle = $booking->accommodation ? $booking->accommodation->judul : 'Akomodasi';
+            $accTitle = $booking->accommodation
+                ? $booking->accommodation->judul
+                : ($booking->corporatePackage ? $booking->corporatePackage->judul : 'Akomodasi');
             $desc = $booking->status === 'reschedule_pending'
                 ? "{$booking->pemesan_nama} mengajukan reschedule pesanan #{$booking->no_pesanan}."
                 : "{$booking->pemesan_nama} memesan {$accTitle} untuk {$booking->malam} malam.";
@@ -451,6 +453,77 @@ Route::prefix('admin')->group(function () {
 
         return response()->json($sortedNotifications);
     })->name('admin.api.notifications');
+
+    // Web Push API endpoints (PWA Push Notification untuk HP & Desktop Admin)
+    Route::get('/api/push/vapid-key', function () {
+        if (!Auth::guard('admin')->check() || (Auth::guard('admin')->user()->role ?? null) !== 'admin') {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
+
+        $publicKey = \App\Services\WebPushService::getPublicKey();
+        if (!$publicKey) {
+            return response()->json(['error' => 'VAPID key tidak tersedia di server.'], 500);
+        }
+
+        return response()->json(['publicKey' => $publicKey]);
+    })->name('admin.api.push.vapid');
+
+    Route::post('/api/push/subscribe', function (\Illuminate\Http\Request $request) {
+        if (!Auth::guard('admin')->check() || (Auth::guard('admin')->user()->role ?? null) !== 'admin') {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
+
+        $validated = $request->validate([
+            'endpoint' => ['required', 'url', 'max:2000'],
+            'keys.p256dh' => ['required', 'string', 'max:255'],
+            'keys.auth' => ['required', 'string', 'max:255'],
+            'contentEncoding' => ['nullable', 'string', 'max:32'],
+        ]);
+
+        $saved = \App\Services\WebPushService::saveSubscription(
+            Auth::guard('admin')->id(),
+            $validated,
+            $request->userAgent()
+        );
+
+        if (!$saved) {
+            return response()->json(['success' => false, 'message' => 'Data subscription push tidak valid.'], 422);
+        }
+
+        return response()->json(['success' => true]);
+    })->name('admin.api.push.subscribe');
+
+    Route::post('/api/push/unsubscribe', function (\Illuminate\Http\Request $request) {
+        if (!Auth::guard('admin')->check() || (Auth::guard('admin')->user()->role ?? null) !== 'admin') {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
+
+        $validated = $request->validate([
+            'endpoint' => ['required', 'url', 'max:2000'],
+        ]);
+
+        \App\Services\WebPushService::removeSubscription($validated['endpoint']);
+
+        return response()->json(['success' => true]);
+    })->name('admin.api.push.unsubscribe');
+
+    Route::post('/api/push/test', function () {
+        if (!Auth::guard('admin')->check() || (Auth::guard('admin')->user()->role ?? null) !== 'admin') {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
+
+        $result = \App\Services\WebPushService::sendToAdmins(
+            'Tes Notifikasi Push Admin',
+            'Notifikasi HP & Desktop untuk admin Landeuh Village sudah aktif.',
+            '/admin/pesanan',
+            'landeuh-test-' . now()->timestamp
+        );
+
+        return response()->json([
+            'success' => $result['sent'] > 0,
+            'summary' => $result,
+        ]);
+    })->name('admin.api.push.test');
 });
 
 // ══════════════════════════════════════════════════════════════

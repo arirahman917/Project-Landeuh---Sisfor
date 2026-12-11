@@ -3,7 +3,7 @@
      ============================================================ --}}
 
 @php
-    $recentBookings = \App\Models\Booking::with('accommodation')
+    $recentBookings = \App\Models\Booking::with(['accommodation', 'corporatePackage'])
         ->where(function($query) {
             $query->where(function($q) {
                 $q->where('status', 'success')
@@ -24,7 +24,9 @@
         $type = $booking->status === 'reschedule_pending' ? 'reschedule' : 'order';
         $title = $booking->status === 'reschedule_pending' ? 'Pengajuan Reschedule' : 'Pesanan Baru Masuk';
         
-        $accTitle = $booking->accommodation ? $booking->accommodation->judul : 'Akomodasi';
+        $accTitle = $booking->accommodation
+            ? $booking->accommodation->judul
+            : ($booking->corporatePackage ? $booking->corporatePackage->judul : 'Akomodasi');
         $desc = $booking->status === 'reschedule_pending'
             ? "{$booking->pemesan_nama} mengajukan reschedule pesanan #{$booking->no_pesanan}."
             : "{$booking->pemesan_nama} memesan {$accTitle} untuk {$booking->malam} malam.";
@@ -93,13 +95,35 @@
 
         {{-- Notification Dropdown --}}
         <div id="notifPanel"
-            class="hidden absolute right-0 top-[calc(100%+0.75rem)] w-80 bg-white rounded-2xl
+            class="hidden fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-[4.2rem] sm:top-[calc(100%+0.75rem)] sm:w-80 bg-white rounded-2xl
                    shadow-[0_15px_40px_-10px_rgba(0,0,0,0.18)] border border-gray-100 z-50 overflow-hidden"
         >
             <div class="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
                 <h4 class="text-sm font-extrabold text-stone-800">Notifikasi</h4>
-                <button onclick="markAllRead()" class="text-[11px] font-semibold text-amber-600 hover:text-amber-700 transition">Tandai semua dibaca</button>
+                <button onclick="markAllRead()" class="text-[11px] font-semibold text-amber-600 hover:text-amber-700 transition cursor-pointer">Tandai semua dibaca</button>
             </div>
+
+            {{-- Status & Aktivasi Web Push HP --}}
+            <div class="px-3.5 py-2.5 bg-amber-50/75 border-b border-amber-100 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span id="pushStatusDot" class="w-2 h-2 rounded-full bg-stone-400 shrink-0"></span>
+                    <span id="pushStatusText" class="text-[11px] font-semibold text-stone-700 truncate">Memeriksa push HP…</span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" id="btnEnablePush" onclick="enableAdminPush()"
+                        class="hidden px-2.5 py-1 rounded-lg text-[10px] font-bold bg-[#2d4a2d] hover:bg-[#3d6b3d] text-white transition cursor-pointer">
+                        Aktifkan
+                    </button>
+                    <button type="button" id="btnTestPush" onclick="sendTestAdminPush()"
+                        class="hidden px-2.5 py-1 rounded-lg text-[10px] font-bold bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-200 transition cursor-pointer">
+                        Tes Push
+                    </button>
+                </div>
+            </div>
+            <div id="pushIosHint" class="hidden px-3.5 py-2 bg-blue-50/80 border-b border-blue-100 text-[10.5px] leading-snug text-blue-800">
+                Untuk iPhone/iPad: ketuk tombol <strong>Bagikan (Share)</strong> di Safari lalu pilih <strong>Tambah ke Layar Utama (Add to Home Screen)</strong>, lalu buka aplikasi dari ikon tersebut untuk mengaktifkan notifikasi push.
+            </div>
+
             <div id="notifList" class="max-h-72 overflow-y-auto divide-y divide-gray-50">
                 {{-- Populated by JS --}}
             </div>
@@ -389,18 +413,223 @@
 
     document.getElementById('notifPanel')?.addEventListener('click', e => e.stopPropagation());
 
-    // ── System Native Notification (Windows/Mac/Android) ────────
-    if ("Notification" in window && Notification.permission === "default") {
-        // Request permission (some browsers require user gesture, so we also request on click)
-        Notification.requestPermission();
-        document.body.addEventListener('click', () => {
-            if (Notification.permission === "default") Notification.requestPermission();
-        }, { once: true });
+    // ── Service Worker & Web Push (Android/iOS PWA/Desktop) ────
+    let adminSwReg = null;
+
+    function urlBase64ToUint8Array(base64String) {
+        const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+        const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+        const rawData = window.atob(base64);
+        const outputArray = new Uint8Array(rawData.length);
+        for (let i = 0; i < rawData.length; ++i) {
+            outputArray[i] = rawData.charCodeAt(i);
+        }
+        return outputArray;
     }
 
-    function showSystemNotification(title, desc, targetUrl) {
+    function updatePushStatusUI(state, label) {
+        const dot = document.getElementById('pushStatusDot');
+        const text = document.getElementById('pushStatusText');
+        const btnEnable = document.getElementById('btnEnablePush');
+        const btnTest = document.getElementById('btnTestPush');
+        const iosHint = document.getElementById('pushIosHint');
+        if (!dot || !text) return;
+
+        const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        if (iosHint) {
+            iosHint.classList.toggle('hidden', !(isIos && !isStandalone));
+        }
+
+        dot.className = 'w-2 h-2 rounded-full shrink-0 ' + (
+            state === 'active' ? 'bg-green-500' :
+            state === 'blocked' ? 'bg-red-500' :
+            state === 'unsupported' ? 'bg-stone-400' : 'bg-amber-500 animate-pulse'
+        );
+        text.textContent = label;
+
+        if (btnEnable) {
+            btnEnable.classList.toggle('hidden', !(state === 'prompt' || state === 'inactive'));
+        }
+        if (btnTest) {
+            btnTest.classList.toggle('hidden', state !== 'active');
+        }
+    }
+
+    async function subscribeBrowserToWebPush(reg) {
+        if (!reg || !reg.pushManager) return null;
+        try {
+            let sub = await reg.pushManager.getSubscription();
+            if (!sub) {
+                const keyRes = await fetch('/admin/api/push/vapid-key', {
+                    headers: { 'Accept': 'application/json' }
+                });
+                if (!keyRes.ok) return null;
+                const keyData = await keyRes.json();
+                if (!keyData.publicKey) return null;
+
+                sub = await reg.pushManager.subscribe({
+                    userVisibleOnly: true,
+                    applicationServerKey: urlBase64ToUint8Array(keyData.publicKey)
+                });
+            }
+
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const payload = sub.toJSON();
+            const subRes = await fetch('/admin/api/push/subscribe', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrf
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (subRes.ok) {
+                updatePushStatusUI('active', 'Push HP & Browser Aktif');
+                return sub;
+            }
+        } catch (err) {
+            console.warn('Web Push subscription gagal:', err);
+        }
+        return null;
+    }
+
+    async function initAdminPushServiceWorker() {
+        const hasSw = 'serviceWorker' in navigator;
+        const hasNotif = 'Notification' in window;
+        const hasPush = 'PushManager' in window;
+
+        if (!window.isSecureContext && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+            updatePushStatusUI('unsupported', 'Push butuh HTTPS');
+            return;
+        }
+        if (!hasSw || !hasNotif) {
+            updatePushStatusUI('unsupported', 'Browser tidak mendukung');
+            return;
+        }
+
+        try {
+            adminSwReg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+            await navigator.serviceWorker.ready;
+        } catch (e) {
+            console.warn('Registrasi Service Worker gagal:', e);
+        }
+
+        if (Notification.permission === 'denied') {
+            updatePushStatusUI('blocked', 'Izin notifikasi diblokir');
+            return;
+        }
+
+        if (Notification.permission === 'granted') {
+            if (adminSwReg && hasPush) {
+                const sub = await subscribeBrowserToWebPush(adminSwReg);
+                if (!sub) {
+                    updatePushStatusUI('inactive', 'Notif lokal aktif');
+                }
+            } else {
+                updatePushStatusUI('active', 'Notifikasi browser aktif');
+            }
+        } else {
+            updatePushStatusUI('prompt', 'Push HP belum diaktifkan');
+        }
+    }
+
+    window.enableAdminPush = async function() {
+        if (!('Notification' in window)) return;
+        try {
+            const perm = await Notification.requestPermission();
+            if (perm !== 'granted') {
+                updatePushStatusUI(perm === 'denied' ? 'blocked' : 'prompt',
+                    perm === 'denied' ? 'Izin notifikasi ditolak' : 'Push HP belum diaktifkan');
+                return;
+            }
+
+            if (!adminSwReg && 'serviceWorker' in navigator) {
+                adminSwReg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+                await navigator.serviceWorker.ready;
+            }
+
+            if (adminSwReg && 'PushManager' in window) {
+                await subscribeBrowserToWebPush(adminSwReg);
+            } else {
+                updatePushStatusUI('active', 'Notifikasi browser aktif');
+            }
+        } catch (e) {
+            console.warn('Gagal mengaktifkan push notif:', e);
+        }
+    };
+
+    window.sendTestAdminPush = async function() {
+        const btn = document.getElementById('btnTestPush');
+        const origText = btn ? btn.textContent : 'Tes Push';
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = 'Mengirim…';
+        }
+        try {
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const res = await fetch('/admin/api/push/test', {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrf
+                }
+            });
+            const data = await res.json();
+            if (!data.success) {
+                showSystemNotification('Tes Notifikasi Admin', 'Jika pesan ini muncul, notifikasi perangkat siap digunakan.', '/admin/pesanan');
+            }
+        } catch (e) {
+            console.warn('Gagal tes push:', e);
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = origText;
+            }
+        }
+    };
+
+    initAdminPushServiceWorker();
+
+    function playNotifChime() {
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            const ctx = new AudioCtx();
+            const now = ctx.currentTime;
+            [660, 880].forEach((freq, i) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now + i * 0.11);
+                gain.gain.setValueAtTime(0.08, now + i * 0.11);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.25);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now + i * 0.11);
+                osc.stop(now + i * 0.11 + 0.25);
+            });
+        } catch (_) {}
+    }
+
+    async function showSystemNotification(title, desc, targetUrl) {
         if (!("Notification" in window) || Notification.permission !== "granted") return;
         try {
+            const reg = adminSwReg || (navigator.serviceWorker ? await navigator.serviceWorker.getRegistration('/') : null);
+            if (reg && typeof reg.showNotification === 'function') {
+                await reg.showNotification(title, {
+                    body: desc,
+                    icon: '/images/logo-landeuh.png',
+                    badge: '/images/logo-landeuh.png',
+                    vibrate: [250, 120, 250],
+                    tag: 'landeuh-fg-' + Date.now(),
+                    renotify: true,
+                    data: { url: targetUrl }
+                });
+                return;
+            }
             const notif = new Notification(title, {
                 body: desc,
                 icon: '/images/logo-landeuh.png',
@@ -412,7 +641,7 @@
                 notif.close();
             };
         } catch (e) {
-            console.error('System notification failed:', e);
+            console.warn('System notification skipped:', e);
         }
     }
 
@@ -423,7 +652,8 @@
 
         const target = type === 'reschedule' ? '/admin/reschedule' : '/admin/pesanan';
         
-        // Trigger OS level notification
+        // Trigger OS level notification & chime
+        playNotifChime();
         showSystemNotification(title, desc, target);
 
         const toast = document.createElement('div');

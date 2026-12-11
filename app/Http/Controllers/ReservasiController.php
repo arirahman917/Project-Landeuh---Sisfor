@@ -1274,6 +1274,12 @@ class ReservasiController extends Controller
             $booking->status = 'reschedule_pending';
             $booking->save();
 
+            try {
+                \App\Services\WebPushService::notifyRescheduleRequest($booking);
+            } catch (\Throwable $pushEx) {
+                Log::warning('Gagal mengirim Web Push reschedule ' . $booking->no_pesanan . ': ' . $pushEx->getMessage());
+            }
+
             return response()->json([
                 'success' => true,
                 'message' => 'Pengajuan reschedule berhasil dikirim. Menunggu persetujuan admin.',
@@ -1747,6 +1753,13 @@ class ReservasiController extends Controller
             WhatsAppService::sendBookingConfirmation($booking);
         } catch (Exception $waEx) {
             Log::error('Gagal mengirim WhatsApp untuk pesanan ' . $booking->no_pesanan . ': ' . $waEx->getMessage());
+        }
+
+        // 4. Kirim Web Push Notification real-time ke seluruh perangkat Admin terdaftar
+        try {
+            \App\Services\WebPushService::notifyBookingSuccess($booking);
+        } catch (\Throwable $pushEx) {
+            Log::warning('Gagal mengirim Web Push booking ' . $booking->no_pesanan . ': ' . $pushEx->getMessage());
         }
     }
 }

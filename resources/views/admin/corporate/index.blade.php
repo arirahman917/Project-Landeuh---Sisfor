@@ -30,82 +30,73 @@
 </div>
 
 {{-- ── TOOLBAR ─────────────────────────────────────────────────── --}}
-<div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mb-5">
-    
+<div class="flex flex-col lg:flex-row lg:items-center gap-2.5 lg:gap-3 mb-5">
+
     {{-- Search --}}
-    <div class="relative flex-1 w-full sm:max-w-xs">
+    <div class="relative w-full lg:w-72 xl:w-80">
         <span class="absolute inset-y-0 left-3.5 flex items-center text-stone-400 pointer-events-none">
             <iconify-icon icon="lucide:search" class="text-base"></iconify-icon>
         </span>
         <input type="text" id="corpSearchInput" placeholder="Cari paket corporate…"
-            class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-stone-200 bg-white/80 text-stone-800 text-sm
-                   placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition"/>
+            class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-stone-200 bg-white/90 text-stone-800 text-sm
+                   placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition min-h-[42px]"/>
     </div>
 
-    {{-- Filter Jenis Custom Dropdown --}}
-    <div class="relative select-none w-full sm:w-auto" id="customFilterJenisCorp">
-        <div id="filterJenisCorpDisplay"
-            class="flex items-center justify-between sm:justify-start min-w-[170px] pl-4 pr-9 py-2.5 rounded-xl border border-stone-200 bg-white/80 text-stone-700 text-sm font-medium
-                   hover:bg-amber-50 hover:border-amber-300 transition cursor-pointer">
-            Semua Jenis
-        </div>
-        <span class="absolute inset-y-0 right-3 flex items-center text-stone-400 pointer-events-none">
-            <iconify-icon icon="lucide:chevron-down" class="text-sm"></iconify-icon>
-        </span>
-        <div id="filterJenisCorpOptions"
-            class="custom-dropdown-options absolute z-50 mt-2 w-full min-w-[180px] bg-white rounded-2xl shadow-[0_10px_40px_-10px_rgba(0,0,0,0.15)] border border-stone-100 hidden opacity-0 transition-opacity duration-200 overflow-hidden">
-            <div class="py-2 flex flex-col">
-                <div class="px-4 py-2.5 text-sm font-medium text-stone-600 hover:bg-amber-50 hover:text-amber-700 cursor-pointer transition-colors" data-value="">Semua Jenis</div>
-                <div class="px-4 py-2.5 text-sm font-medium text-stone-600 hover:bg-amber-50 hover:text-amber-700 cursor-pointer transition-colors" data-value="Corporate Cabin">Corporate Cabin</div>
-                <div class="px-4 py-2.5 text-sm font-medium text-stone-600 hover:bg-amber-50 hover:text-amber-700 cursor-pointer transition-colors" data-value="Corporate Glamping">Corporate Glamping</div>
+    {{-- Filter Jenis & Sorting (50%:50% di mobile, sejajar dengan search) --}}
+    <div class="grid grid-cols-2 gap-2.5 lg:flex lg:items-center lg:gap-3 w-full lg:w-auto">
+        {{-- Filter Jenis Modern Dropdown --}}
+        <div class="landeuh-select relative select-none w-full lg:w-[175px]" data-modern-select data-select-id="filterJenisCorpInput" data-menu-min-width="190">
+            <button type="button" class="landeuh-select-trigger" aria-haspopup="listbox" aria-expanded="false" aria-label="Filter jenis paket corporate">
+                <span class="flex items-center gap-2 min-w-0 flex-1">
+                    <span class="landeuh-select-label truncate">Semua Jenis</span>
+                </span>
+                <iconify-icon icon="lucide:chevron-down" class="landeuh-select-chevron text-sm text-stone-400 shrink-0 transition-transform duration-150"></iconify-icon>
+            </button>
+            <input type="hidden" id="filterJenisCorpInput" value="">
+            <div class="landeuh-select-menu hidden" role="listbox">
+                <button type="button" class="landeuh-select-option" data-value="">Semua Jenis</button>
+                <button type="button" class="landeuh-select-option" data-value="Corporate Cabin">Corporate Cabin</button>
+                <button type="button" class="landeuh-select-option" data-value="Corporate Glamping">Corporate Glamping</button>
             </div>
         </div>
-        <input type="hidden" id="filterJenisCorpInput" value="">
-    </div>
 
-    {{-- Sort Custom Dropdown --}}
-    <div class="relative select-none w-full sm:w-auto" id="customSortCorp">
-        <div id="sortCorpDisplay"
-            class="flex items-center justify-between sm:justify-start min-w-[180px] pl-9 pr-8 py-2.5 rounded-xl border border-stone-200 bg-white/80 text-stone-700 text-sm font-medium
-                   hover:bg-amber-50 hover:border-amber-300 transition cursor-pointer">
-            Nama A → Z
-        </div>
-        <span class="absolute inset-y-0 left-3 flex items-center text-stone-400 pointer-events-none">
-            <iconify-icon icon="lucide:arrow-up-down" class="text-sm"></iconify-icon>
-        </span>
-        <span class="absolute inset-y-0 right-3 flex items-center text-stone-400 pointer-events-none">
-            <iconify-icon icon="lucide:chevron-down" class="text-sm"></iconify-icon>
-        </span>
-        <div id="sortCorpOptions"
-            class="custom-dropdown-options absolute z-50 mt-2 w-full min-w-[190px] right-0 bg-white rounded-2xl shadow-[0_10px_40px_-10px_rgba(0,0,0,0.15)] border border-stone-100 hidden opacity-0 transition-opacity duration-200 overflow-hidden">
-            <div class="py-2 flex flex-col">
-                <div class="px-4 py-2.5 text-sm font-medium text-stone-600 hover:bg-amber-50 hover:text-amber-700 cursor-pointer transition-colors" data-value="nama-az">Nama A → Z</div>
-                <div class="px-4 py-2.5 text-sm font-medium text-stone-600 hover:bg-amber-50 hover:text-amber-700 cursor-pointer transition-colors" data-value="nama-za">Nama Z → A</div>
-                <div class="px-4 py-2.5 text-sm font-medium text-stone-600 hover:bg-amber-50 hover:text-amber-700 cursor-pointer transition-colors" data-value="harga-asc">Harga Terendah</div>
-                <div class="px-4 py-2.5 text-sm font-medium text-stone-600 hover:bg-amber-50 hover:text-amber-700 cursor-pointer transition-colors" data-value="harga-desc">Harga Tertinggi</div>
+        {{-- Sort Modern Dropdown --}}
+        <div class="landeuh-select relative select-none w-full lg:w-[185px]" data-modern-select data-select-id="sortCorpSelect" data-menu-min-width="190">
+            <button type="button" class="landeuh-select-trigger" aria-haspopup="listbox" aria-expanded="false" aria-label="Urutkan paket corporate">
+                <span class="flex items-center gap-2 min-w-0 flex-1">
+                    <iconify-icon icon="lucide:arrow-up-down" class="text-sm text-stone-400 shrink-0"></iconify-icon>
+                    <span class="landeuh-select-label truncate">Nama A → Z</span>
+                </span>
+                <iconify-icon icon="lucide:chevron-down" class="landeuh-select-chevron text-sm text-stone-400 shrink-0 transition-transform duration-150"></iconify-icon>
+            </button>
+            <input type="hidden" id="sortCorpSelect" value="nama-az">
+            <div class="landeuh-select-menu hidden" role="listbox">
+                <button type="button" class="landeuh-select-option" data-value="nama-az">Nama A → Z</button>
+                <button type="button" class="landeuh-select-option" data-value="nama-za">Nama Z → A</button>
+                <button type="button" class="landeuh-select-option" data-value="harga-asc">Harga Terendah</button>
+                <button type="button" class="landeuh-select-option" data-value="harga-desc">Harga Tertinggi</button>
             </div>
         </div>
-        <input type="hidden" id="sortCorpSelect" value="nama-az">
     </div>
 
-    <div class="flex-1 hidden sm:block"></div>
+    <div class="hidden lg:block lg:flex-1"></div>
 
-    {{-- Mobile action buttons row --}}
-    <div class="flex items-center gap-2.5 w-full sm:w-auto">
+    {{-- Action Buttons (50%:50% di mobile, sejajar dengan search) --}}
+    <div class="grid grid-cols-2 gap-2.5 lg:flex lg:items-center lg:gap-2.5 w-full lg:w-auto">
         {{-- Liburkan Paket --}}
         <button onclick="openModalLiburkanPaket()"
-            class="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm text-red-700 bg-red-50 border border-red-200 hover:bg-red-100 transition-all active:scale-[0.98] whitespace-nowrap shadow-sm">
-            <iconify-icon icon="lucide:calendar-off" class="text-base text-red-500"></iconify-icon>
+            class="w-full lg:w-auto flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 min-h-[42px] rounded-xl font-bold text-xs sm:text-sm text-red-700 bg-red-50 border border-red-200 hover:bg-red-100 transition-all active:scale-[0.98] whitespace-nowrap shadow-sm cursor-pointer">
+            <iconify-icon icon="lucide:calendar-off" class="text-sm sm:text-base text-red-500 shrink-0"></iconify-icon>
             <span>Liburkan Paket</span>
         </button>
 
         {{-- Tambah Paket --}}
         <button onclick="openModalTambahCorp()"
-            class="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm text-[#fdf6e3]
+            class="w-full lg:w-auto flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 min-h-[42px] rounded-xl font-bold text-xs sm:text-sm text-[#fdf6e3]
                    bg-gradient-to-r from-[#2d4a2d] to-[#3d6b3d]
                    hover:from-[#3d6b3d] hover:to-[#4a824a]
-                   shadow-lg shadow-green-900/20 transition-all active:scale-[0.98] whitespace-nowrap">
-            <iconify-icon icon="lucide:plus" class="text-base"></iconify-icon>
+                   shadow-lg shadow-green-900/20 transition-all active:scale-[0.98] whitespace-nowrap cursor-pointer">
+            <iconify-icon icon="lucide:plus" class="text-sm sm:text-base shrink-0"></iconify-icon>
             <span>Tambah Paket</span>
         </button>
     </div>
@@ -189,6 +180,7 @@
     box-shadow: 0 8px 28px rgba(0,0,0,0.1);
 }
 .corp-img-grid {
+    position: relative;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     grid-template-rows: 5fr 3fr;
@@ -669,6 +661,19 @@ function renderCorpCard(item, no) {
 
         {{-- Image grid (4 Mosaic style) --}}
         <div class="corp-img-grid" onclick="openCorpLightbox(${item.id})">
+            <span class="absolute top-2.5 left-2.5 z-10 pointer-events-none max-w-[54%] truncate text-[11px] font-bold px-2.5 py-1 rounded-lg shadow-md backdrop-blur-sm border
+                ${akomodasiLabel === 'Cabin'
+                    ? 'bg-white/95 text-blue-800 border-blue-200/80'
+                    : akomodasiLabel === 'Glamping'
+                    ? 'bg-white/95 text-emerald-800 border-emerald-200/80'
+                    : 'bg-white/95 text-orange-800 border-orange-200/80'}">
+                ${akomodasiLabel}
+            </span>
+            ${checkIsCurrentlyLiburCorp(item) ? `
+            <span class="absolute top-2.5 right-2.5 z-10 pointer-events-none inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-lg bg-red-50/95 backdrop-blur-sm text-red-700 border border-red-200 shadow-md whitespace-nowrap">
+                <span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span>Lagi Libur
+            </span>
+            ` : ''}
             <div class="img-main"><img src="${imgList[0]}" alt="${item.judul}" loading="lazy"></div>
             <div class="img-thumb"><img src="${imgList[1]}" alt="" loading="lazy"></div>
             <div class="img-thumb"><img src="${imgList[2]}" alt="" loading="lazy"></div>
@@ -682,31 +687,16 @@ function renderCorpCard(item, no) {
         <div class="flex-1 p-4 md:p-5 flex flex-col gap-3 min-w-0">
             
             {{-- Header --}}
-            <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
                 <h3 class="text-base sm:text-lg font-bold text-stone-900 leading-snug tracking-tight break-words min-w-0">
                     ${item.judul}
                 </h3>
-                <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-                    ${hasBlockedPeriodsCorp(item) ? `
-                    <button onclick="openModalListLiburCorp(${item.id})"
-                        class="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 shadow-sm whitespace-nowrap transition cursor-pointer active:scale-95">
-                        <iconify-icon icon="lucide:calendar-off" class="text-xs"></iconify-icon> Tanggal Libur/Blokir
-                    </button>
-                    ` : ''}
-                    <span class="text-[11px] font-semibold px-2.5 py-1 rounded-lg
-                        ${akomodasiLabel === 'Cabin'
-                            ? 'bg-blue-50 text-blue-700'
-                            : akomodasiLabel === 'Glamping'
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : 'bg-orange-50 text-orange-700'}">
-                        ${akomodasiLabel}
-                    </span>
-                    ${checkIsCurrentlyLiburCorp(item) ? `
-                    <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-lg bg-red-50 text-red-700 border border-red-200 shadow-sm whitespace-nowrap">
-                        <span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span>Lagi Libur
-                    </span>
-                    ` : ''}
-                </div>
+                ${hasBlockedPeriodsCorp(item) ? `
+                <button onclick="openModalListLiburCorp(${item.id})"
+                    class="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 shadow-sm whitespace-nowrap transition cursor-pointer active:scale-95 shrink-0">
+                    <iconify-icon icon="lucide:calendar-off" class="text-xs"></iconify-icon> Tanggal Libur/Blokir
+                </button>
+                ` : ''}
             </div>
 
             {{-- Availability Badges --}}
@@ -865,50 +855,16 @@ document.getElementById('sortCorpSelect').addEventListener('change', function() 
     applyCorpFilter();
 });
 
-/* ── Custom Dropdown Initialization ───────────────────── */
-function setupCustomDropdown(containerId, displayId, optionsId, inputId) {
-    const container = document.getElementById(containerId);
-    if (!container) return;
-    const display = document.getElementById(displayId);
-    const optionsDiv = document.getElementById(optionsId);
-    const input = document.getElementById(inputId);
-    const options = optionsDiv.querySelectorAll('div[data-value]');
-
-    display.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const isHidden = optionsDiv.classList.contains('hidden');
-        document.querySelectorAll('.custom-dropdown-options').forEach(el => {
-            el.classList.add('hidden');
-            el.classList.remove('opacity-100');
-        });
-        if (isHidden) {
-            optionsDiv.classList.remove('hidden');
-            setTimeout(() => optionsDiv.classList.add('opacity-100'), 10);
-        }
-    });
-
-    options.forEach(opt => {
-        opt.addEventListener('click', () => {
-            const val = opt.getAttribute('data-value');
-            const text = opt.innerText;
-            input.value = val;
-            display.innerText = text;
-            optionsDiv.classList.remove('opacity-100');
-            setTimeout(() => optionsDiv.classList.add('hidden'), 200);
-            input.dispatchEvent(new Event('change'));
-        });
-    });
-
-    document.addEventListener('click', (e) => {
-        if (!container.contains(e.target)) {
-            optionsDiv.classList.remove('opacity-100');
-            setTimeout(() => optionsDiv.classList.add('hidden'), 200);
-        }
-    });
+/* ── Modern Dropdown Initialization ───────────────────── */
+if (window.LandeuhSelect) {
+    window.LandeuhSelect.initAll();
 }
-
-setupCustomDropdown('customFilterJenisCorp', 'filterJenisCorpDisplay', 'filterJenisCorpOptions', 'filterJenisCorpInput');
-setupCustomDropdown('customSortCorp', 'sortCorpDisplay', 'sortCorpOptions', 'sortCorpSelect');
+document.getElementById('tambah_corp_jenis')?.addEventListener('change', function() {
+    window.onTambahJenisChange(this.value);
+});
+document.getElementById('edit_corp_jenis')?.addEventListener('change', function() {
+    window.onEditJenisChange(this.value);
+});
 
 /* ── Lightbox ─────────────────────────────────────────── */
 let lbImages = [], lbIdx = 0;
@@ -1177,7 +1133,15 @@ window.handleTambahCorpGambarChange = function(event) {
     
     files.forEach(file => {
         if (file.size > 2 * 1024 * 1024) {
-            alert(`Gambar "${file.name}" gagal diupload karena ukurannya melebihi 2MB.`);
+            if (window.showAdminAlertModal) {
+                window.showAdminAlertModal({
+                    type: 'warning',
+                    title: 'Ukuran Gambar Terlalu Besar',
+                    message: `Gambar "${file.name}" gagal ditambahkan karena ukurannya melebihi batas maksimal 2MB.`
+                });
+            } else {
+                alert(`Gambar "${file.name}" gagal diupload karena ukurannya melebihi 2MB.`);
+            }
         } else {
             validFiles.push(file);
         }
@@ -1221,7 +1185,7 @@ window.renderTambahCorpImagePreviews = function() {
         removeBtn.type = 'button';
         removeBtn.title = 'Hapus gambar';
         removeBtn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>';
-        removeBtn.className = 'absolute top-1 right-1 w-6 h-6 bg-red-500/90 hover:bg-red-600 text-white rounded-full flex items-center justify-center font-bold opacity-0 group-hover:opacity-100 transition-all z-20 shadow cursor-pointer';
+        removeBtn.className = 'absolute top-1 right-1 w-6 h-6 bg-red-500/95 hover:bg-red-600 text-white rounded-full flex items-center justify-center font-bold opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 transition-all z-20 shadow cursor-pointer';
         removeBtn.onclick = (e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -1306,7 +1270,15 @@ window.handleEditCorpGambarChange = function(event) {
     
     files.forEach(file => {
         if (file.size > 2 * 1024 * 1024) {
-            alert(`Gambar "${file.name}" gagal diupload karena ukurannya melebihi 2MB.`);
+            if (window.showAdminAlertModal) {
+                window.showAdminAlertModal({
+                    type: 'warning',
+                    title: 'Ukuran Gambar Terlalu Besar',
+                    message: `Gambar "${file.name}" gagal ditambahkan karena ukurannya melebihi batas maksimal 2MB.`
+                });
+            } else {
+                alert(`Gambar "${file.name}" gagal diupload karena ukurannya melebihi 2MB.`);
+            }
         } else {
             validFiles.push(file);
         }
@@ -1357,7 +1329,7 @@ window.renderEditCorpImagePreviews = function() {
         removeBtn.type = 'button';
         removeBtn.title = 'Hapus gambar';
         removeBtn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>';
-        removeBtn.className = 'absolute top-1 right-1 w-6 h-6 bg-red-500/90 hover:bg-red-600 text-white rounded-full flex items-center justify-center font-bold opacity-0 group-hover:opacity-100 transition-all z-20 shadow cursor-pointer';
+        removeBtn.className = 'absolute top-1 right-1 w-6 h-6 bg-red-500/95 hover:bg-red-600 text-white rounded-full flex items-center justify-center font-bold opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 transition-all z-20 shadow cursor-pointer';
         removeBtn.onclick = (e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -1387,8 +1359,13 @@ window.renderEditCorpImagePreviews = function() {
 
 /* ── Modal Tambah ─────────────────────────────────────── */
 window.openModalTambahCorp = function() {
+    window.LandeuhSelect?.initAll(document.getElementById('modalTambahCorporate'));
     document.getElementById('tambah_corp_judul').value = '';
-    document.getElementById('tambah_corp_jenis').value = '';
+    if (window.LandeuhSelect) {
+        window.LandeuhSelect.setValue('tambah_corp_jenis', '');
+    } else {
+        document.getElementById('tambah_corp_jenis').value = '';
+    }
     document.getElementById('tambah_corp_jenis_akomodasi').value = '';
     document.getElementById('tambah_corp_max_orang').value = 150;
     document.getElementById('tambah_corp_harga_weekday').value = '';
@@ -1529,10 +1506,15 @@ async function executeSubmitTambahCorp() {
 window.openModalEditCorp = function(id) {
     const pkg = CORP_DATA.find(p => p.id === id);
     if (!pkg) return;
+    window.LandeuhSelect?.initAll(document.getElementById('modalEditCorporate'));
     const ja = pkg.jenis_akomodasi || JENIS_MAP[pkg.jenis] || '';
     document.getElementById('edit_corp_id').value = pkg.id;
     document.getElementById('edit_corp_judul').value = pkg.judul;
-    document.getElementById('edit_corp_jenis').value = pkg.jenis;
+    if (window.LandeuhSelect) {
+        window.LandeuhSelect.setValue('edit_corp_jenis', pkg.jenis || '');
+    } else {
+        document.getElementById('edit_corp_jenis').value = pkg.jenis;
+    }
     document.getElementById('edit_corp_jenis_akomodasi').value = ja;
     document.getElementById('edit_corp_max_orang').value = pkg.max_orang;
     document.getElementById('edit_corp_harga_weekday').value = pkg.harga_weekday;

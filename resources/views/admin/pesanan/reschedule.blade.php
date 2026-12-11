@@ -6,56 +6,56 @@
      ============================================================ --}}
 
 {{-- ── TAB NAVIGATION ─────────────────────────────────────────── --}}
-<div class="flex items-center gap-2 mb-5">
+<div class="grid grid-cols-2 gap-2.5 sm:flex sm:items-center mb-5">
     <a href="/admin/pesanan"
-       class="flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm transition-all
-              bg-white/80 text-stone-600 border border-stone-200 hover:bg-amber-50 hover:border-amber-300">
-        <iconify-icon icon="lucide:clipboard-list" class="text-base"></iconify-icon>
-        Data Pesanan
+       class="w-full sm:w-auto flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 min-h-[44px] rounded-xl font-bold text-xs sm:text-sm transition-all text-center
+              bg-white/85 text-stone-600 border border-stone-200 hover:bg-amber-50 hover:border-amber-300">
+        <iconify-icon icon="lucide:clipboard-list" class="text-sm sm:text-base shrink-0"></iconify-icon>
+        <span class="leading-tight">Data Pesanan</span>
     </a>
     <a href="/admin/reschedule"
-       class="flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm transition-all
+       class="w-full sm:w-auto flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 min-h-[44px] rounded-xl font-bold text-xs sm:text-sm transition-all text-center
               bg-[#3a523a] text-white shadow-md">
-        <iconify-icon icon="lucide:calendar-clock" class="text-base"></iconify-icon>
-        Data Ajuan Reschedule
+        <iconify-icon icon="lucide:calendar-clock" class="text-sm sm:text-base shrink-0"></iconify-icon>
+        <span class="leading-tight">Ajuan Reschedule</span>
     </a>
 </div>
 
 {{-- ── STAT CARD ──────────────────────────────────────────────── --}}
-<div class="bg-[#fdf6e3]/80 backdrop-blur-sm rounded-2xl border border-amber-200/60 shadow-sm p-5 flex items-center justify-between mb-6">
-    <div class="flex items-center gap-4">
-        <div class="w-12 h-12 rounded-xl bg-amber-500/10 flex items-center justify-center shrink-0">
-            <iconify-icon icon="lucide:calendar-clock" class="text-2xl text-amber-600"></iconify-icon>
+<div class="bg-[#fdf6e3]/80 backdrop-blur-sm rounded-2xl border border-amber-200/60 shadow-sm p-4 sm:p-5 flex items-center justify-between mb-6">
+    <div class="flex items-center gap-3.5 sm:gap-4">
+        <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-amber-500/10 flex items-center justify-center shrink-0">
+            <iconify-icon icon="lucide:calendar-clock" class="text-xl sm:text-2xl text-amber-600"></iconify-icon>
         </div>
         <div>
-            <p class="text-xs font-semibold text-stone-500 tracking-wider uppercase">Total Ajuan Reschedule</p>
+            <p class="text-[11px] sm:text-xs font-semibold text-stone-500 tracking-wider uppercase">Total Ajuan Reschedule</p>
         </div>
     </div>
-    <p class="text-3xl font-extrabold text-stone-800" id="statAjuan">—</p>
+    <p class="text-2xl sm:text-3xl font-extrabold text-stone-800" id="statAjuan">—</p>
 </div>
 
 {{-- ── TOOLBAR ────────────────────────────────────────────────── --}}
-<div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mb-5">
-    <div class="relative flex-1 max-w-xs">
+<div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 mb-5">
+    <div class="relative w-full sm:flex-1 sm:max-w-xs">
         <span class="absolute inset-y-0 left-3.5 flex items-center text-stone-400 pointer-events-none">
             <iconify-icon icon="lucide:search" class="text-base"></iconify-icon>
         </span>
         <input type="text" id="searchAjuan" placeholder="Cari ajuan…"
-            class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-stone-200 bg-white/80 text-stone-800 text-sm
+            class="w-full pl-9 pr-4 py-2.5 min-h-[42px] rounded-xl border border-stone-200 bg-white/90 text-stone-800 text-sm
                    placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition"/>
     </div>
-    <div class="flex items-center gap-2">
+    <div class="grid grid-cols-4 gap-1.5 w-full sm:w-auto sm:flex sm:items-center sm:gap-2">
         <button id="filterAll"
-            class="px-4 py-2 rounded-lg text-xs font-bold transition-all bg-[#3a523a] text-white shadow"
+            class="px-2 sm:px-4 py-2.5 min-h-[42px] rounded-xl sm:rounded-lg text-xs font-bold transition-all bg-[#3a523a] text-white shadow cursor-pointer"
             onclick="filterAjuan('all')">Semua</button>
         <button id="filterPending"
-            class="px-4 py-2 rounded-lg text-xs font-bold transition-all bg-white text-stone-600 border border-stone-200 hover:bg-amber-50"
+            class="px-2 sm:px-4 py-2.5 min-h-[42px] rounded-xl sm:rounded-lg text-xs font-bold transition-all bg-white text-stone-600 border border-stone-200 hover:bg-amber-50 cursor-pointer"
             onclick="filterAjuan('pending')">Menunggu</button>
         <button id="filterAccepted"
-            class="px-4 py-2 rounded-lg text-xs font-bold transition-all bg-white text-stone-600 border border-stone-200 hover:bg-amber-50"
+            class="px-2 sm:px-4 py-2.5 min-h-[42px] rounded-xl sm:rounded-lg text-xs font-bold transition-all bg-white text-stone-600 border border-stone-200 hover:bg-amber-50 cursor-pointer"
             onclick="filterAjuan('accepted')">Diterima</button>
         <button id="filterRejected"
-            class="px-4 py-2 rounded-lg text-xs font-bold transition-all bg-white text-stone-600 border border-stone-200 hover:bg-amber-50"
+            class="px-2 sm:px-4 py-2.5 min-h-[42px] rounded-xl sm:rounded-lg text-xs font-bold transition-all bg-white text-stone-600 border border-stone-200 hover:bg-amber-50 cursor-pointer"
             onclick="filterAjuan('rejected')">Ditolak</button>
     </div>
 </div>
