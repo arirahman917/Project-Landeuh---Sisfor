@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Booking;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -145,44 +146,69 @@ class WhatsAppService
      * @param Booking $booking
      * @return bool
      */
-    public static function sendRescheduleApproved(Booking $booking): bool
+    public static function sendRescheduleApproved(Booking $booking, ?Collection $splitBookings = null): bool
     {
         $booking->loadMissing(['accommodation', 'corporatePackage']);
 
-        $checkInBaru = Carbon::parse($booking->check_in_date)->locale('id')->isoFormat('dddd, D MMMM Y');
-        $checkOutBaru = Carbon::parse($booking->check_out_date)->locale('id')->isoFormat('dddd, D MMMM Y');
-        $invoiceUrl = url('/invoice/' . $booking->no_pesanan . '/download');
         $akomodasiJudul = $booking->accommodation ? $booking->accommodation->judul : ($booking->corporatePackage ? $booking->corporatePackage->judul : 'Akomodasi');
-        
         $adminNumber = config('services.whatsapp.admin') ?: env('WA_ADMIN_NUMBER', '085779012797');
         $adminWaLink = 'https://wa.me/' . (str_starts_with($adminNumber, '0') ? '62' . substr($adminNumber, 1) : $adminNumber);
         $timestampStr = Carbon::now('Asia/Jakarta')->locale('id')->isoFormat('D MMM Y, HH:mm') . ' WIB';
 
-        $nightsLine = !$booking->isContiguousSchedule()
-            ? "🗓️ Malam terpilih: {$booking->formattedNightsSummary()}\n"
-            : '';
+        if ($splitBookings && $splitBookings->count() > 1) {
+            $scheduleLines = '';
+            $invoiceLines = '';
+            foreach ($splitBookings->values() as $idx => $item) {
+                $ci = Carbon::parse($item->check_in_date)->locale('id')->isoFormat('dddd, D MMMM Y');
+                $co = Carbon::parse($item->check_out_date)->locale('id')->isoFormat('dddd, D MMMM Y');
+                $inv = url('/invoice/' . $item->no_pesanan . '/download');
+                $num = $idx + 1;
+                $scheduleLines .= "{$num}. *{$item->no_pesanan}* ({$item->malam} malam)\n"
+                                . "   📅 Check-in: {$ci}\n"
+                                . "   📅 Check-out: {$co}\n";
+                $invoiceLines .= "👉 {$item->no_pesanan}: {$inv}\n";
+            }
 
-        $message = "🔔 *[NOTIFIKASI OTOMATIS — NO-REPLY]*\n\n"
-                 . "Halo, *{$booking->pemesan_nama}*!\n\n"
-                 . "Pengajuan reschedule untuk pesanan *{$booking->no_pesanan}* di *Landeuh Village Riverside* telah *DISETUJUI* dan berhasil diperbarui.\n\n"
-                 . "*JADWAL PEMESANAN TERBARU*\n"
-                 . "🏠 Akomodasi: {$akomodasiJudul}\n"
-                 . "📅 Check-in baru: {$checkInBaru}\n"
-                 . "🌙 Durasi: {$booking->malam} malam\n"
-                 . $nightsLine
-                 . "📅 Check-out baru: {$checkOutBaru}\n\n"
-                 . "Mohon gunakan jadwal terbaru di atas sebagai acuan saat kedatangan.\n\n"
-                 . "E-Invoice terbaru dapat diunduh melalui tautan berikut:\n"
-                 . "👉 {$invoiceUrl}\n\n"
-                 . "────────────────────────\n"
-                 . "⚠️ *PENTING — HARAP TIDAK MEMBALAS PESAN INI*\n"
-                 . "Nomor ini adalah sistem pengirim notifikasi otomatis satu arah (*No-Reply*) dan *tidak dipantau*.\n\n"
-                 . "Apabila Anda memiliki pertanyaan, kendala, atau kebutuhan lebih lanjut, silakan langsung menghubungi *Admin Landeuh Village Riverside* melalui WhatsApp resmi kami di:\n"
-                 . "👉 {$adminWaLink} (Admin Landeuh)\n"
-                 . "────────────────────────\n\n"
-                 . "Salam hangat,\n"
-                 . "*Tim Landeuh Village Riverside*\n"
-                 . "_Waktu kirim: {$timestampStr}_";
+            $message = "🔔 *[NOTIFIKASI OTOMATIS — NO-REPLY]*\n\n"
+                     . "Halo, *{$booking->pemesan_nama}*!\n\n"
+                     . "Perubahan jadwal (reschedule) untuk pesanan *{$booking->no_pesanan}* di *Landeuh Village Riverside* telah *DISETUJUI* dan dipecah menjadi *{$splitBookings->count()} pesanan*.\n\n"
+                     . "*JADWAL PEMESANAN TERBARU*\n"
+                     . "🏠 Akomodasi: {$akomodasiJudul}\n\n"
+                     . $scheduleLines . "\n"
+                     . "Mohon gunakan jadwal terbaru di atas sebagai acuan saat kedatangan.\n\n"
+                     . "E-Invoice terbaru dapat diunduh melalui tautan berikut:\n"
+                     . $invoiceLines . "\n";
+        } else {
+            $checkInBaru = Carbon::parse($booking->check_in_date)->locale('id')->isoFormat('dddd, D MMMM Y');
+            $checkOutBaru = Carbon::parse($booking->check_out_date)->locale('id')->isoFormat('dddd, D MMMM Y');
+            $invoiceUrl = url('/invoice/' . $booking->no_pesanan . '/download');
+            $nightsLine = !$booking->isContiguousSchedule()
+                ? "🗓️ Malam terpilih: {$booking->formattedNightsSummary()}\n"
+                : '';
+
+            $message = "🔔 *[NOTIFIKASI OTOMATIS — NO-REPLY]*\n\n"
+                     . "Halo, *{$booking->pemesan_nama}*!\n\n"
+                     . "Pengajuan reschedule untuk pesanan *{$booking->no_pesanan}* di *Landeuh Village Riverside* telah *DISETUJUI* dan berhasil diperbarui.\n\n"
+                     . "*JADWAL PEMESANAN TERBARU*\n"
+                     . "🏠 Akomodasi: {$akomodasiJudul}\n"
+                     . "📅 Check-in baru: {$checkInBaru}\n"
+                     . "🌙 Durasi: {$booking->malam} malam\n"
+                     . $nightsLine
+                     . "📅 Check-out baru: {$checkOutBaru}\n\n"
+                     . "Mohon gunakan jadwal terbaru di atas sebagai acuan saat kedatangan.\n\n"
+                     . "E-Invoice terbaru dapat diunduh melalui tautan berikut:\n"
+                     . "👉 {$invoiceUrl}\n\n";
+        }
+
+        $message .= "────────────────────────\n"
+                  . "⚠️ *PENTING — HARAP TIDAK MEMBALAS PESAN INI*\n"
+                  . "Nomor ini adalah sistem pengirim notifikasi otomatis satu arah (*No-Reply*) dan *tidak dipantau*.\n\n"
+                  . "Apabila Anda memiliki pertanyaan, kendala, atau kebutuhan lebih lanjut, silakan langsung menghubungi *Admin Landeuh Village Riverside* melalui WhatsApp resmi kami di:\n"
+                  . "👉 {$adminWaLink} (Admin Landeuh)\n"
+                  . "────────────────────────\n\n"
+                  . "Salam hangat,\n"
+                  . "*Tim Landeuh Village Riverside*\n"
+                  . "_Waktu kirim: {$timestampStr}_";
 
         Log::info("Mengirim notifikasi WhatsApp reschedule disetujui #{$booking->no_pesanan} ke {$booking->pemesan_telp}");
         return self::sendMessage($booking->pemesan_telp, $message);

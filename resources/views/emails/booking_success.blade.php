@@ -501,6 +501,11 @@
     $isPaid = in_array($booking->status, ['success', 'rescheduled', 'reschedule_pending'], true);
     $isRescheduled = ($isReschedule ?? false) || $booking->status === 'rescheduled';
     $isNonContiguous = method_exists($booking, 'isContiguousSchedule') && !$booking->isContiguousSchedule();
+    $splitList = (isset($splitBookings) && $splitBookings instanceof \Illuminate\Support\Collection && $splitBookings->count() > 1)
+        ? $splitBookings
+        : null;
+    $totalMalam = $splitList ? (int) $splitList->sum('malam') : (int) $booking->malam;
+    $totalNominal = $splitList ? (float) $splitList->sum('total') : (float) $booking->total;
 
     $accomName = $booking->accommodation
         ? $booking->accommodation->judul
@@ -574,7 +579,11 @@
                             Halo {{ $booking->pemesan_nama }},
                         </p>
 
-                        @if($isRescheduled)
+                        @if($splitList)
+                            <p class="body-text" style="margin:0;font-size:16px;line-height:1.5;color:#27272a;">
+                                Perubahan jadwal (reschedule) untuk pesanan {{ $booking->no_pesanan }} di Landeuh Village Riverside telah dikonfirmasi dan dipecah menjadi <strong>{{ $splitList->count() }} pesanan</strong> sesuai tanggal menginap yang tidak berturut-turut. Seluruh E-Invoice terbaru tersedia pada lampiran PDF email ini.
+                            </p>
+                        @elseif($isRescheduled)
                             <p class="body-text" style="margin:0;font-size:16px;line-height:1.5;color:#27272a;">
                                 Pengajuan reschedule untuk pesanan {{ $booking->no_pesanan }} di Landeuh Village Riverside telah disetujui dan berhasil diperbarui. Mohon gunakan rincian jadwal terbaru di bawah ini sebagai acuan saat kedatangan Anda. E-Invoice terbaru tersedia pada lampiran PDF email ini.
                             </p>
@@ -590,7 +599,7 @@
                 <tr>
                     <td class="section-pad" style="padding:0 24px 12px 24px;">
                         <p class="booking-code" style="margin:0;font-size:16px;line-height:1.4;font-weight:700;color:#18181b;">
-                            Nomor Reservasi : {{ $booking->no_pesanan }}
+                            Nomor Reservasi : {{ $splitList ? $splitList->pluck('no_pesanan')->implode(', ') : $booking->no_pesanan }}
                         </p>
                     </td>
                 </tr>
@@ -598,6 +607,33 @@
                 <!-- CHECK-IN & CHECK-OUT -->
                 <tr>
                     <td class="section-pad" style="padding:0 24px 28px 24px;">
+                        @if($splitList)
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #333333;border-bottom:1px solid #333333;">
+                            @foreach($splitList as $idx => $splitItem)
+                            @php
+                                $sCi = \Carbon\Carbon::parse($splitItem->check_in_date)->locale('id');
+                                $sCo = \Carbon\Carbon::parse($splitItem->check_out_date)->locale('id');
+                            @endphp
+                            <tr>
+                                <td colspan="2" style="padding:14px 0 4px 0;font-size:13px;font-weight:700;color:#18181b;{{ $idx > 0 ? 'border-top:1px solid #e5e4de;' : '' }}">
+                                    Pesanan {{ $idx + 1 }}: {{ $splitItem->no_pesanan }} ({{ $splitItem->malam }} Malam &bull; Rp{{ number_format($splitItem->total, 0, ',', '.') }})
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="schedule-cell-left" width="50%" valign="top" style="width:50%;padding:4px 8px 12px 0;vertical-align:top;">
+                                    <p class="schedule-label" style="margin:0 0 2px 0;font-size:12px;line-height:1.4;color:#52525b;">Check-in</p>
+                                    <p class="schedule-date" style="margin:0 0 2px 0;font-size:15px;line-height:1.3;font-weight:700;color:#18181b;">{{ $sCi->isoFormat('dddd, D MMMM Y') }}</p>
+                                    <p class="schedule-time" style="margin:0;font-size:12px;line-height:1.4;color:#52525b;">(Min. pukul 14.00)</p>
+                                </td>
+                                <td class="schedule-cell-right" width="50%" valign="top" style="width:50%;padding:4px 0 12px 8px;vertical-align:top;">
+                                    <p class="schedule-label" style="margin:0 0 2px 0;font-size:12px;line-height:1.4;color:#52525b;">Check-out</p>
+                                    <p class="schedule-date" style="margin:0 0 2px 0;font-size:15px;line-height:1.3;font-weight:700;color:#18181b;">{{ $sCo->isoFormat('dddd, D MMMM Y') }}</p>
+                                    <p class="schedule-time" style="margin:0;font-size:12px;line-height:1.4;color:#52525b;">(Maks. pukul 12.00)</p>
+                                </td>
+                            </tr>
+                            @endforeach
+                        </table>
+                        @else
                         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #333333;border-bottom:1px solid #333333;">
                             <tr>
                                 <td class="schedule-cell-left" width="50%" valign="top" style="width:50%;padding:16px 8px 16px 0;vertical-align:top;">
@@ -624,6 +660,7 @@
                                 </td>
                             </tr>
                         </table>
+                        @endif
                     </td>
                 </tr>
 
@@ -649,10 +686,10 @@
                                 </td>
                                 <td class="summary-colon" valign="top" style="padding:4px 0;vertical-align:top;font-size:16px;line-height:1.5;color:#27272a;">:</td>
                                 <td class="summary-value" valign="top" style="padding:4px 0;vertical-align:top;font-size:16px;line-height:1.5;color:#18181b;">
-                                    {{ $booking->malam }} Malam
+                                    {{ $totalMalam }} Malam
                                 </td>
                             </tr>
-                            @if($isNonContiguous)
+                            @if($isNonContiguous && !$splitList)
                             <tr>
                                 <td class="summary-label" valign="top" style="padding:4px 8px 4px 0;vertical-align:top;font-size:16px;line-height:1.5;color:#27272a;">
                                     Tanggal Menginap
@@ -687,7 +724,7 @@
                                 </td>
                                 <td class="summary-colon" valign="top" style="padding:4px 0;vertical-align:top;font-size:16px;line-height:1.5;color:#27272a;">:</td>
                                 <td class="summary-value" valign="top" style="padding:4px 0;vertical-align:top;font-size:16px;line-height:1.5;color:#18181b;">
-                                    Rp{{ number_format($booking->total, 0, ',', '.') }} ({{ $statusText }})
+                                    Rp{{ number_format($totalNominal, 0, ',', '.') }} ({{ $statusText }})
                                 </td>
                             </tr>
                         </table>

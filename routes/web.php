@@ -218,10 +218,12 @@ Route::get('/pesanan', function () {
     if (Auth::check()) {
         $userEmail = trim(strtolower(Auth::user()->email ?? ''));
         if ($userEmail !== '') {
-            $bookings = \App\Models\Booking::whereRaw('LOWER(TRIM(pemesan_email)) = ?', [$userEmail])
+            $rawBookings = \App\Models\Booking::whereRaw('LOWER(TRIM(pemesan_email)) = ?', [$userEmail])
                 ->with(['accommodation', 'corporatePackage'])
                 ->orderBy('created_at', 'desc')
+                ->orderBy('id', 'desc')
                 ->get();
+            $bookings = \App\Models\Booking::sortByNewestOrder($rawBookings);
         }
     }
     return view('pesanan.index', compact('bookings'));

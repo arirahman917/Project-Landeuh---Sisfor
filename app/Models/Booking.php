@@ -6,6 +6,7 @@ use App\Support\ReservationAvailability;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 
 class Booking extends Model
 {
@@ -147,5 +148,81 @@ class Booking extends Model
     {
         $nights = $forReschedule ? $this->rescheduleNightDates() : $this->nightDates();
         return ReservationAvailability::formatNightsSummary($nights);
+    }
+
+    /**
+     * Map each booking ID to its root order group and earliest group ID
+     * so split reschedule orders stay grouped cleanly under newest-first sorting.
+     *
+     * @return array{0: array<int, string>, 1: array<string, int>}
+     */
+    public static function resolveGroupRootMap(Collection $bookings): array
+    {
+        $existingNos = $bookings->pluck('no_pesanan')->filter()->flip()->all();
+        $prefixCounts = [];
+        $candidateRoots = [];
+
+        foreach ($bookings as $b) {
+            $no = (string) $b->no_pesanan;
+            if (preg_match('/^(.+)-(\d+)$/', $no, $matches)) {
+                $base = $matches[1];
+                $candidateRoots[$b->id] = $base;
+                $prefixCounts[$base] = ($prefixCounts[$base] ?? 0) + 1;
+            }
+        }
+
+        $rootByBookingId = [];
+        $minIdByRoot = [];
+
+        foreach ($bookings as $b) {
+            $no = (string) $b->no_pesanan;
+            $base = $candidateRoots[$b->id] ?? null;
+            $isSplitSibling = $base !== null && (isset($existingNos[$base]) || ($prefixCounts[$base] ?? 0) > 1);
+            $root = $isSplitSibling ? $base : $no;
+
+            $rootByBookingId[$b->id] = $root;
+            if (!isset($minIdByRoot[$root]) || (int) $b->id < $minIdByRoot[$root]) {
+                $minIdByRoot[$root] = (int) $b->id;
+            }
+        }
+
+        return [$rootByBookingId, $minIdByRoot];
+    }
+
+    /**
+     * Sort bookings by newest booking creation timestamp first while keeping
+     * split reschedule children grouped together in chronological check-in order.
+     */
+    public static function sortByNewestOrder(Collection $bookings): Collection
+    {
+        if ($bookings->count() <= 1) {
+            return $bookings->values();
+        }
+
+        [$rootByBookingId, $minIdByRoot] = static::resolveGroupRootMap($bookings);
+
+        return $bookings->sort(function (self $a, self $b) use ($rootByBookingId, $minIdByRoot): int {
+            $tsA = $a->created_at ? $a->created_at->timestamp : 0;
+            $tsB = $b->created_at ? $b->created_at->timestamp : 0;
+            if ($tsA !== $tsB) {
+                return $tsB <=> $tsA;
+            }
+
+            $rootA = $rootByBookingId[$a->id] ?? (string) $a->no_pesanan;
+            $rootB = $rootByBookingId[$b->id] ?? (string) $b->no_pesanan;
+            $groupIdA = $minIdByRoot[$rootA] ?? (int) $a->id;
+            $groupIdB = $minIdByRoot[$rootB] ?? (int) $b->id;
+            if ($groupIdA !== $groupIdB) {
+                return $groupIdB <=> $groupIdA;
+            }
+
+            $ciA = $a->check_in_date ? $a->check_in_date->format('Y-m-d') : '';
+            $ciB = $b->check_in_date ? $b->check_in_date->format('Y-m-d') : '';
+            if ($ciA !== $ciB) {
+                return strcmp($ciA, $ciB);
+            }
+
+            return (int) $a->id <=> (int) $b->id;
+        })->values();
     }
 }

@@ -7,6 +7,7 @@ use App\Models\Accommodation;
 use App\Models\Booking;
 use App\Models\CorporatePackage;
 use App\Models\DateSetting;
+use App\Services\BookingRescheduleService;
 use App\Services\MidtransService;
 use App\Services\WhatsAppService;
 use App\Support\BookingPaymentSchema;
@@ -22,8 +23,10 @@ use Illuminate\Support\Facades\Mail;
 
 class ReservasiController extends Controller
 {
-    public function __construct(private readonly MidtransService $midtrans)
-    {
+    public function __construct(
+        private readonly MidtransService $midtrans,
+        private readonly BookingRescheduleService $rescheduleService
+    ) {
     }
 
     /**
@@ -126,7 +129,7 @@ class ReservasiController extends Controller
                 $total,
                 $draftKey
             ): array {
-                $this->lockInventoryScope($scope);
+                ReservationAvailability::lockInventoryScope($scope);
 
                 // Prioritaskan booking_no dari payload; jika kosong, hanya gunakan draft overview yang belum disubmit.
                 $candidateBookingNo = trim((string) ($validated['booking_no'] ?? ''));
@@ -341,7 +344,7 @@ class ReservasiController extends Controller
                 $initialTotal,
                 $authUser
             ): array {
-                $this->lockInventoryScope($scope);
+                ReservationAvailability::lockInventoryScope($scope);
 
                 $unavailableError = $this->findUnavailableNightMessage(
                     $accommodation,
@@ -717,70 +720,107 @@ class ReservasiController extends Controller
                 ]);
             }
 
+            if ($incomingStatus === 'rescheduled') {
+                $originalNoPesanan = $booking->no_pesanan;
+                $resultingBookings = collect([$booking]);
+
+                if ($booking->reschedule_check_in || !empty($booking->reschedule_dates)) {
+                    $dateSettings = DateSetting::all();
+                    $txResult = DB::transaction(function () use ($booking, $validated, $dateSettings): array {
+                        $locked = Booking::where('id', $booking->id)->lockForUpdate()->firstOrFail();
+                        if (!empty($validated['metode_pembayaran'])) {
+                            $locked->metode_pembayaran = $validated['metode_pembayaran'];
+                        }
+
+                        $newNights = $locked->rescheduleNightDates();
+                        if (empty($newNights)) {
+                            $locked->reschedule_check_in = null;
+                            $locked->reschedule_check_out = null;
+                            $locked->reschedule_dates = null;
+                            $locked->status = 'rescheduled';
+                            $locked->save();
+
+                            return ['bookings' => collect([$locked])];
+                        }
+
+                        $isCorporate = !is_null($locked->corporate_package_id);
+                        $target = $isCorporate
+                            ? CorporatePackage::findOrFail($locked->corporate_package_id)
+                            : Accommodation::findOrFail($locked->accommodation_id);
+
+                        $scope = ReservationAvailability::resolveScope($target, $isCorporate);
+                        ReservationAvailability::lockInventoryScope($scope);
+
+                        $unavailableReason = $this->rescheduleService->findUnavailableReason(
+                            $newNights,
+                            $target,
+                            $isCorporate,
+                            $locked->id,
+                            $scope
+                        );
+                        if ($unavailableReason !== null) {
+                            return ['error' => $unavailableReason];
+                        }
+
+                        $splitBookings = $this->rescheduleService->applyReschedule(
+                            $locked,
+                            $newNights,
+                            $target,
+                            $isCorporate,
+                            $dateSettings
+                        );
+
+                        return ['bookings' => $splitBookings];
+                    });
+
+                    if (!empty($txResult['error'])) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => $txResult['error'],
+                        ], 400);
+                    }
+
+                    $resultingBookings = $txResult['bookings'];
+                    $booking = $resultingBookings->first();
+                } else {
+                    $booking->status = 'rescheduled';
+                    if (!empty($validated['metode_pembayaran'])) {
+                        $booking->metode_pembayaran = $validated['metode_pembayaran'];
+                    }
+                    $booking->save();
+                    $resultingBookings = collect([$booking]);
+                }
+
+                if ($isAdmin) {
+                    $detailSummary = $this->rescheduleService->formatScheduleLogSummary($resultingBookings);
+                    $splitSuffix = $resultingBookings->count() > 1
+                        ? " (dipecah menjadi {$resultingBookings->count()} pesanan: {$detailSummary})"
+                        : '';
+                    \App\Models\ActivityLog::log('Menyetujui pengajuan reschedule pesanan #' . $originalNoPesanan . $splitSuffix);
+                }
+
+                $this->rescheduleService->notifyRescheduleSuccess($resultingBookings);
+
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Status pembayaran berhasil diverifikasi di MySQL',
+                    'booking' => $booking,
+                    'bookings' => $resultingBookings->values(),
+                    'split_count' => $resultingBookings->count(),
+                ]);
+            }
+
             $booking->status = $incomingStatus;
             if (!empty($validated['metode_pembayaran'])) {
                 $booking->metode_pembayaran = $validated['metode_pembayaran'];
             }
-
-            if ($incomingStatus === 'rescheduled' && ($booking->reschedule_check_in || !empty($booking->reschedule_dates))) {
-                $newNights = $booking->rescheduleNightDates();
-                if (!empty($newNights)) {
-                    $ranges = ReservationAvailability::groupContiguousRanges($newNights);
-                    $booking->booked_dates = count($ranges) > 1 ? $newNights : null;
-                    $booking->check_in_date = $newNights[0];
-                    $booking->check_out_date = Carbon::parse(end($newNights))->addDay()->format('Y-m-d');
-                    $booking->malam = count($newNights);
-                } else {
-                    $booking->check_in_date = $booking->reschedule_check_in;
-                    $booking->check_out_date = $booking->reschedule_check_out;
-                }
-                $booking->reschedule_check_in = null;
-                $booking->reschedule_check_out = null;
-                $booking->reschedule_dates = null;
-            }
-
             $booking->save();
 
             if ($incomingStatus === 'failed') {
                 $this->forgetDraftFromSession($request, $booking->no_pesanan);
             }
 
-            if ($incomingStatus === 'rescheduled') {
-                if ($isAdmin) {
-                    \App\Models\ActivityLog::log('Menyetujui pengajuan reschedule pesanan #' . $booking->no_pesanan);
-                }
-
-                $pdfContent = null;
-                try {
-                    $booking->loadMissing(['accommodation', 'corporatePackage']);
-                    $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.invoice', ['booking' => $booking])->setPaper('a4', 'portrait');
-                    $pdfContent = $pdf->output();
-
-                    $invoicesDir = public_path('invoices');
-                    if (!file_exists($invoicesDir)) {
-                        @mkdir($invoicesDir, 0755, true);
-                    }
-                    @file_put_contents($invoicesDir . '/Invoice_' . $booking->no_pesanan . '.pdf', $pdfContent);
-                    Log::info('PDF Invoice reschedule generated for #' . $booking->no_pesanan);
-                } catch (Exception $pdfEx) {
-                    Log::error('Gagal membuat PDF reschedule untuk pesanan ' . $booking->no_pesanan . ': ' . $pdfEx->getMessage());
-                }
-
-                if (!empty($booking->pemesan_email)) {
-                    try {
-                        Mail::to($booking->pemesan_email)->send(new BookingSuccessMail($booking, $pdfContent, true));
-                        Log::info('Email konfirmasi reschedule BERHASIL dikirim ke ' . $booking->pemesan_email . ' untuk pesanan #' . $booking->no_pesanan);
-                    } catch (Exception $mailEx) {
-                        Log::error('Gagal mengirim email konfirmasi reschedule untuk pesanan ' . $booking->no_pesanan . ': ' . $mailEx->getMessage());
-                    }
-                }
-
-                try {
-                    WhatsAppService::sendRescheduleApproved($booking);
-                } catch (Exception $waEx) {
-                    Log::error('Gagal mengirim WhatsApp reschedule untuk pesanan ' . $booking->no_pesanan . ': ' . $waEx->getMessage());
-                }
-            } elseif ($incomingStatus === 'reschedule_rejected') {
+            if ($incomingStatus === 'reschedule_rejected') {
                 if ($isAdmin) {
                     \App\Models\ActivityLog::log('Menolak pengajuan reschedule pesanan #' . $booking->no_pesanan);
                 }
@@ -1577,22 +1617,6 @@ class ReservasiController extends Controller
     private function draftSessionKey(bool $isCorporate, int $targetId, string $checkInYmd, int $malam): string
     {
         return 'overview_drafts.' . ($isCorporate ? 'corp' : 'unit') . "_{$targetId}_{$checkInYmd}_{$malam}";
-    }
-
-    private function lockInventoryScope(array $scope): void
-    {
-        if (!empty($scope['accommodation_ids'])) {
-            Accommodation::whereIn('id', $scope['accommodation_ids'])
-                ->orderBy('id')
-                ->lockForUpdate()
-                ->get(['id']);
-        }
-        if (!empty($scope['corporate_package_ids'])) {
-            CorporatePackage::whereIn('id', $scope['corporate_package_ids'])
-                ->orderBy('id')
-                ->lockForUpdate()
-                ->get(['id']);
-        }
     }
 
     private function findReusablePendingBooking(

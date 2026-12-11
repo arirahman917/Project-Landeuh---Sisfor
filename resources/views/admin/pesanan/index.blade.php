@@ -79,12 +79,15 @@
             </select>
             <iconify-icon icon="lucide:chevron-down" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none"></iconify-icon>
         </div>
-        <button id="btnSortMalam"
-            class="flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm text-[#fdf6e3]
-                   bg-gradient-to-r from-[#2d4a2d] to-[#3d6b3d] hover:from-[#3d6b3d] hover:to-[#4a824a]
-                   shadow-md transition-all active:scale-[0.98]">
-            Malam <iconify-icon icon="lucide:arrow-up-down" class="text-sm"></iconify-icon>
-        </button>
+        <div class="relative">
+            <select id="sortPesanan" class="appearance-none pl-4 pr-10 py-2.5 rounded-xl border border-stone-200 bg-white/80 text-stone-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition shadow-sm hover:border-amber-300">
+                <option value="tanggal-desc" selected>Urutkan: Tanggal Memesan Terbaru</option>
+                <option value="tanggal-asc">Urutkan: Tanggal Memesan Terlama</option>
+                <option value="malam-asc">Urutkan: Malam Terpendek</option>
+                <option value="malam-desc">Urutkan: Malam Terpanjang</option>
+            </select>
+            <iconify-icon icon="lucide:chevron-down" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none"></iconify-icon>
+        </div>
         <div class="flex-1"></div>
         <button onclick="openModalCetakPdfPesanan()"
             class="flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm text-[#fdf6e3]
@@ -200,10 +203,44 @@
     const PER_PAGE = 10;
     let currentPage = 1;
     let filteredData = [...PESANAN_DATA];
-    let sortAsc = true;
-    let isSortedMalam = false;
+    let sortMode = 'tanggal-desc';
 
     function fmt(n) { return Number(n).toLocaleString('id-ID'); }
+
+    function formatCategoryBadges(p) {
+        if (p.isSamePrice || !p.categoryCounts) return '';
+        const meta = [
+            { key: 'weekday', label: 'Weekday', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+            { key: 'weekend', label: 'Weekend', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+            { key: 'highseason', label: 'Highseason', cls: 'bg-red-50 text-red-700 border-red-200' },
+        ];
+        const pills = meta
+            .filter(m => Number(p.categoryCounts[m.key] || 0) > 0)
+            .map(m => `<span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold border ${m.cls}">${m.label}: ${p.categoryCounts[m.key]}</span>`);
+        return pills.length > 0 ? `<div class="flex flex-wrap justify-center gap-1 mt-1">${pills.join('')}</div>` : '';
+    }
+
+    function sortFilteredData() {
+        filteredData.sort((a, b) => {
+            if (sortMode === 'tanggal-asc') {
+                const tsDiff = (Number(a.createdAtTs) || 0) - (Number(b.createdAtTs) || 0);
+                if (tsDiff !== 0) return tsDiff;
+                const grpDiff = (Number(a.groupOrderId) || Number(a.id) || 0) - (Number(b.groupOrderId) || Number(b.id) || 0);
+                if (grpDiff !== 0) return grpDiff;
+                const ciCmp = String(a.checkInRaw || '').localeCompare(String(b.checkInRaw || ''));
+                if (ciCmp !== 0) return ciCmp;
+                return (Number(a.id) || 0) - (Number(b.id) || 0);
+            }
+            if (sortMode === 'malam-asc') {
+                const mDiff = (Number(a.malam) || 0) - (Number(b.malam) || 0);
+                if (mDiff !== 0) return mDiff;
+            } else if (sortMode === 'malam-desc') {
+                const mDiff = (Number(b.malam) || 0) - (Number(a.malam) || 0);
+                if (mDiff !== 0) return mDiff;
+            }
+            return (Number(a.defaultOrder) || 0) - (Number(b.defaultOrder) || 0);
+        });
+    }
 
     function statusBadge(s) {
         if (s === 'rescheduled') return '<span class="inline-block px-2.5 py-1 rounded-full text-[11px] font-bold bg-purple-100 text-purple-700">Reschedule</span>';
@@ -266,7 +303,10 @@
                 </td>
                 <td class="px-3 py-3 text-stone-800 font-medium text-xs">${p.namaTamu}</td>
                 <td class="px-3 py-3 text-stone-700 text-xs">${p.akomodasi}<br><span class="text-stone-400">${p.akomodasiCap}</span></td>
-                <td class="px-3 py-3 text-center text-stone-800 font-semibold text-xs">${p.malam} malam</td>
+                <td class="px-3 py-3 text-center text-stone-800 font-semibold text-xs">
+                    <div>${p.malam} malam</div>
+                    ${formatCategoryBadges(p)}
+                </td>
                 <td class="px-3 py-3 text-stone-700 text-xs leading-relaxed">
                     ${p.isContiguous === false && p.scheduleSummary ? `<span class="font-medium">${p.scheduleSummary}</span>` : `${p.checkin} —<br>${p.checkout}`}
                 </td>
@@ -382,9 +422,7 @@
             return matchSearch && matchBulan && matchTahun && matchJenis;
         });
 
-        if (isSortedMalam) {
-            filteredData.sort((a, b) => sortAsc ? a.malam - b.malam : b.malam - a.malam);
-        }
+        sortFilteredData();
 
         currentPage = 1;
         render();
@@ -395,11 +433,11 @@
     document.getElementById('filterTahunBooking').addEventListener('change', applyFilters);
     document.getElementById('filterJenisLayanan').addEventListener('change', applyFilters);
 
-    // ── Sort by Malam ──────────────────────────────────────────
-    document.getElementById('btnSortMalam').addEventListener('click', function() {
-        isSortedMalam = true;
-        sortAsc = !sortAsc;
-        filteredData.sort((a, b) => sortAsc ? a.malam - b.malam : b.malam - a.malam);
+    // ── Sort Selector ──────────────────────────────────────────
+    document.getElementById('sortPesanan').addEventListener('change', function() {
+        sortMode = this.value || 'tanggal-desc';
+        sortFilteredData();
+        currentPage = 1;
         render();
     });
 
@@ -475,11 +513,12 @@
             if (p.status === 'reschedule_rejected') displayStatus = 'Sukses / Lunas (Ajuan Reschedule Ditolak)';
             if (p.status === 'pending') displayStatus = 'Belum Dibayar';
             
+            const scheduleTxt = (p.isContiguous === false && p.scheduleSummary) ? p.scheduleSummary : `${p.checkin} — ${p.checkout}`;
             return `<tr>
                 <td>${i+1}</td><td>${p.noPesanan}</td>
                 <td>${p.pemesanNama}<br>${p.pemesanTelp}</td>
                 <td>${p.namaTamu}</td><td>${p.akomodasi}</td>
-                <td>${p.malam} mlm</td><td>${p.checkin} — ${p.checkout}</td>
+                <td>${p.malam} mlm</td><td>${scheduleTxt}</td>
                 <td>${p.tanggalDipesan}</td>
                 <td style="text-align:right">${fmt(p.total)}</td><td>${p.metode}</td>
                 <td>${displayStatus}</td>

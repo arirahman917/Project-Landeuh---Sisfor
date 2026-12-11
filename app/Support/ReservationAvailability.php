@@ -52,6 +52,25 @@ class ReservationAvailability
     }
 
     /**
+     * Lock all inventory records in the resolved scope inside an active DB transaction.
+     */
+    public static function lockInventoryScope(array $scope): void
+    {
+        if (!empty($scope['accommodation_ids'])) {
+            Accommodation::whereIn('id', $scope['accommodation_ids'])
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get(['id']);
+        }
+        if (!empty($scope['corporate_package_ids'])) {
+            CorporatePackage::whereIn('id', $scope['corporate_package_ids'])
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get(['id']);
+        }
+    }
+
+    /**
      * Normalize an array of dates into sorted unique 'Y-m-d' strings.
      *
      * @param  iterable<mixed>  $dates
@@ -161,7 +180,10 @@ class ReservationAvailability
 
         $weSetting = $settings->firstWhere('type', 'weekend');
         if ($weSetting && $weSetting->dates) {
-            if (str_contains($weSetting->dates, $dateStr) || str_contains($weSetting->dates, $dayName)) {
+            $altDayName = $date->dayOfWeek === 5 ? 'Jumat' : $dayName;
+            if (str_contains($weSetting->dates, $dateStr)
+                || str_contains($weSetting->dates, $dayName)
+                || str_contains($weSetting->dates, $altDayName)) {
                 return 'weekend';
             }
         }
