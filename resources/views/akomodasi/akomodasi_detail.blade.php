@@ -135,14 +135,14 @@
 </style>
 
 {{-- Price Info Modal --}}
-<div id="priceInfoModalOverlay" class="price-info-modal-overlay" onclick="closePriceInfoModal(event)">
+<div id="priceInfoModalOverlay" class="price-info-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="priceInfoModalTitle" onclick="closePriceInfoModal(event)">
     <div class="price-info-modal" onclick="event.stopPropagation()">
         <div class="flex items-center justify-between mb-4">
-            <h3 class="text-base font-bold text-gray-900">Detail Harga</h3>
-            <button onclick="closePriceInfoModal()" class="w-7 h-7 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500 transition">&times;</button>
+            <h3 id="priceInfoModalTitle" class="text-base font-bold text-gray-900">Detail Harga</h3>
+            <button type="button" onclick="closePriceInfoModal()" aria-label="Tutup detail harga" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-600 hover:text-gray-900 transition cursor-pointer">&times;</button>
         </div>
         <div id="priceInfoModalContent"></div>
-        <div class="text-[10px] text-gray-400 mt-3 text-right italic">/kamar/malam</div>
+        <div class="text-[11px] text-gray-600 mt-3 text-right italic">/kamar/malam</div>
     </div>
 </div>
 
@@ -311,9 +311,9 @@
             startDate = new Date(cardDates[0]);
         }
         const type = getDateType(startDate);
-        if (type === 'highseason') return { price: Number(item.hargaHighseason), label: 'Highseason', color: '#8b0000' };
-        if (type === 'weekend') return { price: Number(item.hargaWeekend), label: 'Weekend', color: '#b8860b' };
-        return { price: Number(item.hargaWeekday), label: 'Weekday', color: '#3a523a' };
+        if (type === 'highseason') return { price: Number(item.hargaHighseason), label: 'Highseason', color: '#dc2626' };
+        if (type === 'weekend') return { price: Number(item.hargaWeekend), label: 'Weekend', color: '#c2410c' };
+        return { price: Number(item.hargaWeekday), label: 'Weekday', color: '#15803d' };
     }
 
     function parseLocalNoon(val) {
@@ -413,26 +413,26 @@
         const content = document.getElementById('priceInfoModalContent');
         content.innerHTML = `
             <div class="price-info-row">
-                <div class="price-info-dot" style="background:#f97316"></div>
+                <div class="price-info-dot" style="background:#16a34a"></div>
                 <div>
-                    <div class="price-info-label" style="color:#f97316">Weekday</div>
-                    <div class="price-info-breakfast text-gray-400">Tanpa Breakfast</div>
+                    <div class="price-info-label" style="color:#15803d">Weekday</div>
+                    <div class="price-info-breakfast text-gray-600">Tanpa Breakfast</div>
                 </div>
-                <div class="price-info-price text-gray-600">${fmt(item.hargaWeekday)}</div>
+                <div class="price-info-price text-gray-700">${fmt(item.hargaWeekday)}</div>
             </div>
             <div class="price-info-row">
-                <div class="price-info-dot" style="background:#3b82f6"></div>
+                <div class="price-info-dot" style="background:#ea580c"></div>
                 <div>
-                    <div class="price-info-label" style="color:#3b82f6">Weekend</div>
-                    <div class="price-info-breakfast text-gray-500">Free Breakfast ${pax} pax</div>
+                    <div class="price-info-label" style="color:#c2410c">Weekend</div>
+                    <div class="price-info-breakfast text-gray-600">Free Breakfast ${pax} pax</div>
                 </div>
                 <div class="price-info-price text-gray-900">${fmt(item.hargaWeekend)}</div>
             </div>
             <div class="price-info-row">
-                <div class="price-info-dot" style="background:#ef4444"></div>
+                <div class="price-info-dot" style="background:#dc2626"></div>
                 <div>
-                    <div class="price-info-label" style="color:#ef4444">Highseason</div>
-                    <div class="price-info-breakfast text-gray-500">Free Breakfast ${pax} pax</div>
+                    <div class="price-info-label" style="color:#dc2626">Highseason</div>
+                    <div class="price-info-breakfast text-gray-600">Free Breakfast ${pax} pax</div>
                 </div>
                 <div class="price-info-price text-gray-900">${fmt(item.hargaHighseason)}</div>
             </div>
@@ -643,7 +643,9 @@
                                 <span id="rate-badge-${item.id}" class="text-[9px] font-bold text-white px-1.5 py-0.5 rounded shadow-xs whitespace-nowrap" style="background-color:${getActiveRate(item).color}">${getActiveRate(item).label}</span>
                             </div>
                             <div class="flex items-center gap-1 sm:gap-1.5 mt-0.5 whitespace-nowrap">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-gray-400 cursor-pointer hover:text-[#B5793A] transition shrink-0" fill="currentColor" viewBox="0 0 24 24" onclick="openPriceInfoModal(${item.id})"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+                                <button type="button" onclick="openPriceInfoModal(${item.id})" aria-label="Lihat detail harga ${item.judul}" class="p-1 -m-1 rounded-full text-gray-500 hover:text-[#B5793A] transition shrink-0 cursor-pointer inline-flex items-center justify-center">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+                                </button>
                                 <div id="price-val-${item.id}" class="text-lg sm:text-xl md:text-2xl lg:text-3xl font-extrabold text-[#e53e3e] leading-tight whitespace-nowrap">${fmt(calculateDynamicTotal(item, window.akoMalamState[item.id] || 1))}</div>
                             </div>
                             <div class="text-[9px] text-gray-400 italic mt-0.5">Total Harga</div>
@@ -1315,7 +1317,9 @@
         syncRealtimeAkomodasi(false);
     });
     document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') window.closeRealtimeSlotModal();
+        if (e.key !== 'Escape') return;
+        window.closePriceInfoModal();
+        window.closeRealtimeSlotModal();
     });
 })();
 </script>

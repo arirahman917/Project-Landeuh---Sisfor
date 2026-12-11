@@ -562,7 +562,9 @@
                         <div class="corp-per-pax" style="margin-bottom: 0.1rem;">Rp {{ number_format($pkg->harga_weekday,0,',','.') }}/pax/malam</div>
                         <div style="display: flex; align-items: center; gap: 0.5rem;">
                             <div class="corp-total-price" id="price-{{ $k }}">Rp {{ number_format(($pkg->harga_weekday ?? 0) * 25, 0, ',', '.') }}</div>
-                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-gray-400 cursor-pointer hover:text-[#3a523a] transition" fill="currentColor" viewBox="0 0 24 24" onclick="openCorpPriceInfo('{{ addslashes($pkg->judul) }}', {{ $pkg->harga_weekday ?? 0 }}, {{ $pkg->harga_weekend ?? 0 }}, {{ $pkg->harga_highseason ?? 0 }})"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+                            <button type="button" onclick="openCorpPriceInfo('{{ addslashes($pkg->judul) }}', {{ $pkg->harga_weekday ?? 0 }}, {{ $pkg->harga_weekend ?? 0 }}, {{ $pkg->harga_highseason ?? 0 }})" aria-label="Lihat detail harga {{ $pkg->judul }}" class="p-1 -m-1 rounded-full text-gray-500 hover:text-[#3a523a] transition cursor-pointer inline-flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+                            </button>
                         </div>
                         <div class="corp-est">Estimasi total pemesanan</div>
                         <div class="corp-formula" id="formula-{{ $k }}">25 pax × 1 malam × Rp {{ number_format($pkg->harga_weekday,0,',','.') }}</div>
@@ -638,14 +640,14 @@
 </div>
 
 <!-- Price Info Modal -->
-<div id="corpPriceInfoOverlay" class="fixed inset-0 z-[99999] bg-black/50 flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-200" onclick="closeCorpPriceInfo()">
+<div id="corpPriceInfoOverlay" class="fixed inset-0 z-[99999] bg-black/50 flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-200" role="dialog" aria-modal="true" aria-labelledby="corpPriceModalHeading" onclick="closeCorpPriceInfo()">
     <div class="bg-white rounded-2xl p-6 shadow-2xl max-w-sm w-[90%] transform scale-95 transition-transform duration-200" id="corpPriceInfoModal" onclick="event.stopPropagation()">
         <div class="flex items-center justify-between mb-4">
-            <h3 class="text-base font-bold text-gray-900">Detail Harga <span id="corpPriceModalTitle" class="font-normal text-gray-500 text-sm"></span></h3>
-            <button onclick="closeCorpPriceInfo()" class="w-7 h-7 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500 transition cursor-pointer">&times;</button>
+            <h3 id="corpPriceModalHeading" class="text-base font-bold text-gray-900">Detail Harga <span id="corpPriceModalTitle" class="font-normal text-gray-600 text-sm"></span></h3>
+            <button type="button" onclick="closeCorpPriceInfo()" aria-label="Tutup detail harga" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-600 hover:text-gray-900 transition cursor-pointer">&times;</button>
         </div>
         <div id="corpPriceInfoContent"></div>
-        <div class="text-[10px] text-gray-400 mt-3 text-right italic">/pax/malam</div>
+        <div class="text-[11px] text-gray-600 mt-3 text-right italic">/pax/malam</div>
     </div>
 </div>
 
@@ -994,18 +996,18 @@
         if (elContent) {
             elContent.innerHTML = `
                 <div class="flex items-center gap-3 py-2.5 border-b border-gray-100">
-                    <div class="w-2 h-2 rounded-full shrink-0 bg-orange-500"></div>
-                    <div class="font-semibold text-sm w-24 text-orange-600">Weekday</div>
+                    <div class="w-2.5 h-2.5 rounded-full shrink-0 bg-green-600"></div>
+                    <div class="font-semibold text-sm w-24 text-green-700">Weekday</div>
                     <div class="font-bold text-sm flex-1 text-right text-gray-800">${fmtRp(hw)}</div>
                 </div>
                 <div class="flex items-center gap-3 py-2.5 border-b border-gray-100">
-                    <div class="w-2 h-2 rounded-full shrink-0 bg-blue-500"></div>
-                    <div class="font-semibold text-sm w-24 text-blue-600">Weekend</div>
+                    <div class="w-2.5 h-2.5 rounded-full shrink-0 bg-orange-600"></div>
+                    <div class="font-semibold text-sm w-24 text-orange-700">Weekend</div>
                     <div class="font-bold text-sm flex-1 text-right text-gray-800">${fmtRp(hwe)}</div>
                 </div>
                 <div class="flex items-center gap-3 py-2.5">
-                    <div class="w-2 h-2 rounded-full shrink-0 bg-red-500"></div>
-                    <div class="font-semibold text-sm w-24 text-red-600">Highseason</div>
+                    <div class="w-2.5 h-2.5 rounded-full shrink-0 bg-red-600"></div>
+                    <div class="font-semibold text-sm w-24 text-red-700">Highseason</div>
                     <div class="font-bold text-sm flex-1 text-right text-gray-800">${fmtRp(hhs)}</div>
                 </div>
             `;
@@ -1589,6 +1591,15 @@
             }
         });
     };
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            var overlay = document.getElementById('corpPriceInfoOverlay');
+            if (overlay && overlay.classList.contains('opacity-100')) {
+                window.closeCorpPriceInfo();
+            }
+        }
+    });
 
     document.getElementById('corpLb').addEventListener('click',function(e){
         if(e.target===this) closeLb();

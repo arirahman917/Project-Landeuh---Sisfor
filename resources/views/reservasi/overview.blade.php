@@ -751,11 +751,11 @@ function closeValidationModal() {
             const mNamesFull = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
             const formattedDate = `${d.getDate()} ${mNamesFull[d.getMonth()]}`;
             
-            let fontColor = '#f97316'; // Weekday (Orange)
+            let fontColor = '#15803d'; // Weekday (Hijau)
             if (night.label === 'Weekend') {
-                fontColor = '#3b82f6'; // Weekend (Blue)
+                fontColor = '#c2410c'; // Weekend (Oranye)
             } else if (night.label === 'Highseason') {
-                fontColor = '#ef4444'; // Highseason (Red)
+                fontColor = '#b91c1c'; // Highseason (Merah)
             }
             
             breakdown += `
