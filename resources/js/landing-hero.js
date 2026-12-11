@@ -56,6 +56,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 // Highlight check-in date as blue circle
                 setTimeout(() => {
+                    if (!instance.selectedDates || instance.selectedDates.length !== 1) return;
                     const days = instance.calendarContainer.querySelectorAll('.flatpickr-day');
                     days.forEach(day => {
                         if (day.dateObj) {
@@ -109,9 +110,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 updateHeroFpFooter(instance, selectedDates);
             },
             onChange: function(selectedDates, dateStr, instance) {
+                if (selectedDates.length === 2
+                    && selectedDates[0].getFullYear() === selectedDates[1].getFullYear()
+                    && selectedDates[0].getMonth() === selectedDates[1].getMonth()
+                    && selectedDates[0].getDate() === selectedDates[1].getDate()) {
+                    instance.clear(true, false);
+                    return;
+                }
+
                 updateHeroFpFooter(instance, selectedDates);
 
-                if (selectedDates.length === 1) {
+                if (selectedDates.length === 0) {
+                    dateInput.value = '';
+                } else if (selectedDates.length === 1) {
                     dateInput.value = fmtInputDisplay(selectedDates);
                 } else if (selectedDates.length === 2) {
                     dateInput.value = fmtInputDisplay(selectedDates);

@@ -9,6 +9,13 @@ const LIBUR_NASIONAL = [
     '2026-06-01', '2026-08-17', '2026-12-25',
 ];
 
+function isSameCalendarDay(a, b) {
+    if (!a || !b) return false;
+    return a.getFullYear() === b.getFullYear()
+        && a.getMonth() === b.getMonth()
+        && a.getDate() === b.getDate();
+}
+
 function toIsoDate(d) {
     const year = d.getFullYear();
     const month = String(d.getMonth() + 1).padStart(2, '0');
@@ -49,6 +56,7 @@ function updateHeroFpFooter(instance, selectedDates) {
         if (outVal) outVal.innerText = 'Pilih Check-out';
 
         setTimeout(() => {
+            if (!instance.selectedDates || instance.selectedDates.length !== 1) return;
             const days = instance.calendarContainer.querySelectorAll('.flatpickr-day');
             const targetTime = new Date(selectedDates[0]).setHours(0, 0, 0, 0);
             days.forEach((day) => {
@@ -96,6 +104,11 @@ export function mountHeroDatepicker(dateInput, openImmediately = false) {
             updateHeroFpFooter(instance, selectedDates);
         },
         onChange(selectedDates, _dateStr, instance) {
+            if (selectedDates.length === 2 && isSameCalendarDay(selectedDates[0], selectedDates[1])) {
+                instance.clear(true, false);
+                return;
+            }
+
             updateHeroFpFooter(instance, selectedDates);
             dateInput.value = fmtInputDisplay(selectedDates);
             dateInput.dataset.isoRange = selectedDates.map(toIsoDate).join(' to ');

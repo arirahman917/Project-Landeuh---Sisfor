@@ -1294,6 +1294,7 @@
             if (outVal) outVal.innerText = 'Pilih Check-out';
 
             setTimeout(function() {
+                if (!instance.selectedDates || instance.selectedDates.length !== 1) return;
                 var days = instance.calendarContainer.querySelectorAll('.flatpickr-day');
                 days.forEach(function(day) {
                     if (day.dateObj) {
@@ -1399,6 +1400,7 @@
         fp = flatpickr(input,{
             mode:'range',
             minDate:'today',
+            closeOnSelect:false,
             positionElement: btn,
             position: window.innerWidth > 768 ? 'top left' : 'auto',
             showMonths: window.innerWidth>768?2:1,
@@ -1412,8 +1414,11 @@
                     var cur = new Date(d);
                     cur.setHours(0, 0, 0, 0);
 
-                    if (cur <= start) {
+                    if (cur < start) {
                         return true;
+                    }
+                    if (cur.getTime() === start.getTime()) {
+                        return isDayBooked(t, d);
                     }
 
                     for (var check = new Date(start); check < cur; check.setDate(check.getDate() + 1)) {
@@ -1442,11 +1447,26 @@
                 syncRealtimeCorporate(false);
             },
             onChange:function(sel, dateStr, instance){
+                if (sel.length === 2
+                    && sel[0].getFullYear() === sel[1].getFullYear()
+                    && sel[0].getMonth() === sel[1].getMonth()
+                    && sel[0].getDate() === sel[1].getDate()) {
+                    instance.clear(true, false);
+                    return;
+                }
+
                 if (window.updateFpPopupFooter) {
                     window.updateFpPopupFooter(instance, sel);
                 }
 
-                if (sel.length === 1) {
+                if (sel.length === 0) {
+                    dateState[t] = null;
+                    nightState[t] = 1;
+                    if (txtEl) txtEl.textContent = 'Sesuaikan Tanggal';
+                    if (nEl) nEl.innerHTML = '<iconify-icon icon="lucide:moon" style="font-size:.8rem"></iconify-icon> 1 Malam';
+                    syncCorporateCardUi(t);
+                    updatePrice(t);
+                } else if (sel.length === 1) {
                     if (txtEl) txtEl.textContent = 'In: ' + sel[0].toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
                 } else if (sel.length === 2) {
                     dateState[t]=sel;
@@ -1458,7 +1478,11 @@
                     if (nEl) nEl.innerHTML='<iconify-icon icon="lucide:moon" style="font-size:.8rem"></iconify-icon> '+nights+' Malam';
                     syncCorporateCardUi(t);
                     updatePrice(t);
-                    setTimeout(function(){ fp.close(); },300);
+                    setTimeout(function(){
+                        if (fp.selectedDates.length === 2 && fp.isOpen) {
+                            fp.close();
+                        }
+                    },300);
                 }
             }
         });

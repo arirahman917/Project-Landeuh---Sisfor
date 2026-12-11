@@ -502,6 +502,7 @@
 
             // Actively highlight selected check-in date as blue circle
             setTimeout(() => {
+                if (!instance.selectedDates || instance.selectedDates.length !== 1) return;
                 const days = instance.calendarContainer.querySelectorAll('.flatpickr-day');
                 days.forEach(day => {
                     if (day.dateObj) {
@@ -685,6 +686,7 @@
             fp = flatpickr(input, {
                 mode: "range",
                 minDate: "today",
+                closeOnSelect: false,
                 showMonths: window.innerWidth > 768 ? 2 : 1,
                 defaultDate: preselected,
                 positionElement: btn,
@@ -699,8 +701,11 @@
                             const cur = new Date(date);
                             cur.setHours(0, 0, 0, 0);
 
-                            if (cur <= start) {
+                            if (cur < start) {
                                 return true;
+                            }
+                            if (cur.getTime() === start.getTime()) {
+                                return window.isDateFullyBooked(item, date);
                             }
 
                             for (let d = new Date(start); d < cur; d.setDate(d.getDate() + 1)) {
@@ -749,6 +754,14 @@
                     syncRealtimeAkomodasi(false);
                 },
                 onChange: function(selectedDates, dateStr, instance) {
+                    if (selectedDates.length === 2
+                        && selectedDates[0].getFullYear() === selectedDates[1].getFullYear()
+                        && selectedDates[0].getMonth() === selectedDates[1].getMonth()
+                        && selectedDates[0].getDate() === selectedDates[1].getDate()) {
+                        instance.clear(true, false);
+                        return;
+                    }
+
                     if (window.updateFpPopupFooter) {
                         window.updateFpPopupFooter(instance, selectedDates);
                     }
@@ -757,7 +770,22 @@
                     const inTxt = document.getElementById(`checkin-txt-${item.id}`);
                     const outTxt = document.getElementById(`checkout-txt-${item.id}`);
 
-                    if (selectedDates.length === 1) {
+                    if (selectedDates.length === 0) {
+                        delete window.akoDateState[item.id];
+                        window.akoMalamState[item.id] = 1;
+                        if (badge) {
+                            badge.classList.add('hidden');
+                            badge.classList.remove('flex');
+                        }
+                        if (inTxt) inTxt.innerText = '-';
+                        if (outTxt) outTxt.innerText = '-';
+                        const disp = document.getElementById(`date-text-${item.id}`);
+                        if (disp) disp.innerText = 'Belum pilih tanggal';
+                        const btnTxt = document.getElementById(`btn-dates-text-${item.id}`);
+                        if (btnTxt) btnTxt.innerText = 'Sesuaikan Tanggal';
+                        item._isBooked = false;
+                        updateAllPrices();
+                    } else if (selectedDates.length === 1) {
                         if (badge) {
                             badge.classList.remove('hidden');
                             badge.classList.add('flex');
@@ -799,7 +827,11 @@
 
                         updateAllPrices();
 
-                        setTimeout(() => { instance.close(); }, 300);
+                        setTimeout(() => {
+                            if (instance.selectedDates.length === 2 && instance.isOpen) {
+                                instance.close();
+                            }
+                        }, 300);
                     }
                 },
             });
