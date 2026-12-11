@@ -45,7 +45,7 @@ class TanggalController extends Controller
                 if (!empty($hs['name']) || !empty($hs['dates'])) {
                     DateSetting::create([
                         'type' => 'highseason',
-                        'name' => $hs['name'] ?? 'Periode Baru',
+                        'name' => trim((string) ($hs['name'] ?? '')) ?: 'Periode Baru',
                         'dates' => $hs['dates'] ?? '',
                     ]);
                 }
@@ -60,7 +60,7 @@ class TanggalController extends Controller
                 if (!empty($ll['name']) || !empty($ll['dates'])) {
                     DateSetting::create([
                         'type' => 'libur_landeuh',
-                        'name' => $ll['name'] ?? 'Periode Libur',
+                        'name' => trim((string) ($ll['name'] ?? '')) ?: 'Periode Libur',
                         'dates' => $ll['dates'] ?? '',
                     ]);
                 }

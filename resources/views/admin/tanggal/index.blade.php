@@ -24,17 +24,20 @@
         <input type="hidden" id="editTgl_idx">
         <div class="px-5 sm:px-8 pt-5 pb-3">
             <div id="editTgl_nameWrap" class="mb-4 hidden">
-                <label class="block text-xs font-semibold text-stone-600 mb-1.5 tracking-wider uppercase">Nama Periode</label>
+                <label for="editTgl_name" class="block text-xs font-semibold text-stone-600 mb-1.5 tracking-wider uppercase">Nama Periode</label>
                 <input type="text" id="editTgl_name"
                     class="w-full px-4 py-2.5 rounded-xl border border-stone-200 bg-white/80 text-stone-800 text-sm
                            focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition"/>
             </div>
             
-            <label class="block text-xs font-semibold text-stone-600 mb-1.5 tracking-wider uppercase">Teks Manual (Opsional)</label>
-            <input type="text" id="editTgl_nonDates"
-                class="w-full px-4 py-2.5 mb-4 rounded-xl border border-stone-200 bg-white/80 text-stone-800 text-sm
-                       focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition"
-                placeholder="Misal: Jum'at, Sabtu (Pisahkan dengan koma)"/>
+            <label for="editTgl_nonDates" class="block text-xs font-semibold text-stone-600 mb-1.5 tracking-wider uppercase">Teks Manual (Opsional)</label>
+            <div class="mb-4 flex items-center gap-2.5 w-full px-4 sm:px-5 py-3.5 rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50/50 hover:bg-amber-100/50 focus-within:bg-amber-50/90 focus-within:border-amber-400 focus-within:ring-2 focus-within:ring-amber-300/60 transition shadow-sm cursor-text"
+                 onclick="document.getElementById('editTgl_nonDates').focus()">
+                <iconify-icon icon="lucide:pencil" class="text-lg sm:text-xl text-amber-700 shrink-0 pointer-events-none" aria-hidden="true"></iconify-icon>
+                <input type="text" id="editTgl_nonDates"
+                    class="w-full bg-transparent text-amber-900 placeholder:text-amber-700/70 text-xs sm:text-base font-bold placeholder:font-normal leading-6 focus:outline-none"
+                    placeholder="Misal: Jum'at, Sabtu (Pisahkan dengan koma)"/>
+            </div>
 
             <label class="block text-xs font-semibold text-stone-600 mb-1.5 tracking-wider uppercase">Pilih Tanggal</label>
             <div class="mb-5">
@@ -395,6 +398,7 @@
             nameWrap.classList.add('hidden');
             datesStr = TANGGAL_DATA.weekend.dates;
         } else if (key === 'highseason') {
+            nameInput.placeholder = 'Misal: Libur Natal & Tahun Baru';
             if (idx === 'new') {
                 title.textContent = 'Tambah Highseason';
                 nameWrap.classList.remove('hidden');
@@ -408,10 +412,11 @@
                 datesStr = h.dates;
             }
         } else if (key === 'libur_landeuh') {
+            nameInput.placeholder = 'Misal: Libur Lebaran/Tahun Baru';
             if (idx === 'new') {
                 title.textContent = 'Tambah Libur Landeuh';
                 nameWrap.classList.remove('hidden');
-                nameInput.value = 'Libur Lebaran/Tahun Baru';
+                nameInput.value = '';
                 datesStr = '';
             } else {
                 const ll = TANGGAL_DATA.libur_landeuh[idx];
@@ -431,6 +436,7 @@
         });
         
         document.getElementById('editTgl_nonDates').value = nonDatesArr.join(', ');
+        document.getElementById('editTgl_dates').value = datesArr.join(', ');
         
         if (window.editFp) window.editFp.destroy();
         window.editFp = flatpickr("#btnOpenKalender", {
@@ -457,6 +463,20 @@
     window.saveModalTanggal = function() {
         const key = document.getElementById('editTgl_key').value;
         const idx = document.getElementById('editTgl_idx').value;
+
+        if (key === 'highseason' || key === 'libur_landeuh') {
+            const name = document.getElementById('editTgl_name').value.trim();
+            if (!name) {
+                showAdminAlertModal({
+                    type: 'warning',
+                    title: 'Nama Periode Belum Diisi',
+                    message: 'Mohon isi nama periode atau alasan terlebih dahulu sebelum menyimpan.',
+                    buttonText: 'Isi Nama Periode',
+                    focusTarget: 'editTgl_name'
+                });
+                return;
+            }
+        }
         
         let nonDates = document.getElementById('editTgl_nonDates').value.trim();
         let pickedDates = document.getElementById('editTgl_dates').value.trim();
