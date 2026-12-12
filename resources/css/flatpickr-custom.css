@@ -236,3 +236,42 @@
 .flatpickr-day {
     border-radius: 9999px !important;
 }
+
+.fp-custom-footer {
+    padding: 8px 12px;
+    background: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+    font-size: 11px;
+    color: #334155;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border-bottom-left-radius: 8px;
+    border-bottom-right-radius: 8px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.fp-footer-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.fp-in-label {
+    color: #059669;
+    font-weight: 700;
+}
+
+.fp-out-label {
+    color: #d97706;
+    font-weight: 700;
+}
+
+.fp-in-val,
+.fp-out-val {
+    color: #0f172a;
+    font-weight: 700;
+}

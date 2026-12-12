@@ -3,7 +3,7 @@
      Menggantikan native <select> agar tampil modern & konsisten
      di desktop maupun handphone (anti-clipping di dalam modal).
      ============================================================ --}}
-<style>
+<style nonce="{{ $cspNonce ?? '' }}">
 .landeuh-select-trigger {
     width: 100%;
     display: flex;
@@ -118,7 +118,7 @@
 }
 </style>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 window.LandeuhSelect = (function () {
     const CHECK_SVG = '<svg class="landeuh-select-option-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
     const instances = new Map();

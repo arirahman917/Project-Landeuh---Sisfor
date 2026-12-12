@@ -22,7 +22,8 @@ RUN echo "upload_max_filesize = 50M" >> /usr/local/etc/php/conf.d/custom-php.ini
     echo "post_max_size = 50M" >> /usr/local/etc/php/conf.d/custom-php.ini && \
     echo "memory_limit = 256M" >> /usr/local/etc/php/conf.d/custom-php.ini && \
     echo "display_errors = Off" >> /usr/local/etc/php/conf.d/custom-php.ini && \
-    echo "log_errors = On" >> /usr/local/etc/php/conf.d/custom-php.ini
+    echo "log_errors = On" >> /usr/local/etc/php/conf.d/custom-php.ini && \
+    echo "expose_php = Off" >> /usr/local/etc/php/conf.d/custom-php.ini
 
 # Configure opcache for maximum performance
 RUN echo "opcache.enable=1" >> /usr/local/etc/php/conf.d/docker-php-ext-opcache.ini && \
@@ -43,8 +44,9 @@ RUN apt-get clean && rm -rf /var/lib/apt/lists/*
 # Get latest Composer
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 
-# Enable mod_rewrite & set ServerName to suppress AH00558 warning
-RUN a2enmod rewrite && echo "ServerName localhost" >> /etc/apache2/apache2.conf
+# Enable mod_rewrite/mod_headers and minimize server version banner leakage
+RUN a2enmod rewrite headers && \
+    printf "ServerName localhost\nServerTokens Prod\nServerSignature Off\n" >> /etc/apache2/apache2.conf
 
 # Change document root for Apache to Laravel's public directory
 ENV APACHE_DOCUMENT_ROOT="/var/www/html/public"

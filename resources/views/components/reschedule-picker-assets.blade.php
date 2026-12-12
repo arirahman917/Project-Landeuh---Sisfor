@@ -1,7 +1,7 @@
 {{-- =======================================================================
      SHARED COLORED MULTI-DATE QUOTA RESCHEDULE PICKER ASSETS (ADMIN & USER)
      ======================================================================= --}}
-<style>
+<style nonce="{{ $cspNonce ?? '' }}">
 /* ── Colored Calendar Container & Grid ──────────────────────────────────── */
 .resched-colored-cal-wrap .flatpickr-calendar,
 .resched-colored-cal-wrap .flatpickr-calendar.inline {
@@ -394,9 +394,28 @@
         font-size: .72rem !important;
     }
 }
+.resched-dot-sm { display:inline-block; }
+.resched-dot-weekday, .resched-legend-dot.cat-weekday { background:#10b981; }
+.resched-dot-weekend, .resched-legend-dot.cat-weekend { background:#f59e0b; }
+.resched-dot-highseason, .resched-legend-dot.cat-highseason { background:#ef4444; }
+.resched-preview-title { font-size:.75rem; font-weight:700; color:#166534; margin-bottom:.25rem; }
+.resched-preview-title--multi { margin-bottom:.35rem; }
+.resched-preview-body { font-size:.82rem; color:#333; line-height:1.45; }
+.resched-preview-chips { display:flex; flex-wrap:wrap; gap:5px; }
+.resched-preview-chip { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:9999px; font-size:.72rem; font-weight:700; background:#fff; color:#1c1917; border:1px solid #d6d3d1; }
+.resched-preview-chip.cat-weekday { border-color:#10b981; }
+.resched-preview-chip.cat-weekend { border-color:#f59e0b; }
+.resched-preview-chip.cat-highseason { border-color:#ef4444; }
+.resched-chip-dot { width:7px; height:7px; border-radius:50%; display:inline-block; }
+.resched-preview-chip.cat-weekday .resched-chip-dot { background:#10b981; }
+.resched-preview-chip.cat-weekend .resched-chip-dot { background:#f59e0b; }
+.resched-preview-chip.cat-highseason .resched-chip-dot { background:#ef4444; }
+.resched-preview-note { font-size:.71rem; color:#15803d; margin-top:.4rem; line-height:1.4; }
+.resched-h3-strike { text-decoration:line-through; font-size:.72em; font-weight:700; line-height:1; }
+.resched-admin-preview { display:none; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:.5rem; padding:.6rem .8rem; }
 </style>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 (function () {
     if (window.LandeuhReschedulePicker) return;
 
@@ -524,7 +543,7 @@
                         weekend: 'bg-amber-50 text-amber-700 border-amber-200',
                         highseason: 'bg-red-50 text-red-700 border-red-200',
                     };
-                    badges.push(`<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${clsMap[cat]}"><span class="w-1.5 h-1.5 rounded-full" style="background:${meta.color}"></span>${meta.label}: ${n} mlm</span>`);
+                    badges.push(`<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${clsMap[cat]}"><span class="w-1.5 h-1.5 rounded-full resched-dot-${cat}"></span>${meta.label}: ${n} mlm</span>`);
                 }
             });
         }
@@ -538,8 +557,8 @@
             const ci = sortedYmds[0];
             const co = addDaysYmd(sortedYmds[sortedYmds.length - 1], 1);
             return `
-                <div style="font-size:.75rem;font-weight:700;color:#166534;margin-bottom:.25rem">Preview Jadwal Baru (${sortedYmds.length} malam):</div>
-                <div style="font-size:.82rem;color:#333;line-height:1.45">
+                <div class="resched-preview-title">Preview Jadwal Baru (${sortedYmds.length} malam):</div>
+                <div class="resched-preview-body">
                     Check-in: <strong>${formatLong(ci)}</strong><br>
                     Check-out: <strong>${formatLong(co)}</strong>
                 </div>
@@ -550,13 +569,13 @@
         const chips = sortedYmds.map(ymd => {
             const cat = classifyDate(ymd, settings);
             const meta = CAT_META[cat];
-            return `<span style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:9999px;font-size:.72rem;font-weight:700;background:#fff;border:1px solid ${meta.color};color:#1c1917"><span style="width:7px;height:7px;border-radius:50%;background:${meta.color};display:inline-block"></span>${formatShort(ymd)}</span>`;
+            return `<span class="resched-preview-chip ${meta.chipCls}"><span class="resched-chip-dot"></span>${formatShort(ymd)}</span>`;
         }).join('');
 
         return `
-            <div style="font-size:.75rem;font-weight:700;color:#166534;margin-bottom:.35rem">Tanggal Menginap Terpilih (${sortedYmds.length} malam &bull; ${blockCount} pesanan terpisah):</div>
-            <div style="display:flex;flex-wrap:wrap;gap:5px">${chips}</div>
-            <div style="font-size:.71rem;color:#15803d;margin-top:.4rem;line-height:1.4">Karena tanggal tidak berturut-turut, pesanan otomatis dipecah menjadi <strong>${blockCount} pesanan</strong> setelah disimpan/disetujui.</div>
+            <div class="resched-preview-title resched-preview-title--multi">Tanggal Menginap Terpilih (${sortedYmds.length} malam &bull; ${blockCount} pesanan terpisah):</div>
+            <div class="resched-preview-chips">${chips}</div>
+            <div class="resched-preview-note">Karena tanggal tidak berturut-turut, pesanan otomatis dipecah menjadi <strong>${blockCount} pesanan</strong> setelah disimpan/disetujui.</div>
         `;
     }
 
@@ -704,7 +723,7 @@
 
                 if (enforceH3 && d0 >= todayZero && d0 < h3Zero) {
                     dayElem.classList.add('h3-blocked', 'date-unpickable');
-                    dayElem.innerHTML = '<span style="text-decoration:line-through;font-size:.72em;font-weight:700;line-height:1">H-3</span>';
+                    dayElem.innerHTML = '<span class="resched-h3-strike">H-3</span>';
                     return;
                 }
 
@@ -887,7 +906,7 @@
                         <a href="${waUrl}" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-[11px] flex items-center gap-1 transition shadow-sm">
                             <iconify-icon icon="lucide:message-square"></iconify-icon> WA
                         </a>
-                        <button type="button" onclick="window.LandeuhReschedulePicker.toggleAdminConflict('${prefix}', ${p.id})" class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold text-[11px] flex items-center gap-1 transition shadow-sm cursor-pointer">
+                        <button type="button" data-resched-action="toggle-conflict" data-prefix="${prefix}" data-booking-id="${p.id}" class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold text-[11px] flex items-center gap-1 transition shadow-sm cursor-pointer">
                             <iconify-icon icon="lucide:calendar-range"></iconify-icon> Reschedule
                         </button>
                     </div>
@@ -900,14 +919,14 @@
                         <input type="text" id="${prefix}-resched-input-${p.id}" class="hidden">
                     </div>
                     <div class="resched-legend-row">
-                        <span class="resched-legend-item"><span class="resched-legend-dot" style="background:#10b981"></span>Weekday</span>
-                        <span class="resched-legend-item"><span class="resched-legend-dot" style="background:#f59e0b"></span>Weekend</span>
-                        <span class="resched-legend-item"><span class="resched-legend-dot" style="background:#ef4444"></span>Highseason</span>
+                        <span class="resched-legend-item"><span class="resched-legend-dot cat-weekday"></span>Weekday</span>
+                        <span class="resched-legend-item"><span class="resched-legend-dot cat-weekend"></span>Weekend</span>
+                        <span class="resched-legend-item"><span class="resched-legend-dot cat-highseason"></span>Highseason</span>
                     </div>
-                    <div id="${prefix}-resched-preview-${p.id}" style="display:none;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:.5rem;padding:.6rem .8rem"></div>
+                    <div id="${prefix}-resched-preview-${p.id}" class="resched-admin-preview"></div>
                     <div class="flex justify-end gap-2 pt-1">
-                        <button type="button" onclick="document.getElementById('${prefix}-resched-form-${p.id}').classList.add('hidden')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-stone-100 text-stone-600 hover:bg-stone-200 transition cursor-pointer">Batal</button>
-                        <button type="button" id="${prefix}-resched-save-${p.id}" disabled onclick="window.LandeuhReschedulePicker.saveAdminConflict('${prefix}', ${p.id})" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-stone-300 text-stone-500 cursor-not-allowed transition">Simpan Tanggal</button>
+                        <button type="button" data-resched-action="close-conflict" data-prefix="${prefix}" data-booking-id="${p.id}" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-stone-100 text-stone-600 hover:bg-stone-200 transition cursor-pointer">Batal</button>
+                        <button type="button" id="${prefix}-resched-save-${p.id}" disabled data-resched-action="save-conflict" data-prefix="${prefix}" data-booking-id="${p.id}" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-stone-300 text-stone-500 cursor-not-allowed transition">Simpan Tanggal</button>
                     </div>
                 </div>
             </div>
@@ -1040,6 +1059,23 @@
             }
         });
     }
+
+    document.addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-resched-action]');
+        if (!btn) return;
+        const action = btn.dataset.reschedAction;
+        const prefix = btn.dataset.prefix;
+        const bookingId = Number.parseInt(btn.dataset.bookingId || '0', 10);
+        if (!prefix || !bookingId) return;
+
+        if (action === 'toggle-conflict') {
+            toggleAdminConflict(prefix, bookingId);
+        } else if (action === 'close-conflict') {
+            document.getElementById(`${prefix}-resched-form-${bookingId}`)?.classList.add('hidden');
+        } else if (action === 'save-conflict') {
+            saveAdminConflict(prefix, bookingId);
+        }
+    });
 
     window.LandeuhReschedulePicker = {
         toYmd,

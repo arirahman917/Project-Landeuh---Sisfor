@@ -1,16 +1,16 @@
 @php
     $partners = [
-        ['file'=>'bsi.png',     'name'=>'BSI',          'h'=>30],
-        ['file'=>'cimb.svg',    'name'=>'CIMB Niaga',   'h'=>24],
-        ['file'=>'qris.png',    'name'=>'QRIS',         'h'=>26],
-        ['file'=>'bni.png',     'name'=>'BNI',          'h'=>24],
-        ['file'=>'bri.png',     'name'=>'BRI',          'h'=>25],
-        ['file'=>'gopay.png',   'name'=>'GoPay',        'h'=>26],
-        ['file'=>'mandiri.png', 'name'=>'Bank Mandiri', 'h'=>28],
-        ['file'=>'permata.svg', 'name'=>'PermataBank',  'h'=>26],
+        ['file'=>'bsi.png',     'name'=>'BSI',          'hClass'=>'h-[30px]'],
+        ['file'=>'cimb.svg',    'name'=>'CIMB Niaga',   'hClass'=>'h-[24px]'],
+        ['file'=>'qris.png',    'name'=>'QRIS',         'hClass'=>'h-[26px]'],
+        ['file'=>'bni.png',     'name'=>'BNI',          'hClass'=>'h-[24px]'],
+        ['file'=>'bri.png',     'name'=>'BRI',          'hClass'=>'h-[25px]'],
+        ['file'=>'gopay.png',   'name'=>'GoPay',        'hClass'=>'h-[26px]'],
+        ['file'=>'mandiri.png', 'name'=>'Bank Mandiri', 'hClass'=>'h-[28px]'],
+        ['file'=>'permata.svg', 'name'=>'PermataBank',  'hClass'=>'h-[26px]'],
     ];
 @endphp
-<section id="partner-pembayaran" class="partner-pembayaran-section relative z-0 py-16 overflow-x-clip" style="background-color: #F8EDD8;">
+<section id="partner-pembayaran" class="partner-pembayaran-section relative z-0 py-16 overflow-x-clip bg-[#F8EDD8]">
     <div class="relative z-10 max-w-6xl mx-auto px-6">
         <div class="text-center mb-10" data-partner-heading>
             <h2 class="font-sans text-3xl md:text-4xl font-bold text-[#2C1810] tracking-tight mb-2">
@@ -24,7 +24,7 @@
             <p class="text-xs md:text-sm text-stone-500 mt-2">Mendukung berbagai metode pembayaran instan, aman, dan terpercaya</p>
         </div>
 
-        <div class="marquee-wrapper" style="overflow:hidden; -webkit-mask-image:linear-gradient(to right,transparent 0%,black 7%,black 93%,transparent 100%); mask-image:linear-gradient(to right,transparent 0%,black 7%,black 93%,transparent 100%);">
+        <div class="marquee-wrapper partner-marquee-mask">
             <div class="marquee-track marquee-row1 flex flex-row flex-nowrap items-center gap-10 w-max">
                 @foreach ([1, 2] as $c)
                     @foreach ($partners as $p)
@@ -34,8 +34,7 @@
                                  src="{{ asset($logoPath) }}?v={{ @filemtime(public_path($logoPath)) ?: '20261207' }}"
                                  alt="{{ $p['name'] }}"
                                  draggable="false"
-                                 style="height: {{ $p['h'] }}px; width: auto;"
-                                 class="block max-w-[140px] object-contain opacity-85 hover:opacity-100 transition-opacity select-none">
+                                 class="block w-auto max-w-[140px] object-contain opacity-85 hover:opacity-100 transition-opacity select-none {{ $p['hClass'] }}">
                         </div>
                     @endforeach
                 @endforeach

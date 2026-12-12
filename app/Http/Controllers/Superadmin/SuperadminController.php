@@ -53,6 +53,7 @@ class SuperadminController extends Controller
                     ], 403);
                 }
 
+                $request->session()->regenerate();
                 $user->update(['last_login_at' => now()]);
                 ActivityLog::log("Login ke Dashboard Superadmin", $user->id);
                 

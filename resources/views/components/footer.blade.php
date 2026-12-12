@@ -1,4 +1,4 @@
-<footer class="footer-root relative z-[5]" style="background-color: #F5EDD8;">
+<footer class="footer-root relative z-[5] bg-[#F5EDD8]">
     <div class="absolute inset-0 pointer-events-none select-none z-0" aria-hidden="true">
         <img src="{{ asset('images/assets_lain/batik.webp') }}" alt="" width="256" height="132" loading="lazy" decoding="async"
              class="absolute -top-20 -right-10 w-48 md:w-64 opacity-50 rotate-[20deg] scale-x-[-1]">
@@ -6,8 +6,7 @@
              class="absolute bottom-10 -left-15 w-40 md:w-56 opacity-40 rotate-[-15deg]">
         <img src="{{ asset('images/assets_lain/batik.webp') }}" alt="" width="384" height="197" loading="lazy" decoding="async"
              class="absolute top-1/2 left-1/3 -translate-x-1/2 -translate-y-1/2 w-64 md:w-96 opacity-[0.15] rotate-[45deg]">
-        <div class="absolute bottom-0 left-1/2 -translate-x-1/2 w-[800px] h-48 opacity-30 pointer-events-none"
-             style="background: radial-gradient(ellipse at center bottom, #D4A853 0%, transparent 70%);"></div>
+        <div class="footer-glow-overlay absolute bottom-0 left-1/2 -translate-x-1/2 w-[800px] h-48 opacity-30 pointer-events-none"></div>
     </div>
 
     <div class="relative z-10 max-w-7xl mx-auto px-6 lg:px-12 pt-10 pb-8 lg:pt-16 lg:pb-10">
@@ -58,7 +57,7 @@
                 </div>
             </div>
 
-            <div class="col-span-1 lg:col-span-2 lg:col-start-5" data-footer-col style="transition-delay:.1s">
+            <div class="col-span-1 lg:col-span-2 lg:col-start-5 delay-100" data-footer-col>
                 <h3 class="footer-col-title">Navigasi</h3>
                 <ul class="mt-3 lg:mt-5 space-y-2 lg:space-y-3">
                     @foreach([
@@ -78,7 +77,7 @@
                 </ul>
             </div>
 
-            <div class="col-span-1 lg:col-span-3 lg:col-start-7" data-footer-col style="transition-delay:.2s">
+            <div class="col-span-1 lg:col-span-3 lg:col-start-7 delay-200" data-footer-col>
                 <h3 class="footer-col-title">Kontak</h3>
                 <ul class="mt-3 lg:mt-5 space-y-3 lg:space-y-4">
                     <li class="flex items-start gap-2.5 lg:gap-3">
@@ -116,12 +115,11 @@
                 </ul>
             </div>
 
-            <div class="col-span-2 md:col-span-4 lg:col-span-4 lg:col-start-10" data-footer-col style="transition-delay:.3s">
+            <div class="col-span-2 md:col-span-4 lg:col-span-4 lg:col-start-10 delay-300" data-footer-col>
                 <h3 class="footer-col-title">Lokasi Kami</h3>
                 <div id="footerMapContainer"
                      data-map-src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3963.479605702551!2d106.92752767356!3d-6.5871501643895645!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2e69b9ce4fe9db63%3A0x98aeee984c294049!2sLandeuh!5e0!3m2!1sen!2sid!4v1778247169554!5m2!1sen!2sid"
-                     class="mt-3 lg:mt-5 footer-map-wrap relative rounded-[12px] lg:rounded-2xl overflow-hidden h-[100px] lg:h-[200px] bg-[#eadcc0] flex items-center justify-center"
-                     style="box-shadow: 0 2px 20px rgba(90,50,20,0.12), 0 0 0 1px rgba(181,121,58,0.25);">
+                     class="mt-3 lg:mt-5 footer-map-wrap relative rounded-[12px] lg:rounded-2xl overflow-hidden h-[100px] lg:h-[200px] bg-[#eadcc0] flex items-center justify-center">
                     <span class="text-xs text-[#2C1810]/60 font-medium">Memuat peta lokasi...</span>
                 </div>
                 <div class="flex justify-end lg:justify-start">
@@ -137,17 +135,17 @@
         </div>
 
         <div class="mt-14 mb-8 flex items-center gap-4">
-            <div class="flex-1 h-px" style="background: linear-gradient(to right, transparent, #B5793A40);"></div>
+            <div class="flex-1 h-px footer-divider-left"></div>
             <span class="text-[#B5793A]/50 text-xs tracking-widest">✦ ✦ ✦</span>
-            <div class="flex-1 h-px" style="background: linear-gradient(to left, transparent, #B5793A40);"></div>
+            <div class="flex-1 h-px footer-divider-right"></div>
         </div>
 
         <div class="flex flex-col sm:flex-row items-center justify-between gap-3 text-[#2C1810]/60 text-xs">
             <p>© {{ date('Y') }} Landeuh Village Riverside. All rights reserved.</p>
             <div class="flex items-center gap-4">
-                <a href="javascript:void(0)" onclick="openFooterModal('privasi')" class="hover:text-[#2C1810]/85">Privasi</a>
+                <button type="button" data-footer-modal="privasi" class="hover:text-[#2C1810]/85 cursor-pointer">Privasi</button>
                 <span class="opacity-40">·</span>
-                <a href="javascript:void(0)" onclick="openFooterModal('syarat')" class="hover:text-[#2C1810]/85">Syarat</a>
+                <button type="button" data-footer-modal="syarat" class="hover:text-[#2C1810]/85 cursor-pointer">Syarat</button>
             </div>
         </div>
     </div>
@@ -157,7 +155,7 @@
     <div id="footer-modal-container" class="bg-white border border-[#B5793A]/40 w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden transform scale-95 opacity-0 transition-[opacity,transform] duration-300 max-h-[85vh] flex flex-col">
         <div class="px-5 py-3.5 sm:px-6 sm:py-4 bg-[#FAF7F0] border-b border-[#B5793A]/20 flex items-center justify-between">
             <h3 id="footer-modal-title" class="text-stone-950 font-bold text-base sm:text-lg font-serif"></h3>
-            <button type="button" onclick="closeFooterModal()" aria-label="Tutup modal" class="w-8 h-8 rounded-full flex items-center justify-center text-stone-500 hover:text-stone-950 hover:bg-stone-100 cursor-pointer">
+            <button type="button" data-close-footer-modal="1" aria-label="Tutup modal" class="w-8 h-8 rounded-full flex items-center justify-center text-stone-500 hover:text-stone-950 hover:bg-stone-100 cursor-pointer">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
                 </svg>
@@ -165,7 +163,7 @@
         </div>
         <div id="footer-modal-content" class="p-4 sm:p-6 overflow-y-auto text-sm text-stone-900 space-y-4 leading-relaxed custom-scrollbar"></div>
         <div class="px-5 py-3 sm:px-6 sm:py-3 bg-[#FAF7F0] border-t border-[#B5793A]/10 flex justify-end">
-            <button type="button" onclick="closeFooterModal()" class="px-5 py-2 bg-[#B5793A] hover:bg-[#8B4A1A] text-white text-xs font-bold rounded-xl shadow-md cursor-pointer">
+            <button type="button" data-close-footer-modal="1" class="px-5 py-2 bg-[#B5793A] hover:bg-[#8B4A1A] text-white text-xs font-bold rounded-xl shadow-md cursor-pointer">
                 Tutup
             </button>
         </div>

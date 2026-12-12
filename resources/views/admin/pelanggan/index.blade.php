@@ -37,7 +37,7 @@
                    shadow-md transition-all active:scale-[0.98] cursor-pointer">
             <span>Nama</span> <iconify-icon icon="lucide:arrow-up-down" class="text-sm"></iconify-icon>
         </button>
-        <button onclick="openModalCetakPdfPelanggan()"
+        <button type="button" id="btnOpenCetakPdfPelanggan"
             class="w-full sm:w-auto flex items-center justify-center gap-2 px-3 sm:px-5 py-2.5 min-h-[42px] rounded-xl font-bold text-xs sm:text-sm text-[#fdf6e3]
                    bg-gradient-to-r from-[#2d4a2d] to-[#3d6b3d] hover:from-[#3d6b3d] hover:to-[#4a824a]
                    shadow-lg shadow-green-900/20 transition-all active:scale-[0.98] whitespace-nowrap cursor-pointer">
@@ -81,7 +81,7 @@
 </div>
 
 {{-- ── MODAL CETAK PDF ────────────────────────────────────────── --}}
-<div id="modalCetakPdfPelanggan" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm hidden" onclick="if(event.target===this) closeModalCetakPdfPelanggan()">
+<div id="modalCetakPdfPelanggan" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm hidden">
     <div class="bg-[#fdf6e3] rounded-3xl shadow-2xl border border-amber-200/60 overflow-hidden w-full max-w-sm animate-[modalIn_0.25s_ease-out_forwards]">
         <div class="h-1.5 w-full bg-gradient-to-r from-amber-400 via-yellow-500 to-amber-600"></div>
         <div class="p-5 sm:p-6">
@@ -92,7 +92,7 @@
                     </div>
                     <h3 class="text-lg font-bold text-stone-800">Cetak Laporan PDF</h3>
                 </div>
-                <button type="button" onclick="closeModalCetakPdfPelanggan()" aria-label="Tutup modal cetak PDF"
+                <button type="button" id="btnCloseCetakPdfPelangganTop" aria-label="Tutup modal cetak PDF"
                     class="p-1.5 rounded-xl text-stone-500 hover:bg-stone-200/60 hover:text-stone-800 transition cursor-pointer">
                     <iconify-icon icon="lucide:x" class="text-lg"></iconify-icon>
                 </button>
@@ -144,8 +144,8 @@
                 </div>
             </div>
             <div class="flex justify-end gap-2.5 pt-3 border-t border-amber-200/50">
-                <button type="button" onclick="closeModalCetakPdfPelanggan()" class="min-h-[42px] px-5 py-2 rounded-xl text-sm font-semibold text-stone-700 bg-stone-200/80 hover:bg-stone-300/80 transition cursor-pointer">Batal</button>
-                <button type="button" onclick="prosesCetakPdfPelanggan()" class="min-h-[42px] px-5 py-2 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-[#2d4a2d] to-[#3d6b3d] hover:from-[#3d6b3d] hover:to-[#4a824a] shadow transition flex items-center gap-2 cursor-pointer">
+                <button type="button" id="btnCancelCetakPdfPelanggan" class="min-h-[42px] px-5 py-2 rounded-xl text-sm font-semibold text-stone-700 bg-stone-200/80 hover:bg-stone-300/80 transition cursor-pointer">Batal</button>
+                <button type="button" id="btnSubmitCetakPdfPelanggan" class="min-h-[42px] px-5 py-2 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-[#2d4a2d] to-[#3d6b3d] hover:from-[#3d6b3d] hover:to-[#4a824a] shadow transition flex items-center gap-2 cursor-pointer">
                     <iconify-icon icon="lucide:printer" class="text-sm"></iconify-icon> Cetak
                 </button>
             </div>
@@ -154,9 +154,9 @@
 </div>
 
 @push('scripts')
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 (function(){
-    // ── Real Database Data ─────────────────────────────────────
+    // ── Real Data Pelanggan ─────────────────────────────────────
     const PELANGGAN_DATA = @json($pelanggans);
 
     const PER_PAGE = 18;
@@ -164,7 +164,7 @@
     let filteredData = [...PELANGGAN_DATA];
     let sortAsc = true;
 
-    // ── Render Table ───────────────────────────────────────────
+    // ── Render Daftar ──────────────────────────────────────────
     function render() {
         const start = (currentPage - 1) * PER_PAGE;
         const page  = filteredData.slice(start, start + PER_PAGE);
@@ -179,11 +179,11 @@
                 <td class="px-4 py-3 text-stone-600 whitespace-nowrap">${p.tanggal_daftar}</td>
                 <td class="px-4 py-3 text-center">
                     <div class="flex items-center justify-center gap-2">
-                        <button onclick="openModalEditPelanggan(${p.id})"
+                        <button type="button" data-plg-edit="${p.id}"
                             class="w-9 h-9 rounded-lg bg-amber-400 hover:bg-amber-500 text-white flex items-center justify-center transition shadow-sm active:scale-95">
                             <iconify-icon icon="lucide:pencil" class="text-base"></iconify-icon>
                         </button>
-                        <button onclick="hapusPelanggan(${p.id})"
+                        <button type="button" data-plg-delete="${p.id}"
                             class="w-9 h-9 rounded-lg bg-red-500 hover:bg-red-600 text-white flex items-center justify-center transition shadow-sm active:scale-95">
                             <iconify-icon icon="lucide:trash-2" class="text-base"></iconify-icon>
                         </button>
@@ -204,11 +204,11 @@
         const el         = document.getElementById('pelangganPagination');
         if (totalPages <= 1) { el.innerHTML = ''; return; }
 
-        let html = `<button onclick="plgNav(${currentPage-1})" class="px-2 py-1 text-stone-500 hover:text-stone-800 transition text-lg" ${currentPage===1?'disabled style="opacity:0.3"':''}>‹</button>`;
+        let html = `<button type="button" data-plg-nav="${currentPage - 1}" class="px-2 py-1 text-stone-500 hover:text-stone-800 transition text-lg ${currentPage===1?'opacity-30':''}" ${currentPage===1?'disabled':''}>‹</button>`;
         for (let i = 1; i <= totalPages; i++) {
-            html += `<button onclick="plgNav(${i})" class="w-8 h-8 rounded-lg text-sm font-bold transition ${i===currentPage?'bg-[#3a523a] text-white shadow':'text-stone-700 hover:bg-amber-100'}">${i}</button>`;
+            html += `<button type="button" data-plg-nav="${i}" class="w-8 h-8 rounded-lg text-sm font-bold transition ${i===currentPage?'bg-[#3a523a] text-white shadow':'text-stone-700 hover:bg-amber-100'}">${i}</button>`;
         }
-        html += `<button onclick="plgNav(${currentPage+1})" class="px-2 py-1 text-stone-500 hover:text-stone-800 transition text-lg" ${currentPage===totalPages?'disabled style="opacity:0.3"':''}>›</button>`;
+        html += `<button type="button" data-plg-nav="${currentPage + 1}" class="px-2 py-1 text-stone-500 hover:text-stone-800 transition text-lg ${currentPage===totalPages?'opacity-30':''}" ${currentPage===totalPages?'disabled':''}>›</button>`;
         el.innerHTML = html;
     }
 
@@ -362,20 +362,10 @@
             `<tr><td>${i+1}</td><td>${p.nama}</td><td>${p.email}</td><td>${p.telp}</td><td>${p.tanggal_daftar}</td></tr>`
         ).join('');
         const w = window.open('','_blank');
-        w.document.write(`<html><head><title>Laporan Pelanggan</title>
-        <style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:Arial,sans-serif;padding:2rem}
-        .header-container{display:flex;align-items:center;margin-bottom:1.5rem;border-bottom:2px solid #3a523a;padding-bottom:1rem}
-        .logo{width:80px;height:auto;margin-right:1.5rem}
-        .header-text h2{font-size:1.3rem;color:#1a1a1a;margin-bottom:0.25rem;text-transform:uppercase;letter-spacing:0.5px}
-        .header-text h3{font-size:1.1rem;color:#3a523a;margin-bottom:0.75rem;font-weight:600}
-        .header-text p{font-size:0.85rem;color:#444;margin-bottom:0.15rem}
-        table{width:100%;border-collapse:collapse;font-size:0.85rem}
-        th,td{border:1px solid #ccc;padding:6px 10px;text-align:left}
-        th{background:#3a523a;color:#fff}tr:nth-child(even){background:#f9f3e8}
-        @media print{body{padding:0.5rem}}</style></head>
+        w.document.write(`<!DOCTYPE html><html><head><title>Laporan Pelanggan</title></head>
         <body>
         <div class="header-container">
-            <img src="${window.location.origin}/images/logo-landeuh.png" class="logo" alt="Logo" onload="window.print()" onerror="window.print()">
+            <img id="printLogoImg" src="${window.location.origin}/images/logo-landeuh.png" class="logo" alt="Logo">
             <div class="header-text">
                 <h2>LAPORAN DATA PELANGGAN</h2>
                 <h3>Landeuh Riverside Camp</h3>
@@ -386,9 +376,57 @@
         <table><thead><tr><th>No</th><th>Nama</th><th>Email</th><th>Telepon</th><th>Tanggal Daftar</th></tr></thead>
         <tbody>${rows}</tbody></table></body></html>`);
         w.document.close();
+        const printStyle = w.document.createElement('style');
+        const activeNonce = @json($cspNonce ?? '');
+        if (activeNonce) printStyle.setAttribute('nonce', activeNonce);
+        printStyle.textContent = `*{margin:0;padding:0;box-sizing:border-box}body{font-family:Arial,sans-serif;padding:2rem}
+        .header-container{display:flex;align-items:center;margin-bottom:1.5rem;border-bottom:2px solid #3a523a;padding-bottom:1rem}
+        .logo{width:80px;height:auto;margin-right:1.5rem}
+        .header-text h2{font-size:1.3rem;color:#1a1a1a;margin-bottom:0.25rem;text-transform:uppercase;letter-spacing:0.5px}
+        .header-text h3{font-size:1.1rem;color:#3a523a;margin-bottom:0.75rem;font-weight:600}
+        .header-text p{font-size:0.85rem;color:#444;margin-bottom:0.15rem}
+        table{width:100%;border-collapse:collapse;font-size:0.85rem}
+        th,td{border:1px solid #ccc;padding:6px 10px;text-align:left}
+        th{background:#3a523a;color:#fff}tr:nth-child(even){background:#f9f3e8}
+        @media print{body{padding:0.5rem}}`;
+        w.document.head.appendChild(printStyle);
+        const logoImg = w.document.getElementById('printLogoImg');
+        if (logoImg && !logoImg.complete) {
+            logoImg.addEventListener('load', () => w.print(), { once: true });
+            logoImg.addEventListener('error', () => w.print(), { once: true });
+        } else {
+            w.print();
+        }
         
         closeModalCetakPdfPelanggan();
     };
+
+    document.getElementById('btnOpenCetakPdfPelanggan')?.addEventListener('click', openModalCetakPdfPelanggan);
+    document.getElementById('modalCetakPdfPelanggan')?.addEventListener('click', function(e) {
+        if (e.target === this) closeModalCetakPdfPelanggan();
+    });
+    document.getElementById('btnCloseCetakPdfPelangganTop')?.addEventListener('click', closeModalCetakPdfPelanggan);
+    document.getElementById('btnCancelCetakPdfPelanggan')?.addEventListener('click', closeModalCetakPdfPelanggan);
+    document.getElementById('btnSubmitCetakPdfPelanggan')?.addEventListener('click', prosesCetakPdfPelanggan);
+
+    document.getElementById('pelangganBody')?.addEventListener('click', function(e) {
+        const editBtn = e.target.closest('[data-plg-edit]');
+        if (editBtn) {
+            openModalEditPelanggan(Number(editBtn.getAttribute('data-plg-edit')));
+            return;
+        }
+        const delBtn = e.target.closest('[data-plg-delete]');
+        if (delBtn) {
+            hapusPelanggan(Number(delBtn.getAttribute('data-plg-delete')));
+        }
+    });
+
+    document.getElementById('pelangganPagination')?.addEventListener('click', function(e) {
+        const navBtn = e.target.closest('[data-plg-nav]');
+        if (navBtn && !navBtn.disabled) {
+            plgNav(Number(navBtn.getAttribute('data-plg-nav')));
+        }
+    });
 
     render();
 })();

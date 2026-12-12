@@ -91,13 +91,13 @@
 
     {{-- Action Buttons (50%:50% di mobile, sejajar dengan search) --}}
     <div class="grid grid-cols-2 gap-2.5 lg:flex lg:items-center lg:gap-2.5 w-full lg:w-auto">
-        <button onclick="openModalLiburkanKamar()"
+        <button type="button" id="btnOpenLiburkanKamar"
             class="w-full lg:w-auto flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 min-h-[42px] rounded-xl font-bold text-xs sm:text-sm text-red-700 bg-red-50 border border-red-200 hover:bg-red-100 transition-all active:scale-[0.98] whitespace-nowrap shadow-sm cursor-pointer">
             <iconify-icon icon="lucide:calendar-off" class="text-sm sm:text-base text-red-500 shrink-0"></iconify-icon>
             <span>Liburkan Kamar</span>
         </button>
 
-        <button onclick="openModalTambah()"
+        <button type="button" id="btnOpenTambahKamar"
             class="w-full lg:w-auto flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 min-h-[42px] rounded-xl font-bold text-xs sm:text-sm text-[#fdf6e3]
                    bg-gradient-to-r from-[#2d4a2d] to-[#3d6b3d]
                    hover:from-[#3d6b3d] hover:to-[#4a824a]
@@ -164,7 +164,7 @@
     </div>
 </template>
 
-<style>
+<style nonce="{{ $cspNonce ?? '' }}">
 .unit-card {
     background: rgba(253,246,227,0.65);
     backdrop-filter: blur(10px);
@@ -271,11 +271,36 @@
 @media (max-width: 768px) {
     .unit-img-grid { width: 100%; min-width: unset; height: 200px; border-radius: 0.75rem 0.75rem 0 0; }
 }
+.unit-img-thumb-rel { position: relative; }
+.month-chip-0  { background: #FFE0E0; color: #CC3333; border: 1px solid #FFBBBB; }
+.month-chip-1  { background: #DDEAFF; color: #335599; border: 1px solid #B8D0FF; }
+.month-chip-2  { background: #DDFCE0; color: #1E8C30; border: 1px solid #B0E8B8; }
+.month-chip-3  { background: #FFF6DD; color: #BB7711; border: 1px solid #FFE8AA; }
+.month-chip-4  { background: #E6FFDD; color: #3D9900; border: 1px solid #C0F0A0; }
+.month-chip-5  { background: #EEDDFF; color: #7733BB; border: 1px solid #DDBBFF; }
+.month-chip-6  { background: #DDF0FF; color: #2266AA; border: 1px solid #AADDFF; }
+.month-chip-7  { background: #FFE5EE; color: #CC2266; border: 1px solid #FFBBCC; }
+.month-chip-8  { background: #FFF0DD; color: #CC6600; border: 1px solid #FFDDAA; }
+.month-chip-9  { background: #FCFCE0; color: #7A7A00; border: 1px solid #EEE8A0; }
+.month-chip-10 { background: #FFDDF5; color: #BB2288; border: 1px solid #FFBBDD; }
+.month-chip-11 { background: #DEE0FF; color: #4444CC; border: 1px solid #C0C8FF; }
+.month-pill-0  { background: #CC3333; color: #fff; }
+.month-pill-1  { background: #335599; color: #fff; }
+.month-pill-2  { background: #1E8C30; color: #fff; }
+.month-pill-3  { background: #BB7711; color: #fff; }
+.month-pill-4  { background: #3D9900; color: #fff; }
+.month-pill-5  { background: #7733BB; color: #fff; }
+.month-pill-6  { background: #2266AA; color: #fff; }
+.month-pill-7  { background: #CC2266; color: #fff; }
+.month-pill-8  { background: #CC6600; color: #fff; }
+.month-pill-9  { background: #7A7A00; color: #fff; }
+.month-pill-10 { background: #BB2288; color: #fff; }
+.month-pill-11 { background: #4444CC; color: #fff; }
 </style>
 
 @push('scripts')
-<script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
-<script>
+<script src="{{ asset('vendor/iconify/iconify-icon.min.js') }}"></script>
+<script nonce="{{ $cspNonce ?? '' }}">
     const AKOMODASI_DATA = @json($accommodations);
     const DATE_SETTINGS = @json($dateSettings ?? []);
 
@@ -469,7 +494,7 @@
         }
     }, true);
 </script>
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 (function () {
     const PER_PAGE  = 5;
     let hashPage    = parseInt(window.location.hash.replace('#page=', ''));
@@ -731,8 +756,7 @@
                         </span>`;
                     } else {
                         const displayStr = `${dateLabel} (${b.pemesan_nama || 'Tamu'})`;
-                        return `<span style="background:${c.bg}; color:${c.text}; border:1px solid ${c.border};"
-                            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg shadow-sm text-[10px] font-semibold whitespace-nowrap">
+                        return `<span class="month-chip-${g.month} inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg shadow-sm text-[10px] font-semibold whitespace-nowrap">
                             ${displayStr}
                         </span>`;
                     }
@@ -740,10 +764,9 @@
 
                 return `
                 <div class="border border-stone-200/60 rounded-xl overflow-hidden bg-white/40 shadow-sm">
-                    <div class="px-3 py-2 bg-stone-50/80 cursor-pointer flex justify-between items-center hover:bg-stone-100 transition" 
-                         onclick="this.nextElementSibling.classList.toggle('hidden'); this.querySelector('.chevron').classList.toggle('rotate-180')">
+                    <div class="px-3 py-2 bg-stone-50/80 cursor-pointer flex justify-between items-center hover:bg-stone-100 transition" data-unit-accordion="1">
                         <div class="flex items-center gap-2">
-                            <span style="background:${c.text}; color:#fff;" class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[9px] font-bold tracking-wide whitespace-nowrap shadow-sm">
+                            <span class="month-pill-${g.month} inline-flex items-center gap-1 px-2 py-1 rounded-md text-[9px] font-bold tracking-wide whitespace-nowrap shadow-sm">
                                 <iconify-icon icon="lucide:calendar-days" class="text-[10px]"></iconify-icon>${monthLabel}
                             </span>
                             <span class="text-[11px] font-bold text-stone-600">${g.bookings.length} booking</span>
@@ -759,7 +782,7 @@
             bookedBadgesHtml = `<div class="flex flex-col gap-2 mt-1">${accordionsHtml}</div>`;
         }
 
-        // Table rows
+        // Baris rincian unit
         const tableRows = [
             ['Jenis Akomodasi',    item.jenis],
             ['Jenis Kasur',        item.kasur],
@@ -786,7 +809,7 @@
             </div>
 
             {{-- Image grid --}}
-            <div class="unit-img-grid" onclick="openLightbox(${item.id})">
+            <div class="unit-img-grid" data-unit-lightbox="${item.id}">
                 <span class="absolute top-2.5 left-2.5 z-10 pointer-events-none max-w-[54%] truncate text-[11px] font-bold px-2.5 py-1 rounded-lg shadow-md backdrop-blur-sm border
                     ${item.jenis === 'Cabin'
                         ? 'bg-white/95 text-blue-800 border-blue-200/80'
@@ -803,7 +826,7 @@
                 <div class="img-main"><img src="${formatImgUrl(Array.isArray(item.gambar) && item.gambar.length > 0 ? item.gambar[0] : item.gambar)}" alt="${item.judul}" loading="lazy"></div>
                 <div class="img-thumb"><img src="${formatImgUrl(Array.isArray(item.gambar) && item.gambar.length > 1 ? item.gambar[1] : (Array.isArray(item.gambar) && item.gambar.length > 0 ? item.gambar[0] : item.gambar))}" alt="" loading="lazy"></div>
                 <div class="img-thumb"><img src="${formatImgUrl(Array.isArray(item.gambar) && item.gambar.length > 2 ? item.gambar[2] : (Array.isArray(item.gambar) && item.gambar.length > 0 ? item.gambar[0] : item.gambar))}" alt="" loading="lazy"></div>
-                <div class="img-thumb" style="position:relative">
+                <div class="img-thumb unit-img-thumb-rel">
                     <img src="${formatImgUrl(Array.isArray(item.gambar) && item.gambar.length > 3 ? item.gambar[3] : (Array.isArray(item.gambar) && item.gambar.length > 0 ? item.gambar[0] : item.gambar))}" alt="" loading="lazy">
                     <div class="overlay-label"><span>Lihat foto</span></div>
                 </div>
@@ -814,7 +837,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <h3 class="text-base font-bold text-stone-900 min-w-0">${item.judul}</h3>
                     ${hasBlockedPeriods(item) ? `
-                    <button onclick="openModalListLibur(${item.id})"
+                    <button type="button" data-unit-libur-list="${item.id}"
                         class="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 shadow-sm whitespace-nowrap transition cursor-pointer active:scale-95 shrink-0">
                         <iconify-icon icon="lucide:calendar-off" class="text-xs"></iconify-icon> Tanggal Libur/Blokir
                     </button>
@@ -843,23 +866,23 @@
                     </div>
                     <div class="absolute bottom-0 left-0 w-full h-16 bg-gradient-to-t from-[#fbf3e0] via-[#fbf3e0]/80 to-transparent md:hidden pointer-events-none transition-opacity duration-300" id="collapse-fade-${item.id}"></div>
                 </div>
-                <button type="button" class="md:hidden flex items-center justify-center w-full gap-1 text-xs font-bold text-[#3a523a] mt-1 py-2 bg-[#fbf3e0] hover:bg-[#f4ebd0] rounded-lg transition-colors border border-gray-200 active:scale-[0.99] cursor-pointer shadow-2xs" id="btn-collapse-${item.id}" onclick="toggleCollapseUnit(${item.id})">Lihat selengkapnya <iconify-icon icon="lucide:chevron-down"></iconify-icon></button>
+                <button type="button" class="md:hidden flex items-center justify-center w-full gap-1 text-xs font-bold text-[#3a523a] mt-1 py-2 bg-[#fbf3e0] hover:bg-[#f4ebd0] rounded-lg transition-colors border border-gray-200 active:scale-[0.99] cursor-pointer shadow-2xs" id="btn-collapse-${item.id}" data-unit-collapse="${item.id}">Lihat selengkapnya <iconify-icon icon="lucide:chevron-down"></iconify-icon></button>
 
                 {{-- Actions --}}
                 <div class="flex items-center gap-2 pt-1 w-full">
-                    <button onclick="openKalenderModal(${item.id})"
+                    <button type="button" data-unit-kalender="${item.id}"
                         class="flex-1 md:flex-initial inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs font-bold
                                text-gray-700 bg-white hover:bg-gray-50 border border-gray-300 transition shadow-sm active:scale-[0.97] cursor-pointer whitespace-nowrap">
                         <iconify-icon icon="lucide:calendar-days" class="text-sm text-gray-600 shrink-0"></iconify-icon>
                         <span>Kalender</span>
                     </button>
-                    <button onclick="openModalEdit(${item.id})"
+                    <button type="button" data-unit-edit="${item.id}"
                         class="flex-1 md:flex-initial inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs font-bold
                                text-white bg-blue-500 hover:bg-blue-600 transition shadow-sm active:scale-[0.97] cursor-pointer whitespace-nowrap">
                         <iconify-icon icon="lucide:pencil" class="text-sm shrink-0"></iconify-icon>
                         <span>Edit</span>
                     </button>
-                    <button onclick="openDeleteModal(${item.id}, '${item.judul.replace(/'/g, "\\'")}')"
+                    <button type="button" data-unit-delete="${item.id}"
                         class="flex-1 md:flex-initial inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs font-bold
                                text-white bg-red-500 hover:bg-red-600 transition shadow-sm active:scale-[0.97] cursor-pointer whitespace-nowrap">
                         <iconify-icon icon="lucide:trash-2" class="text-sm shrink-0"></iconify-icon>
@@ -946,19 +969,19 @@
         wrap.classList.remove('hidden');
 
         kWrap.innerHTML = currentPage === 1
-            ? '<div style="width:90px"></div>'
-            : `<button onclick="unitNav(${currentPage-1})" class="bg-[#3a523a] hover:bg-[#2c402c] text-white text-sm font-semibold px-5 py-2.5 rounded-full transition shadow">Kembali</button>`;
+            ? '<div class="w-[90px]"></div>'
+            : `<button type="button" data-unit-nav="${currentPage - 1}" class="bg-[#3a523a] hover:bg-[#2c402c] text-white text-sm font-semibold px-5 py-2.5 rounded-full transition shadow">Kembali</button>`;
 
-        let nums = `<button onclick="unitNav(${currentPage-1})" class="px-2 py-1 text-stone-500 hover:text-stone-800 transition text-lg" ${currentPage===1?'disabled style="opacity:0.3"':''}>‹</button>`;
+        let nums = `<button type="button" data-unit-nav="${currentPage - 1}" class="px-2 py-1 text-stone-500 hover:text-stone-800 transition text-lg ${currentPage===1?'opacity-30':''}" ${currentPage===1?'disabled':''}>‹</button>`;
         for (let i = 1; i <= totalPages; i++) {
-            nums += `<button onclick="unitNav(${i})" class="w-8 h-8 rounded-lg text-sm font-bold transition ${i===currentPage?'bg-[#3a523a] text-white shadow':'text-stone-700 hover:bg-amber-100'}">${i}</button>`;
+            nums += `<button type="button" data-unit-nav="${i}" class="w-8 h-8 rounded-lg text-sm font-bold transition ${i===currentPage?'bg-[#3a523a] text-white shadow':'text-stone-700 hover:bg-amber-100'}">${i}</button>`;
         }
-        nums += `<button onclick="unitNav(${currentPage+1})" class="px-2 py-1 text-stone-500 hover:text-stone-800 transition text-lg" ${currentPage===totalPages?'disabled style="opacity:0.3"':''}>›</button>`;
+        nums += `<button type="button" data-unit-nav="${currentPage + 1}" class="px-2 py-1 text-stone-500 hover:text-stone-800 transition text-lg ${currentPage===totalPages?'opacity-30':''}" ${currentPage===totalPages?'disabled':''}>›</button>`;
         el.innerHTML = nums;
 
         nWrap.innerHTML = currentPage === totalPages
-            ? '<div style="width:100px"></div>'
-            : `<button onclick="unitNav(${currentPage+1})" class="bg-[#3a523a] hover:bg-[#2c402c] text-white text-sm font-semibold px-5 py-2.5 rounded-full transition shadow">Selanjutnya</button>`;
+            ? '<div class="w-[100px]"></div>'
+            : `<button type="button" data-unit-nav="${currentPage + 1}" class="bg-[#3a523a] hover:bg-[#2c402c] text-white text-sm font-semibold px-5 py-2.5 rounded-full transition shadow">Selanjutnya</button>`;
     }
 
     window.toggleBookings = function(id) {
@@ -973,11 +996,6 @@
         } else {
             div.classList.add('hidden');
             div.classList.remove('flex');
-            // We need to restore original text with count, but we don't have count easily accessible here.
-            // A simple trick: count child elements or store it in dataset.
-            // Let's store the count in a data attribute on the button when generating HTML.
-            // Actually, we can just grab it from btn.dataset.count if we added it, but I didn't.
-            // Let's just say "Tampilkan lainnya".
             btn.innerHTML = '<iconify-icon icon="lucide:chevron-down"></iconify-icon> Tampilkan lainnya';
         }
     };
@@ -1083,7 +1101,7 @@
     }
 
     // ── Init ───────────────────────────────────────────────────
-    // Restore select states from sessionStorage
+    // Restore dropdown states via sessionStorage
     const savedFilter = sessionStorage.getItem('adminFilterJenis');
     if (savedFilter !== null) {
         window.LandeuhSelect?.setValue('filterJenisAdmin', savedFilter);
@@ -1462,7 +1480,7 @@
                     `;
                 } else {
                     deleteBtn = `
-                        <button onclick="deleteBlockedPeriod(${item.id}, '${lib.id}')" 
+                        <button type="button" data-unit-del-libur="${item.id}" data-lib-id="${lib.id}" 
                                 class="w-6 h-6 rounded-lg bg-red-100 hover:bg-red-200 text-red-600 flex items-center justify-center transition shrink-0">
                             <iconify-icon icon="lucide:trash" class="text-xs"></iconify-icon>
                         </button>
@@ -1478,10 +1496,9 @@
 
             return `
             <div class="border border-stone-200/60 rounded-xl overflow-hidden bg-white/40 shadow-sm mt-1.5">
-                <div class="px-3 py-2 bg-stone-50/80 cursor-pointer flex justify-between items-center hover:bg-stone-100 transition" 
-                     onclick="this.nextElementSibling.classList.toggle('hidden'); this.querySelector('.chevron').classList.toggle('rotate-180')">
+                <div class="px-3 py-2 bg-stone-50/80 cursor-pointer flex justify-between items-center hover:bg-stone-100 transition" data-unit-accordion="1">
                     <div class="flex items-center gap-2">
-                        <span style="background:${c.text}; color:#fff;" class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[9px] font-bold tracking-wide whitespace-nowrap shadow-sm">
+                        <span class="month-pill-${g.month} inline-flex items-center gap-1 px-2 py-1 rounded-md text-[9px] font-bold tracking-wide whitespace-nowrap shadow-sm">
                             <iconify-icon icon="lucide:calendar-clock" class="text-[10px]"></iconify-icon>${monthLabel}
                         </span>
                         <span class="text-[11px] font-bold text-red-600">${g.items.length} libur/blokir</span>
@@ -1794,17 +1811,86 @@
         });
     };
 
-    applyFilter(true); // true = keep page from URL hash on first load
+    applyFilter(true); // keep initial hash page on load
+
+    document.getElementById('btnOpenLiburkanKamar')?.addEventListener('click', () => window.openModalLiburkanKamar?.());
+    document.getElementById('btnOpenTambahKamar')?.addEventListener('click', () => window.openModalTambah?.());
+    document.getElementById('btnCloseLiburKamarTop')?.addEventListener('click', () => window.closeLiburKamarModal?.());
+    document.getElementById('btnCancelLiburKamar')?.addEventListener('click', () => window.closeLiburKamarModal?.());
+    document.getElementById('btnSaveLiburKamar')?.addEventListener('click', () => window.submitLiburKamar?.());
+    document.getElementById('btnSaveAfterLiburKamarConflictsCleared')?.addEventListener('click', () => window.submitLiburKamar?.());
+
+    document.getElementById('modalListLibur')?.addEventListener('click', function(e) {
+        if (e.target === this) window.closeModalListLibur?.();
+    });
+    document.getElementById('btnCloseListLibur')?.addEventListener('click', () => window.closeModalListLibur?.());
+    document.getElementById('lightbox')?.addEventListener('click', (e) => window.closeLightbox?.(e));
+    document.getElementById('btnCloseUnitLightbox')?.addEventListener('click', () => window.closeLightbox?.());
+    document.getElementById('lbBtnPrev')?.addEventListener('click', () => window.lbPrev?.());
+    document.getElementById('lbBtnNext')?.addEventListener('click', () => window.lbNext?.());
+
+    document.addEventListener('click', function(e) {
+        const accHead = e.target.closest('[data-unit-accordion]');
+        if (accHead) {
+            accHead.nextElementSibling?.classList.toggle('hidden');
+            accHead.querySelector('.chevron')?.classList.toggle('rotate-180');
+            return;
+        }
+        const lbTarget = e.target.closest('[data-unit-lightbox]');
+        if (lbTarget) {
+            window.openLightbox?.(Number(lbTarget.getAttribute('data-unit-lightbox')));
+            return;
+        }
+        const liburBtn = e.target.closest('[data-unit-libur-list]');
+        if (liburBtn) {
+            window.openModalListLibur?.(Number(liburBtn.getAttribute('data-unit-libur-list')));
+            return;
+        }
+        const colBtn = e.target.closest('[data-unit-collapse]');
+        if (colBtn) {
+            window.toggleCollapseUnit?.(Number(colBtn.getAttribute('data-unit-collapse')));
+            return;
+        }
+        const kalBtn = e.target.closest('[data-unit-kalender]');
+        if (kalBtn) {
+            window.openKalenderModal?.(Number(kalBtn.getAttribute('data-unit-kalender')));
+            return;
+        }
+        const editBtn = e.target.closest('[data-unit-edit]');
+        if (editBtn) {
+            window.openModalEdit?.(Number(editBtn.getAttribute('data-unit-edit')));
+            return;
+        }
+        const delBtn = e.target.closest('[data-unit-delete]');
+        if (delBtn) {
+            const id = Number(delBtn.getAttribute('data-unit-delete'));
+            const item = AKOMODASI_DATA.find(x => x.id === id);
+            window.openDeleteModal?.(id, item ? item.judul : '');
+            return;
+        }
+        const navBtn = e.target.closest('[data-unit-nav]');
+        if (navBtn && !navBtn.disabled) {
+            window.unitNav?.(Number(navBtn.getAttribute('data-unit-nav')));
+            return;
+        }
+        const delLiburBtn = e.target.closest('[data-unit-del-libur]');
+        if (delLiburBtn) {
+            window.deleteBlockedPeriod?.(
+                Number(delLiburBtn.getAttribute('data-unit-del-libur')),
+                delLiburBtn.getAttribute('data-lib-id') || ''
+            );
+        }
+    });
 })();
 </script>
 
 {{-- MODAL LIST LIBUR --}}
-<div id="modalListLibur" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-3 sm:p-4 hidden" role="dialog" aria-modal="true" aria-labelledby="modalListLiburTitle" onclick="if(event.target===this) closeModalListLibur()">
-    <div class="relative w-full max-w-lg bg-[#fdf6e3] rounded-2xl sm:rounded-3xl shadow-2xl border border-amber-200/60 overflow-hidden animate-[modalIn_0.25s_ease-out_forwards] max-h-[92dvh] flex flex-col" style="font-family:'Georgia',serif;">
+<div id="modalListLibur" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-3 sm:p-4 hidden" role="dialog" aria-modal="true" aria-labelledby="modalListLiburTitle">
+    <div class="relative w-full max-w-lg bg-[#fdf6e3] rounded-2xl sm:rounded-3xl shadow-2xl border border-amber-200/60 overflow-hidden animate-[modalIn_0.25s_ease-out_forwards] max-h-[92dvh] flex flex-col unit-modal-serif">
         <div class="h-1.5 w-full shrink-0 bg-gradient-to-r from-red-400 via-rose-500 to-red-600"></div>
         <div class="shrink-0 flex items-center justify-between gap-3 px-5 sm:px-6 pt-5 pb-3 border-b border-amber-200/50">
             <h2 class="text-lg font-bold text-stone-900 tracking-tight" id="modalListLiburTitle">Tanggal Libur/Blokir</h2>
-            <button type="button" onclick="closeModalListLibur()" aria-label="Tutup daftar tanggal libur" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-stone-600 hover:bg-stone-200/70 hover:text-stone-900 transition shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2d4a2d]">
+            <button type="button" id="btnCloseListLibur" aria-label="Tutup daftar tanggal libur" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-stone-600 hover:bg-stone-200/70 hover:text-stone-900 transition shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2d4a2d]">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
@@ -1815,10 +1901,10 @@
 </div>
 
 {{-- Lightbox --}}
-<div id="lightbox" class="fixed inset-0 z-[200] bg-black/80 hidden items-center justify-center" onclick="closeLightbox(event)">
-    <button onclick="closeLightbox()" class="absolute top-4 right-4 text-white text-3xl font-bold z-10 hover:text-gray-300 transition">&times;</button>
-    <button onclick="lbPrev()" id="lbBtnPrev" class="absolute left-4 top-1/2 -translate-y-1/2 text-white text-4xl font-bold z-10 hover:text-gray-300 transition">‹</button>
-    <button onclick="lbNext()" id="lbBtnNext" class="absolute right-4 top-1/2 -translate-y-1/2 text-white text-4xl font-bold z-10 hover:text-gray-300 transition">›</button>
+<div id="lightbox" class="fixed inset-0 z-[200] bg-black/80 hidden items-center justify-center">
+    <button type="button" id="btnCloseUnitLightbox" class="absolute top-4 right-4 text-white text-3xl font-bold z-10 hover:text-gray-300 transition">&times;</button>
+    <button type="button" id="lbBtnPrev" class="absolute left-4 top-1/2 -translate-y-1/2 text-white text-4xl font-bold z-10 hover:text-gray-300 transition">‹</button>
+    <button type="button" id="lbBtnNext" class="absolute right-4 top-1/2 -translate-y-1/2 text-white text-4xl font-bold z-10 hover:text-gray-300 transition">›</button>
     <img id="lbImg" src="" class="max-w-[90vw] max-h-[85vh] object-contain rounded-xl shadow-2xl" alt="">
 </div>
 

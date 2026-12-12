@@ -84,14 +84,14 @@
     {{-- Action Buttons (50%:50% di mobile, sejajar dengan search) --}}
     <div class="grid grid-cols-2 gap-2.5 lg:flex lg:items-center lg:gap-2.5 w-full lg:w-auto">
         {{-- Liburkan Paket --}}
-        <button onclick="openModalLiburkanPaket()"
+        <button type="button" id="btnOpenLiburkanPaket"
             class="w-full lg:w-auto flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 min-h-[42px] rounded-xl font-bold text-xs sm:text-sm text-red-700 bg-red-50 border border-red-200 hover:bg-red-100 transition-all active:scale-[0.98] whitespace-nowrap shadow-sm cursor-pointer">
             <iconify-icon icon="lucide:calendar-off" class="text-sm sm:text-base text-red-500 shrink-0"></iconify-icon>
             <span>Liburkan Paket</span>
         </button>
 
         {{-- Tambah Paket --}}
-        <button onclick="openModalTambahCorp()"
+        <button type="button" id="btnOpenTambahCorp"
             class="w-full lg:w-auto flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 min-h-[42px] rounded-xl font-bold text-xs sm:text-sm text-[#fdf6e3]
                    bg-gradient-to-r from-[#2d4a2d] to-[#3d6b3d]
                    hover:from-[#3d6b3d] hover:to-[#4a824a]
@@ -158,14 +158,14 @@
 </template>
 
 {{-- ── LIGHTBOX ─────────────────────────────────────────────────── --}}
-<div id="lightbox" class="fixed inset-0 z-[200] bg-black/80 hidden items-center justify-center" onclick="closeLightbox(event)">
-    <button onclick="closeLightbox()" class="absolute top-4 right-4 text-white text-3xl font-bold z-10 hover:text-gray-300 transition">&times;</button>
-    <button onclick="lbPrev()" id="lbBtnPrev" class="absolute left-4 top-1/2 -translate-y-1/2 text-white text-4xl font-bold z-10 hover:text-gray-300 transition">‹</button>
-    <button onclick="lbNext()" id="lbBtnNext" class="absolute right-4 top-1/2 -translate-y-1/2 text-white text-4xl font-bold z-10 hover:text-gray-300 transition">›</button>
+<div id="lightbox" class="fixed inset-0 z-[200] bg-black/80 hidden items-center justify-center">
+    <button type="button" id="btnCloseCorpLightbox" class="absolute top-4 right-4 text-white text-3xl font-bold z-10 hover:text-gray-300 transition">&times;</button>
+    <button type="button" id="lbBtnPrev" class="absolute left-4 top-1/2 -translate-y-1/2 text-white text-4xl font-bold z-10 hover:text-gray-300 transition">‹</button>
+    <button type="button" id="lbBtnNext" class="absolute right-4 top-1/2 -translate-y-1/2 text-white text-4xl font-bold z-10 hover:text-gray-300 transition">›</button>
     <img id="lbImg" src="" class="max-w-[90vw] max-h-[85vh] object-contain rounded-xl shadow-2xl" alt="">
 </div>
 
-<style>
+<style nonce="{{ $cspNonce ?? '' }}">
 .corp-card {
     background: rgba(253,246,227,0.65);
     backdrop-filter: blur(10px);
@@ -280,11 +280,39 @@
     color: #dc2626; transition: background 0.2s;
 }
 .dynamic-row-del:hover { background: #fee2e2; }
+.corp-modal-serif { font-family: 'Georgia', serif; }
+.corp-flip-x { transform: scaleX(-1); }
+.corp-img-thumb-rel { position: relative; }
+.corp-ico-sm { font-size: .85rem; }
+.month-chip-0  { background: #FFE0E0; color: #CC3333; border: 1px solid #FFBBBB; }
+.month-chip-1  { background: #DDEAFF; color: #335599; border: 1px solid #B8D0FF; }
+.month-chip-2  { background: #DDFCE0; color: #1E8C30; border: 1px solid #B0E8B8; }
+.month-chip-3  { background: #FFF6DD; color: #BB7711; border: 1px solid #FFE8AA; }
+.month-chip-4  { background: #E6FFDD; color: #3D9900; border: 1px solid #C0F0A0; }
+.month-chip-5  { background: #EEDDFF; color: #7733BB; border: 1px solid #DDBBFF; }
+.month-chip-6  { background: #DDF0FF; color: #2266AA; border: 1px solid #AADDFF; }
+.month-chip-7  { background: #FFE5EE; color: #CC2266; border: 1px solid #FFBBCC; }
+.month-chip-8  { background: #FFF0DD; color: #CC6600; border: 1px solid #FFDDAA; }
+.month-chip-9  { background: #FCFCE0; color: #7A7A00; border: 1px solid #EEE8A0; }
+.month-chip-10 { background: #FFDDF5; color: #BB2288; border: 1px solid #FFBBDD; }
+.month-chip-11 { background: #DEE0FF; color: #4444CC; border: 1px solid #C0C8FF; }
+.month-pill-0  { background: #CC3333; color: #fff; }
+.month-pill-1  { background: #335599; color: #fff; }
+.month-pill-2  { background: #1E8C30; color: #fff; }
+.month-pill-3  { background: #BB7711; color: #fff; }
+.month-pill-4  { background: #3D9900; color: #fff; }
+.month-pill-5  { background: #7733BB; color: #fff; }
+.month-pill-6  { background: #2266AA; color: #fff; }
+.month-pill-7  { background: #CC2266; color: #fff; }
+.month-pill-8  { background: #CC6600; color: #fff; }
+.month-pill-9  { background: #7A7A00; color: #fff; }
+.month-pill-10 { background: #BB2288; color: #fff; }
+.month-pill-11 { background: #4444CC; color: #fff; }
 </style>
 
 @push('scripts')
-<script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
-<script>
+<script src="{{ asset('vendor/iconify/iconify-icon.min.js') }}"></script>
+<script nonce="{{ $cspNonce ?? '' }}">
 const CORP_DATA   = @json($packages);
 const ACCOM_DATA  = @json($accommodations);
 const DATE_SETTINGS = @json($dateSettings ?? []);
@@ -524,8 +552,7 @@ function renderCorpCard(item, no) {
                 
                 if (b.is_regular) {
                     const displayStr = `${dateLabel} ▪ ${b.unit_name || 'Unit Reguler'} (${b.pemesan_nama || 'Tamu'})`;
-                    return `<span style="background:${c.bg}; color:${c.text}; border:1px solid ${c.border};"
-                        class="inline-flex items-start gap-1.5 px-2.5 py-1.5 rounded-lg shadow-2xs text-[10px] font-semibold break-words leading-tight">
+                    return `<span class="month-chip-${g.month} inline-flex items-start gap-1.5 px-2.5 py-1.5 rounded-lg shadow-2xs text-[10px] font-semibold break-words leading-tight">
                         <iconify-icon icon="lucide:calendar-days" class="text-xs shrink-0 mt-0.5"></iconify-icon>
                         <span>${displayStr}</span>
                     </span>`;
@@ -542,10 +569,9 @@ function renderCorpCard(item, no) {
 
             return `
             <div class="border border-stone-200/60 rounded-xl overflow-hidden bg-white/40 shadow-sm">
-                <div class="px-3 py-2 bg-stone-50/80 cursor-pointer flex justify-between items-center hover:bg-stone-100 transition" 
-                     onclick="this.nextElementSibling.classList.toggle('hidden'); this.querySelector('.chevron').classList.toggle('rotate-180')">
+                <div class="px-3 py-2 bg-stone-50/80 cursor-pointer flex justify-between items-center hover:bg-stone-100 transition" data-corp-accordion="1">
                     <div class="flex items-center gap-2">
-                        <span style="background:${c.text}; color:#fff;" class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[9px] font-bold tracking-wide whitespace-nowrap shadow-sm">
+                        <span class="month-pill-${g.month} inline-flex items-center gap-1 px-2 py-1 rounded-md text-[9px] font-bold tracking-wide whitespace-nowrap shadow-sm">
                             <iconify-icon icon="lucide:calendar-days" class="text-[10px]"></iconify-icon>${monthLabel}
                         </span>
                         <span class="text-[11px] font-bold text-stone-600">${g.bookings.length} booking</span>
@@ -632,7 +658,7 @@ function renderCorpCard(item, no) {
            </ul>`
         : `<span class="text-xs text-stone-600 leading-snug">Pemesanan kolektif mengunci seluruh unit ${item.jenis_akomodasi || 'kamar'}.</span>`;
 
-    // Table rows
+    // Baris rincian paket
     const tableRows = [
         ['Jenis Akomodasi',    item.jenis_akomodasi || 'Cabin'],
         ['Fasilitas Paket',    fasHtml],
@@ -660,7 +686,7 @@ function renderCorpCard(item, no) {
         </div>
 
         {{-- Image grid (4 Mosaic style) --}}
-        <div class="corp-img-grid" onclick="openCorpLightbox(${item.id})">
+        <div class="corp-img-grid" data-corp-lightbox="${item.id}">
             <span class="absolute top-2.5 left-2.5 z-10 pointer-events-none max-w-[54%] truncate text-[11px] font-bold px-2.5 py-1 rounded-lg shadow-md backdrop-blur-sm border
                 ${akomodasiLabel === 'Cabin'
                     ? 'bg-white/95 text-blue-800 border-blue-200/80'
@@ -677,7 +703,7 @@ function renderCorpCard(item, no) {
             <div class="img-main"><img src="${imgList[0]}" alt="${item.judul}" loading="lazy"></div>
             <div class="img-thumb"><img src="${imgList[1]}" alt="" loading="lazy"></div>
             <div class="img-thumb"><img src="${imgList[2]}" alt="" loading="lazy"></div>
-            <div class="img-thumb" style="position:relative">
+            <div class="img-thumb corp-img-thumb-rel">
                 <img src="${imgList[3]}" alt="" loading="lazy">
                 <div class="overlay-label"><span>Lihat foto</span></div>
             </div>
@@ -692,7 +718,7 @@ function renderCorpCard(item, no) {
                     ${item.judul}
                 </h3>
                 ${hasBlockedPeriodsCorp(item) ? `
-                <button onclick="openModalListLiburCorp(${item.id})"
+                <button type="button" data-corp-libur-list="${item.id}"
                     class="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 shadow-sm whitespace-nowrap transition cursor-pointer active:scale-95 shrink-0">
                     <iconify-icon icon="lucide:calendar-off" class="text-xs"></iconify-icon> Tanggal Libur/Blokir
                 </button>
@@ -721,23 +747,23 @@ function renderCorpCard(item, no) {
                 </div>
                 <div class="absolute bottom-0 left-0 w-full h-16 bg-gradient-to-t from-[#fdf6e3] via-[#fdf6e3]/80 to-transparent md:hidden pointer-events-none transition-opacity duration-300" id="collapse-fade-${item.id}"></div>
             </div>
-            <button type="button" class="md:hidden flex items-center justify-center w-full gap-1 text-xs font-bold text-[#3a523a] mt-1 py-2 bg-[#fdf6e3] hover:bg-[#f4ebd0] rounded-lg transition-colors border border-amber-200/60 active:scale-[0.99] cursor-pointer shadow-2xs" id="btn-collapse-${item.id}" onclick="toggleCollapseCorp(${item.id})">Lihat selengkapnya <iconify-icon icon="lucide:chevron-down"></iconify-icon></button>
+            <button type="button" class="md:hidden flex items-center justify-center w-full gap-1 text-xs font-bold text-[#3a523a] mt-1 py-2 bg-[#fdf6e3] hover:bg-[#f4ebd0] rounded-lg transition-colors border border-amber-200/60 active:scale-[0.99] cursor-pointer shadow-2xs" id="btn-collapse-${item.id}" data-corp-collapse="${item.id}">Lihat selengkapnya <iconify-icon icon="lucide:chevron-down"></iconify-icon></button>
 
             {{-- Actions: Symmetrical 3-column touch-friendly grid --}}
             <div class="grid grid-cols-3 gap-2 pt-2 w-full mt-auto">
-                <button onclick="openKalenderModalCorp(${item.id})"
+                <button type="button" data-corp-kalender="${item.id}"
                     class="inline-flex items-center justify-center gap-1 px-2 py-2.5 rounded-xl text-xs font-bold
                            text-stone-700 bg-white hover:bg-stone-50 border border-stone-200 transition shadow-2xs active:scale-[0.97] cursor-pointer whitespace-nowrap">
                     <iconify-icon icon="lucide:calendar-days" class="text-sm text-stone-600 shrink-0"></iconify-icon>
                     <span>Kalender</span>
                 </button>
-                <button onclick="openModalEditCorp(${item.id})"
+                <button type="button" data-corp-edit="${item.id}"
                     class="inline-flex items-center justify-center gap-1 px-2 py-2.5 rounded-xl text-xs font-bold
                            text-white bg-blue-600 hover:bg-blue-700 transition shadow-2xs active:scale-[0.97] cursor-pointer whitespace-nowrap">
                     <iconify-icon icon="lucide:pencil" class="text-sm shrink-0"></iconify-icon>
                     <span>Edit</span>
                 </button>
-                <button onclick="openModalDeleteCorp(${item.id}, '${item.judul.replace(/'/g, "\\'")}')"
+                <button type="button" data-corp-delete="${item.id}"
                     class="inline-flex items-center justify-center gap-1 px-2 py-2.5 rounded-xl text-xs font-bold
                            text-white bg-red-600 hover:bg-red-700 transition shadow-2xs active:scale-[0.97] cursor-pointer whitespace-nowrap">
                     <iconify-icon icon="lucide:trash-2" class="text-sm shrink-0"></iconify-icon>
@@ -784,19 +810,19 @@ function renderCorpPagination() {
     wrap.classList.remove('hidden');
 
     kWrap.innerHTML = corpCurrentPage === 1
-        ? '<div style="width:90px"></div>'
-        : `<button onclick="corpNav(${corpCurrentPage-1})" class="bg-[#3a523a] hover:bg-[#2c402c] text-white text-sm font-semibold px-5 py-2.5 rounded-full transition shadow">Kembali</button>`;
+        ? '<div class="w-[90px]"></div>'
+        : `<button type="button" data-corp-nav="${corpCurrentPage - 1}" class="bg-[#3a523a] hover:bg-[#2c402c] text-white text-sm font-semibold px-5 py-2.5 rounded-full transition shadow">Kembali</button>`;
 
-    let nums = `<button onclick="corpNav(${corpCurrentPage-1})" class="px-2 py-1 text-stone-500 hover:text-stone-800 transition text-lg" ${corpCurrentPage===1?'disabled style="opacity:0.3"':''}>‹</button>`;
+    let nums = `<button type="button" data-corp-nav="${corpCurrentPage - 1}" class="px-2 py-1 text-stone-500 hover:text-stone-800 transition text-lg ${corpCurrentPage===1?'opacity-30':''}" ${corpCurrentPage===1?'disabled':''}>‹</button>`;
     for (let i = 1; i <= totalPages; i++) {
-        nums += `<button onclick="corpNav(${i})" class="w-8 h-8 rounded-lg text-sm font-bold transition ${i===corpCurrentPage?'bg-[#3a523a] text-white shadow':'text-stone-700 hover:bg-amber-100'}">${i}</button>`;
+        nums += `<button type="button" data-corp-nav="${i}" class="w-8 h-8 rounded-lg text-sm font-bold transition ${i===corpCurrentPage?'bg-[#3a523a] text-white shadow':'text-stone-700 hover:bg-amber-100'}">${i}</button>`;
     }
-    nums += `<button onclick="corpNav(${corpCurrentPage+1})" class="px-2 py-1 text-stone-500 hover:text-stone-800 transition text-lg" ${corpCurrentPage===totalPages?'disabled style="opacity:0.3"':''}>›</button>`;
+    nums += `<button type="button" data-corp-nav="${corpCurrentPage + 1}" class="px-2 py-1 text-stone-500 hover:text-stone-800 transition text-lg ${corpCurrentPage===totalPages?'opacity-30':''}" ${corpCurrentPage===totalPages?'disabled':''}>›</button>`;
     el.innerHTML = nums;
 
     nWrap.innerHTML = corpCurrentPage === totalPages
-        ? '<div style="width:100px"></div>'
-        : `<button onclick="corpNav(${corpCurrentPage+1})" class="bg-[#3a523a] hover:bg-[#2c402c] text-white text-sm font-semibold px-5 py-2.5 rounded-full transition shadow">Selanjutnya</button>`;
+        ? '<div class="w-[100px]"></div>'
+        : `<button type="button" data-corp-nav="${corpCurrentPage + 1}" class="bg-[#3a523a] hover:bg-[#2c402c] text-white text-sm font-semibold px-5 py-2.5 rounded-full transition shadow">Selanjutnya</button>`;
 }
 
 window.corpNav = function(p) {
@@ -1012,8 +1038,8 @@ function createDynRow(prefix, listId, value = '') {
     div.className = 'flex gap-2 items-center';
     div.innerHTML = `
         <input type="text" class="dynamic-row-input" value="${value}" placeholder="Tambah item…">
-        <button type="button" class="dynamic-row-del" onclick="this.closest('div').remove()">
-            <iconify-icon icon="lucide:x" style="font-size:.85rem"></iconify-icon>
+        <button type="button" class="dynamic-row-del" data-corp-dyn-del="1">
+            <iconify-icon icon="lucide:x" class="corp-ico-sm"></iconify-icon>
         </button>`;
     document.getElementById(listId).appendChild(div);
 }
@@ -1059,7 +1085,7 @@ function getSelectedAccomIds(containerId) {
         .map(cb => parseInt(cb.value));
 }
 
-/* ── Jenis Change → Update Jenis Akomodasi & Checkbox List ── */
+/* ── Jenis Change → Sinkron Jenis Akomodasi & Checkbox List ── */
 window.onTambahJenisChange = function(val) {
     const ja = JENIS_MAP[val] || '';
     document.getElementById('tambah_corp_jenis_akomodasi').value = ja;
@@ -1642,7 +1668,7 @@ async function executeSubmitEditCorp() {
     }
 };
 
-/* ── Modal Delete ─────────────────────────────────────── */
+/* ── Modal Hapus ──────────────────────────────────────── */
 window.openModalDeleteCorp = function(id, name) {
     document.getElementById('delete_corp_id').value = id;
     document.getElementById('delete_corp_name').textContent = name;
@@ -1900,10 +1926,10 @@ window.submitDeleteCorp = async function() {
                         </div>
                     `;
                 } else {
-                    const safeCat = (lib.category || '').replace(/'/g, "\\'");
+                    const safeCat = String(lib.category || '').replace(/"/g, '&quot;');
                     const catTag = lib.category ? ` (${lib.category})` : '';
                     deleteBtn = `
-                        <button onclick="deleteBlockedPeriodCorp(${pkg.id}, '${lib.id}', '${safeCat}')" 
+                        <button type="button" data-corp-del-libur="${pkg.id}" data-lib-id="${lib.id}" data-lib-cat="${safeCat}" 
                                 class="w-6 h-6 rounded-lg bg-red-100 hover:bg-red-200 text-red-600 flex items-center justify-center transition shrink-0">
                             <iconify-icon icon="lucide:trash" class="text-xs"></iconify-icon>
                         </button>
@@ -1919,10 +1945,9 @@ window.submitDeleteCorp = async function() {
 
             return `
             <div class="border border-stone-200/60 rounded-xl overflow-hidden bg-white/40 shadow-sm mt-1.5">
-                <div class="px-3 py-2 bg-stone-50/80 cursor-pointer flex justify-between items-center hover:bg-stone-100 transition" 
-                     onclick="this.nextElementSibling.classList.toggle('hidden'); this.querySelector('.chevron').classList.toggle('rotate-180')">
+                <div class="px-3 py-2 bg-stone-50/80 cursor-pointer flex justify-between items-center hover:bg-stone-100 transition" data-corp-accordion="1">
                     <div class="flex items-center gap-2">
-                        <span style="background:${c.text}; color:#fff;" class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[9px] font-bold tracking-wide whitespace-nowrap shadow-sm">
+                        <span class="month-pill-${g.month} inline-flex items-center gap-1 px-2 py-1 rounded-md text-[9px] font-bold tracking-wide whitespace-nowrap shadow-sm">
                             <iconify-icon icon="lucide:calendar-clock" class="text-[10px]"></iconify-icon>${monthLabel}
                         </span>
                         <span class="text-[11px] font-bold text-red-600">${g.items.length} libur/blokir</span>
@@ -2088,7 +2113,7 @@ window.submitDeleteCorp = async function() {
         const checkboxes = document.getElementById('liburPaketCheckboxes');
         checkboxes.innerHTML = LIBUR_PACKAGE_OPTIONS.map(opt => `
             <label class="flex items-center gap-2.5 cursor-pointer text-stone-700 hover:text-[#3a523a] text-xs font-semibold py-1 px-1 rounded-lg transition">
-                <input type="checkbox" name="libur_pkg_categories[]" value="${opt.value}" onchange="clearLiburPaketFieldError('categories')" class="rounded border-stone-300 text-red-600 focus:ring-red-500 w-4 h-4 cursor-pointer shrink-0">
+                <input type="checkbox" name="libur_pkg_categories[]" value="${opt.value}" class="rounded border-stone-300 text-red-600 focus:ring-red-500 w-4 h-4 cursor-pointer shrink-0">
                 <span>${opt.label}</span>
             </label>
         `).join('');
@@ -2416,15 +2441,124 @@ window.submitDeleteCorp = async function() {
 
 /* ── Init ─────────────────────────────────────────────── */
 applyCorpFilter(true);
+
+document.getElementById('btnOpenLiburkanPaket')?.addEventListener('click', () => window.openModalLiburkanPaket());
+document.getElementById('btnOpenTambahCorp')?.addEventListener('click', () => window.openModalTambahCorp());
+document.getElementById('lightbox')?.addEventListener('click', (e) => window.closeLightbox(e));
+document.getElementById('btnCloseCorpLightbox')?.addEventListener('click', () => window.closeLightbox());
+document.getElementById('lbBtnPrev')?.addEventListener('click', () => window.lbPrev());
+document.getElementById('lbBtnNext')?.addEventListener('click', () => window.lbNext());
+
+document.getElementById('modalConfirmSaveCorp')?.addEventListener('click', function(e) {
+    if (e.target === this) window.closeConfirmSaveCorp();
+});
+document.getElementById('btnCancelConfirmSaveCorp')?.addEventListener('click', () => window.closeConfirmSaveCorp());
+document.getElementById('btnProceedSaveCorp')?.addEventListener('click', () => window.proceedSaveCorpAction());
+document.getElementById('btnCancelDeleteCorp')?.addEventListener('click', () => window.closeModalDeleteCorp());
+document.getElementById('btnSubmitDeleteCorp')?.addEventListener('click', () => window.submitDeleteCorp());
+
+document.getElementById('btnCloseEditCorpTop')?.addEventListener('click', () => window.closeModalEditCorp());
+document.getElementById('btnAddEditFasilitas')?.addEventListener('click', () => window.addFasilitasRow('edit'));
+document.getElementById('btnAddEditMakanan')?.addEventListener('click', () => window.addMakananRow('edit'));
+document.getElementById('btnAddEditCatatan')?.addEventListener('click', () => window.addCatatanRow('edit'));
+document.getElementById('edit_corp_gambar')?.addEventListener('change', (e) => window.handleEditCorpGambarChange(e));
+document.getElementById('btnCancelEditCorp')?.addEventListener('click', () => window.closeModalEditCorp());
+document.getElementById('btnSubmitEditCorp')?.addEventListener('click', () => window.submitEditCorp());
+
+document.getElementById('btnCloseTambahCorpTop')?.addEventListener('click', () => window.closeModalTambahCorp());
+document.getElementById('btnAddTambahFasilitas')?.addEventListener('click', () => window.addFasilitasRow('tambah'));
+document.getElementById('btnAddTambahMakanan')?.addEventListener('click', () => window.addMakananRow('tambah'));
+document.getElementById('btnAddTambahCatatan')?.addEventListener('click', () => window.addCatatanRow('tambah'));
+document.getElementById('tambah_corp_gambar')?.addEventListener('change', (e) => window.handleTambahCorpGambarChange(e));
+document.getElementById('btnCancelTambahCorp')?.addEventListener('click', () => window.closeModalTambahCorp());
+document.getElementById('btnSubmitTambahCorp')?.addEventListener('click', () => window.submitTambahCorp());
+
+document.getElementById('btnCloseLiburPaketTop')?.addEventListener('click', () => window.closeLiburPaketModal());
+document.getElementById('btnCancelLiburPaket')?.addEventListener('click', () => window.closeLiburPaketModal());
+document.getElementById('btnSaveLiburPaket')?.addEventListener('click', () => window.submitLiburPaket());
+document.getElementById('btnSaveAfterLiburPaketConflictsCleared')?.addEventListener('click', () => window.submitLiburPaket());
+document.getElementById('modalLiburPaketAlert')?.addEventListener('click', function(e) {
+    if (e.target === this) window.closeLiburPaketAlert();
+});
+document.getElementById('btnCloseLiburPaketAlert')?.addEventListener('click', () => window.closeLiburPaketAlert());
+document.getElementById('liburPaketCheckboxes')?.addEventListener('change', function(e) {
+    if (e.target && e.target.name === 'libur_pkg_categories[]' && typeof window.clearLiburPaketFieldError === 'function') {
+        window.clearLiburPaketFieldError('categories');
+    }
+});
+
+document.getElementById('modalListLiburCorp')?.addEventListener('click', function(e) {
+    if (e.target === this) window.closeModalListLiburCorp();
+});
+document.getElementById('btnCloseListLiburCorp')?.addEventListener('click', () => window.closeModalListLiburCorp());
+
+document.addEventListener('click', function(e) {
+    const dynDel = e.target.closest('[data-corp-dyn-del]');
+    if (dynDel) {
+        dynDel.closest('div')?.remove();
+        return;
+    }
+    const accHead = e.target.closest('[data-corp-accordion]');
+    if (accHead) {
+        accHead.nextElementSibling?.classList.toggle('hidden');
+        accHead.querySelector('.chevron')?.classList.toggle('rotate-180');
+        return;
+    }
+    const lbTarget = e.target.closest('[data-corp-lightbox]');
+    if (lbTarget) {
+        window.openCorpLightbox(Number(lbTarget.getAttribute('data-corp-lightbox')));
+        return;
+    }
+    const liburListBtn = e.target.closest('[data-corp-libur-list]');
+    if (liburListBtn) {
+        window.openModalListLiburCorp(Number(liburListBtn.getAttribute('data-corp-libur-list')));
+        return;
+    }
+    const collapseBtn = e.target.closest('[data-corp-collapse]');
+    if (collapseBtn) {
+        window.toggleCollapseCorp(Number(collapseBtn.getAttribute('data-corp-collapse')));
+        return;
+    }
+    const kalBtn = e.target.closest('[data-corp-kalender]');
+    if (kalBtn) {
+        window.openKalenderModalCorp(Number(kalBtn.getAttribute('data-corp-kalender')));
+        return;
+    }
+    const editBtn = e.target.closest('[data-corp-edit]');
+    if (editBtn) {
+        window.openModalEditCorp(Number(editBtn.getAttribute('data-corp-edit')));
+        return;
+    }
+    const delBtn = e.target.closest('[data-corp-delete]');
+    if (delBtn) {
+        const id = Number(delBtn.getAttribute('data-corp-delete'));
+        const pkg = CORP_DATA.find(x => x.id === id);
+        window.openModalDeleteCorp(id, pkg ? pkg.judul : '');
+        return;
+    }
+    const navBtn = e.target.closest('[data-corp-nav]');
+    if (navBtn && !navBtn.disabled) {
+        window.corpNav(Number(navBtn.getAttribute('data-corp-nav')));
+        return;
+    }
+    const delLiburBtn = e.target.closest('[data-corp-del-libur]');
+    if (delLiburBtn) {
+        window.deleteBlockedPeriodCorp(
+            Number(delLiburBtn.getAttribute('data-corp-del-libur')),
+            delLiburBtn.getAttribute('data-lib-id') || '',
+            delLiburBtn.getAttribute('data-lib-cat') || ''
+        );
+    }
+});
 </script>
 
 {{-- MODAL LIST LIBUR --}}
-<div id="modalListLiburCorp" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-3 sm:p-4 hidden" role="dialog" aria-modal="true" aria-labelledby="modalListLiburCorpTitle" onclick="if(event.target===this) closeModalListLiburCorp()">
-    <div class="relative w-full max-w-lg bg-[#fdf6e3] rounded-2xl sm:rounded-3xl shadow-2xl border border-amber-200/60 overflow-hidden animate-[modalIn_0.25s_ease-out_forwards] max-h-[92dvh] flex flex-col" style="font-family:'Georgia',serif;">
+<div id="modalListLiburCorp" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-3 sm:p-4 hidden" role="dialog" aria-modal="true" aria-labelledby="modalListLiburCorpTitle">
+    <div class="relative w-full max-w-lg bg-[#fdf6e3] rounded-2xl sm:rounded-3xl shadow-2xl border border-amber-200/60 overflow-hidden animate-[modalIn_0.25s_ease-out_forwards] max-h-[92dvh] flex flex-col corp-modal-serif">
         <div class="h-1.5 w-full shrink-0 bg-gradient-to-r from-red-400 via-rose-500 to-red-600"></div>
         <div class="shrink-0 flex items-center justify-between gap-3 px-5 sm:px-6 pt-5 pb-3 border-b border-amber-200/50">
             <h2 class="text-lg font-bold text-stone-900 tracking-tight" id="modalListLiburCorpTitle">Tanggal Libur/Blokir</h2>
-            <button type="button" onclick="closeModalListLiburCorp()" aria-label="Tutup daftar tanggal libur" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-stone-600 hover:bg-stone-200/70 hover:text-stone-900 transition shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2d4a2d]">
+            <button type="button" id="btnCloseListLiburCorp" aria-label="Tutup daftar tanggal libur" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-stone-600 hover:bg-stone-200/70 hover:text-stone-900 transition shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2d4a2d]">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>

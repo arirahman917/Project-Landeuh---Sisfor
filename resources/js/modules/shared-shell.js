@@ -39,6 +39,63 @@ window.closeFooterModal = () => {
 export function initSharedShell() {
     initHeader();
 
+    document.addEventListener('click', (e) => {
+        const authTrigger = e.target.closest('[data-auth-action]');
+        if (authTrigger) {
+            const action = authTrigger.dataset.authAction;
+            if (authTrigger.dataset.closeMobile !== undefined && typeof window.closeMobileMenu === 'function') {
+                window.closeMobileMenu();
+            }
+            loadAuthModals().then(() => {
+                if (action === 'open-login') window.openLoginModal?.();
+                else if (action === 'open-register') window.openRegisterModal?.();
+                else if (action === 'close-login') window.closeLoginModal?.();
+                else if (action === 'close-register') window.closeRegisterModal?.();
+                else if (action === 'switch-to-register') {
+                    window.closeLoginModal?.(true);
+                    setTimeout(() => window.openRegisterModal?.('preserve'), 300);
+                } else if (action === 'switch-to-login') {
+                    window.closeRegisterModal?.(true);
+                    setTimeout(() => window.openLoginModal?.('preserve'), 300);
+                } else if (action === 'show-login-manual') window.showLoginManualForm?.();
+                else if (action === 'show-login-main') window.showMainLogin?.();
+                else if (action === 'show-forgot') window.openForgotPasswordModal?.();
+                else if (action === 'show-reg-manual') window.showManualForm?.();
+                else if (action === 'show-reg-main') window.showMainRegister?.();
+                else if (action === 'finish-verif') window.finishVerification?.();
+                else if (action === 'resend-verif') window.resendVerification?.();
+                else if (action === 'toggle-pass') window.togglePasswordVisibility?.(authTrigger.dataset.targetInput);
+            });
+            return;
+        }
+
+        const footerOpen = e.target.closest('[data-footer-modal]');
+        if (footerOpen) {
+            e.preventDefault();
+            window.openFooterModal?.(footerOpen.dataset.footerModal);
+            return;
+        }
+
+        if (e.target.closest('[data-close-footer-modal]')) {
+            window.closeFooterModal?.();
+        }
+    });
+
+    document.addEventListener('submit', (e) => {
+        const form = e.target;
+        if (!form || !form.id) return;
+        if (form.id === 'formLoginManual') {
+            e.preventDefault();
+            loadAuthModals().then(() => window.handleLoginSubmit?.(e));
+        } else if (form.id === 'formForgotPassword') {
+            e.preventDefault();
+            loadAuthModals().then(() => window.handleForgotPasswordSubmit?.(e));
+        } else if (form.id === 'formRegisterManual') {
+            e.preventDefault();
+            loadAuthModals().then(() => window.handleRegisterSubmit?.(e));
+        }
+    });
+
     // Unified single IntersectionObserver for scroll-reveal & lazy Google Maps
     const revealTargets = document.querySelectorAll(
         '[data-footer-col], [data-fasilitas-item], [data-fasilitas-animate], [data-jelajahi-title], [data-jelajahi-card], [data-faq-heading], [data-faq-item], [data-partner-heading]'
@@ -77,12 +134,10 @@ export function initSharedShell() {
             const iframe = document.createElement('iframe');
             iframe.src = mapContainer.dataset.mapSrc;
             iframe.width = '100%';
-            iframe.style.cssText = 'border:0; display:block;';
-            iframe.allowFullscreen = true;
             iframe.loading = 'lazy';
             iframe.referrerPolicy = 'no-referrer-when-downgrade';
             iframe.title = 'Lokasi Landeuh Village Riverside';
-            iframe.className = 'h-[100px] lg:h-[200px] rounded-[12px] lg:rounded-2xl w-full';
+            iframe.className = 'block border-0 h-[100px] lg:h-[200px] rounded-[12px] lg:rounded-2xl w-full';
             mapContainer.innerHTML = '';
             mapContainer.appendChild(iframe);
         };

@@ -4,15 +4,13 @@
 
 <aside id="adminSidebar"
     class="fixed top-0 left-0 h-screen w-64 z-50 flex flex-col
-           bg-[#1e2d1e] text-white shadow-2xl shadow-black/40"
-    style="font-family:'Georgia',serif;"
+           bg-[#1e2d1e] text-white shadow-2xl shadow-black/40 font-serif"
 >
     {{-- ── Brand ─────────────────────────────────────────────── --}}
     <div class="flex items-center gap-3 px-6 py-5 border-b border-white/10">
         {{-- Hamburger (inside sidebar) --}}
         <button id="sidebarClose"
-            class="text-white/60 hover:text-white transition-colors duration-200 mr-1"
-            style="outline:none"
+            class="text-white/60 hover:text-white transition-colors duration-200 mr-1 focus:outline-none cursor-pointer"
         >
             <svg class="w-5 h-5 transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
@@ -45,15 +43,10 @@
                       {{ $isActive
                          ? 'bg-[#d4c9a8]/30 text-amber-200 font-bold'
                          : 'text-white/60 hover:bg-white/5 hover:text-white/90' }}"
-               style="transition: background-color 0.25s ease, color 0.25s ease, transform 0.15s ease;"
-               onmousedown="this.style.transform='scale(0.97)'"
-               onmouseup="this.style.transform='scale(1)'"
-               onmouseleave="this.style.transform='scale(1)'"
             >
                 <iconify-icon icon="{{ $item['icon'] }}"
                     class="text-xl shrink-0
-                           {{ $isActive ? 'text-amber-300' : 'text-white/40 group-hover:text-white/70' }}"
-                    style="transition: color 0.25s ease;">
+                           {{ $isActive ? 'text-amber-300' : 'text-white/40 group-hover:text-white/70' }}">
                 </iconify-icon>
                 <span class="truncate text-[0.9rem]">{{ $item['label'] }}</span>
             </a>
@@ -63,12 +56,9 @@
 
     {{-- ── Footer / Logout ────────────────────────────────────── --}}
     <div class="px-5 py-5 border-t border-white/10">
-        <button type="button" onclick="adminLogout()"
+        <button type="button" data-admin-logout="1"
             class="flex items-center justify-center gap-2 w-auto mx-auto px-6 py-2.5 rounded-lg text-sm font-bold
-                   bg-red-600 text-white hover:bg-red-700 shadow-md"
-            style="transition: background-color 0.2s ease, transform 0.15s ease;"
-            onmousedown="this.style.transform='scale(0.97)'"
-            onmouseup="this.style.transform='scale(1)'"
+                   bg-red-600 text-white hover:bg-red-700 shadow-md transition-colors duration-200 active:scale-[0.97] cursor-pointer"
         >
             <iconify-icon icon="lucide:log-out" class="text-base"></iconify-icon>
             <span>Log Out</span>
@@ -77,6 +67,6 @@
     </div>
 </aside>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
     document.getElementById('sidebarClose')?.addEventListener('click', toggleSidebar);
 </script>

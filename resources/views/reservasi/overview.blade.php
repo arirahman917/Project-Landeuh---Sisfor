@@ -1,7 +1,7 @@
 @extends('layouts.booking')
 @section('title', 'Overview Reservasi - Landeuh Village Riverside')
 @section('content')
-<style>
+<style nonce="{{ $cspNonce ?? '' }}">
 .ov-page{background:#F8EDD8;min-height:100vh;position:relative;overflow-x:clip}
 .ov-header{background:rgba(248,237,216,0.97);border-bottom:1px solid rgba(0,0,0,0.08);padding:0.75rem 1rem;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;transform:translateZ(0);will-change:transform}
 @media(min-width:768px){.ov-header{padding:1rem 1.5rem}}
@@ -130,6 +130,40 @@
 .mv-btn-primary:active:not(:disabled){background:#1e2e1e}
 @media(prefers-reduced-motion:reduce){.modal-validate-overlay,.modal-validate-overlay .mv-card,.mv-btn{transition:none!important}}
 @media(max-width:768px){.ov-form-row{grid-template-columns:1fr}.ov-main-grid{flex-direction:column!important;gap:0!important}.ov-main-left,.ov-sidebar{width:100%!important;min-width:0!important;max-width:100%!important;position:static!important}}
+#noHpIcon,#noHpError,#untukSayaStatement,#tambahanSection{display:none}
+.ov-main-grid-flex{display:flex;gap:1.5rem;align-items:flex-start}
+.ov-slot-alert{margin-bottom:1.15rem;padding:0.9rem 1rem;border-radius:0.75rem;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:0.86rem;line-height:1.5;display:flex;align-items:flex-start;gap:0.65rem}
+.ov-slot-alert--ok{background:#ecfdf5;border-color:#a7f3d0;color:#065f46}
+.ov-slot-alert-ico{margin-top:2px}
+.ov-slot-alert-title{font-weight:700;margin-bottom:0.2rem}
+.ov-slot-alert-btn{margin-top:0.5rem;padding:0.45rem 0.9rem;border-radius:0.5rem;background:#3a523a;color:#fff;font-weight:700;font-size:0.8rem;border:none;cursor:pointer;min-height:44px}
+.ov-form-sub{font-size:0.82rem;color:#666;margin-bottom:1rem}
+.ov-hp-wrap{position:relative;display:flex;align-items:center}
+.ov-hp-icon{position:absolute;right:0.5rem;pointer-events:none;line-height:1}
+.ov-hp-ok-ico{color:#16a34a;font-size:1.15rem}
+.ov-hp-err-ico{color:#dc2626;font-size:1.15rem}
+.ov-hp-err-msg-ico{font-size:0.95rem;flex-shrink:0}
+.ov-email-readonly{background-color:rgba(0,0,0,0.05);cursor:not-allowed}
+.ov-untuk-saya-note{font-size:0.85rem;color:#3a523a;font-weight:600;margin:0.5rem 0;padding:0.5rem 0.75rem;background:#e8f5e9;border-radius:0.5rem}
+.ov-divider{border-top:1px solid rgba(0,0,0,0.1);margin:1.25rem 0}
+.ov-terms-body{font-size:0.85rem;color:#333;line-height:1.6;text-align:left;margin:1rem 0 1.5rem 0}
+.ov-terms-lead{font-size:0.85rem;color:#374151;margin-bottom:1rem}
+.ov-terms-highlight{border-left:3.5px solid #165b40;padding-left:1rem;margin:1.25rem 0}
+.ov-terms-h5{font-weight:700;color:#1c1917;margin-bottom:0.35rem;font-size:0.88rem}
+.ov-terms-h5--flush{margin-top:0;margin-bottom:0.5rem;letter-spacing:-0.2px}
+.ov-terms-list{list-style-type:disc;padding-left:1.25rem;font-size:0.85rem;color:#374151;line-height:1.6;margin:0}
+.ov-terms-list--gap{display:flex;flex-direction:column;gap:0.4rem}
+.ov-terms-strong{color:#111827;font-weight:700}
+.ov-terms-sec{margin-bottom:1rem}
+.ov-terms-sec--last{margin-bottom:0}
+.ov-terms-p{font-size:0.85rem;color:#374151;line-height:1.6;margin:0}
+.mv-card--loading{padding:2.25rem 1.5rem}
+.mv-icon--loading{margin:0 auto 1.25rem;color:#3a523a}
+.mv-msg--tight{margin-bottom:0}
+.ov-rate-weekday{color:#15803d}
+.ov-rate-weekend{color:#c2410c}
+.ov-rate-highseason{color:#b91c1c}
+.ov-btn-lanjut:disabled{opacity:0.75;cursor:not-allowed;background:#6b7280;color:#ffffff}
 </style>
 
 <div class="ov-page">
@@ -159,16 +193,16 @@
     <div class="max-w-7xl mx-auto px-4 py-1 relative z-10">
         <button type="button" class="ov-back" id="btnOverviewBack">← Kembali</button>
 
-        <div class="ov-main-grid" style="display:flex;gap:1.5rem;align-items:flex-start">
+        <div class="ov-main-grid ov-main-grid-flex">
             {{-- LEFT: All Content in Single Container --}}
             <div class="ov-main-left">
                 {{-- Data Pemesan & Catatan Section --}}
                 <div class="ov-left-container">
                     @if(!empty($slotUnavailableMessage) || ($remainingSlots ?? 1) <= 0)
-                        <div id="overviewSlotAlert" role="alert" style="margin-bottom:1.15rem;padding:0.9rem 1rem;border-radius:0.75rem;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:0.86rem;line-height:1.5;display:flex;align-items:flex-start;gap:0.65rem;">
-                            <iconify-icon icon="lucide:alert-circle" class="text-lg shrink-0" style="margin-top:2px;"></iconify-icon>
+                        <div id="overviewSlotAlert" role="alert" class="ov-slot-alert">
+                            <iconify-icon icon="lucide:alert-circle" class="text-lg shrink-0 ov-slot-alert-ico"></iconify-icon>
                             <div>
-                                <div style="font-weight:700;margin-bottom:0.2rem;">Slot Tanggal Tidak Tersedia</div>
+                                <div class="ov-slot-alert-title">Slot Tanggal Tidak Tersedia</div>
                                 <div>{{ $slotUnavailableMessage ?? 'Tanggal yang Anda pilih sedang dalam proses pemesanan oleh tamu lain atau sudah penuh. Silakan kembali untuk memilih kamar atau tanggal lain.' }}</div>
                             </div>
                         </div>
@@ -176,7 +210,7 @@
                     <div class="ov-section-title">
                         <iconify-icon icon="lucide:mail" class="text-lg"></iconify-icon> Data Pemesan
                     </div>
-                    <p style="font-size:0.82rem;color:#666;margin-bottom:1rem">Pastikan seluruh data terisi dengan lengkap dan benar.</p>
+                    <p class="ov-form-sub">Pastikan seluruh data terisi dengan lengkap dan benar.</p>
 
                     <div class="ov-form-group">
                         <label>Nama Lengkap<span class="req">*</span></label>
@@ -186,16 +220,16 @@
                     <div class="ov-form-row">
                         <div class="ov-form-group">
                             <label for="noHp">Nomor Handphone (WhatsApp)<span class="req">*</span></label>
-                            <div style="position:relative;display:flex;align-items:center;">
+                            <div class="ov-hp-wrap">
                                 <input type="tel" id="noHp" placeholder="08xxxxxxxxxx atau +62xxxxxxxxxx" value="{{ Auth::check() ? Auth::user()->phone : '' }}" autocomplete="tel">
-                                <span id="noHpIcon" style="position:absolute;right:0.5rem;display:none;pointer-events:none;line-height:1;"></span>
+                                <span id="noHpIcon" class="ov-hp-icon"></span>
                             </div>
                             <div class="hint" id="noHpHint">Contoh: 08123456789 atau +628123456789</div>
-                            <div class="input-feedback error" id="noHpError" style="display:none;"></div>
+                            <div class="input-feedback error" id="noHpError"></div>
                         </div>
                         <div class="ov-form-group">
                             <label for="email">Email<span class="req">*</span></label>
-                            <input type="email" id="email" placeholder="" value="{{ Auth::check() ? Auth::user()->email : '' }}" {{ Auth::check() ? 'readonly style=background-color:rgba(0,0,0,0.05);cursor:not-allowed;' : '' }}>
+                            <input type="email" id="email" placeholder="" value="{{ Auth::check() ? Auth::user()->email : '' }}" @if(Auth::check()) readonly class="ov-email-readonly" @endif>
                             <div class="hint">Contoh: email@example.com</div>
                         </div>
                     </div>
@@ -209,11 +243,11 @@
                             <div class="hint">Sesuai KTP/paspor/SIM (tanpa tanda baca atau gelar)</div>
                         </div>
                     </div>
-                    <div id="untukSayaStatement" style="display:none;font-size:0.85rem;color:#3a523a;font-weight:600;margin:0.5rem 0;padding:0.5rem 0.75rem;background:#e8f5e9;border-radius:0.5rem"></div>
+                    <div id="untukSayaStatement" class="ov-untuk-saya-note"></div>
 
                     <label class="ov-checkbox"><input type="checkbox" id="chkTambahan"> Apakah ada tambahan orang?</label>
 
-                    <div id="tambahanSection" style="display:none" class="ov-tambahan mt-2 pt-2 border-t border-gray-100">
+                    <div id="tambahanSection" class="ov-tambahan mt-2 pt-2 border-t border-gray-100">
                         <div class="flex items-center justify-between text-xs sm:text-sm text-gray-700 py-1.5 border-b border-gray-100/60">
                             <div class="flex items-center gap-2 min-w-0">
                                 <iconify-icon icon="lucide:baby" class="text-base text-gray-500 shrink-0"></iconify-icon>
@@ -227,11 +261,11 @@
                                 <span class="text-xs sm:text-sm font-medium text-gray-800">Anak di atas 5 tahun</span>
                             </div>
                             <div class="flex items-center gap-2.5 shrink-0">
-                                <button type="button" id="btn-min-anak" onclick="adj('anak',-1)" class="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center rounded-full border border-red-300 text-red-500 hover:bg-red-50 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed" disabled>
+                                <button type="button" id="btn-min-anak" class="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center rounded-full border border-red-300 text-red-500 hover:bg-red-50 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed" disabled>
                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 sm:h-4 sm:w-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M20 12H4" /></svg>
                                 </button>
                                 <span class="text-xs sm:text-sm font-bold w-4 text-center text-gray-800" id="valAnak">0</span>
-                                <button type="button" id="btn-plus-anak" onclick="adj('anak',1)" class="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center rounded-full border border-emerald-400 text-emerald-600 hover:bg-emerald-50 transition cursor-pointer">
+                                <button type="button" id="btn-plus-anak" class="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center rounded-full border border-emerald-400 text-emerald-600 hover:bg-emerald-50 transition cursor-pointer">
                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 sm:h-4 sm:w-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
                                 </button>
                             </div>
@@ -242,11 +276,11 @@
                                 <span class="text-xs sm:text-sm font-medium text-gray-800">Dewasa di atas 17 tahun</span>
                             </div>
                             <div class="flex items-center gap-2.5 shrink-0">
-                                <button type="button" id="btn-min-dewasa" onclick="adj('dewasa',-1)" class="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center rounded-full border border-red-300 text-red-500 hover:bg-red-50 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed" disabled>
+                                <button type="button" id="btn-min-dewasa" class="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center rounded-full border border-red-300 text-red-500 hover:bg-red-50 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed" disabled>
                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 sm:h-4 sm:w-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M20 12H4" /></svg>
                                 </button>
                                 <span class="text-xs sm:text-sm font-bold w-4 text-center text-gray-800" id="valDewasaTambahan">0</span>
-                                <button type="button" id="btn-plus-dewasa" onclick="adj('dewasa',1)" class="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center rounded-full border border-emerald-400 text-emerald-600 hover:bg-emerald-50 transition cursor-pointer">
+                                <button type="button" id="btn-plus-dewasa" class="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center rounded-full border border-emerald-400 text-emerald-600 hover:bg-emerald-50 transition cursor-pointer">
                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 sm:h-4 sm:w-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
                                 </button>
                             </div>
@@ -254,7 +288,7 @@
                     </div>
 
                     {{-- Divider --}}
-                    <div style="border-top:1px solid rgba(0,0,0,0.1);margin:1.25rem 0"></div>
+                    <div class="ov-divider"></div>
 
                     {{-- Catatan --}}
                     <div class="ov-section-title">
@@ -273,7 +307,7 @@
                             <span class="text-sm sm:text-base font-bold text-gray-800 whitespace-nowrap">Setujui Kebijakan Reservasi</span>
                         </label>
                         <div class="pl-7 md:pl-0">
-                            <a onclick="document.getElementById('modalKebijakan').classList.add('show')" class="text-xs sm:text-sm text-blue-600 hover:text-blue-800 underline cursor-pointer font-medium whitespace-nowrap inline-block">Klik baca kebijakan</a>
+                            <button type="button" id="btnOpenKebijakan" class="text-xs sm:text-sm text-blue-600 hover:text-blue-800 underline cursor-pointer font-medium whitespace-nowrap inline-block bg-transparent border-0 p-0">Klik baca kebijakan</button>
                         </div>
                     </div>
                 </div>
@@ -339,7 +373,7 @@
                                 </div>
                             </div>
                         </div>
-                        <button class="ov-btn-lanjut" id="btnLanjutkan" type="button" {{ (!empty($slotUnavailableMessage) || ($remainingSlots ?? 1) <= 0) ? 'disabled style=opacity:0.75;cursor:not-allowed;background:#6b7280;color:#ffffff;' : '' }}>{{ (!empty($slotUnavailableMessage) || ($remainingSlots ?? 1) <= 0) ? 'Slot Tidak Tersedia' : 'Lanjutkan' }}</button>
+                        <button class="ov-btn-lanjut" id="btnLanjutkan" type="button" {{ (!empty($slotUnavailableMessage) || ($remainingSlots ?? 1) <= 0) ? 'disabled' : '' }}>{{ (!empty($slotUnavailableMessage) || ($remainingSlots ?? 1) <= 0) ? 'Slot Tidak Tersedia' : 'Lanjutkan' }}</button>
                     </div>
                 </div>
             </div>
@@ -350,64 +384,64 @@
     <div class="modal-overlay" id="modalKebijakan">
         <div class="modal-box">
             <h4>Syarat & Ketentuan Layanan</h4>
-            <div style="font-size: 0.85rem; color: #333; line-height: 1.6; text-align: left; margin: 1rem 0 1.5rem 0;">
-                <p style="font-size: 0.85rem; color: #374151; margin-bottom: 1rem;">Syarat & ketentuan berikut mengatur penggunaan sistem pemesanan online dan aturan menginap di Landeuh Village Riverside. Dengan melakukan reservasi, Anda dianggap telah menyetujui seluruh ketentuan ini.</p>
+            <div class="ov-terms-body">
+                <p class="ov-terms-lead">Syarat & ketentuan berikut mengatur penggunaan sistem pemesanan online dan aturan menginap di Landeuh Village Riverside. Dengan melakukan reservasi, Anda dianggap telah menyetujui seluruh ketentuan ini.</p>
                 
-                <div style="border-left: 3.5px solid #165b40; padding-left: 1rem; margin: 1.25rem 0;">
-                    <h5 style="font-weight: 700; color: #1c1917; font-size: 0.88rem; margin-top: 0; margin-bottom: 0.5rem; letter-spacing: -0.2px;">
+                <div class="ov-terms-highlight">
+                    <h5 class="ov-terms-h5 ov-terms-h5--flush">
                         Kebijakan reschedule dan pembatalan
                     </h5>
-                    <ul style="list-style-type: disc; padding-left: 1.25rem; font-size: 0.85rem; color: #374151; line-height: 1.6; margin: 0; display: flex; flex-direction: column; gap: 0.4rem;">
-                        <li>Seluruh pesanan yang telah dikonfirmasi dan dibayar bersifat <strong style="color: #111827; font-weight: 700;">tidak dapat dibatalkan atau di-refund</strong> dengan alasan apa pun.</li>
-                        <li>Pelanggan <strong style="color: #111827; font-weight: 700;">dapat mengajukan reschedule</strong> tanggal menginap.</li>
-                        <li>Pengajuan reschedule wajib diajukan oleh pelanggan <strong style="color: #111827; font-weight: 700;">minimal H-3</strong> sebelum tanggal check-in.</li>
-                        <li>Persetujuan reschedule didasarkan pada <strong style="color: #111827; font-weight: 700;">ketersediaan kamar</strong> di tanggal baru serta persetujuan resmi dari pihak Admin.</li>
-                        <li>Reschedule hanya berlaku dengan <strong style="color: #111827; font-weight: 700;">durasi menginap (jumlah malam) yang sama</strong> dengan pemesanan awal.</li>
+                    <ul class="ov-terms-list ov-terms-list--gap">
+                        <li>Seluruh pesanan yang telah dikonfirmasi dan dibayar bersifat <strong class="ov-terms-strong">tidak dapat dibatalkan atau di-refund</strong> dengan alasan apa pun.</li>
+                        <li>Pelanggan <strong class="ov-terms-strong">dapat mengajukan reschedule</strong> tanggal menginap.</li>
+                        <li>Pengajuan reschedule wajib diajukan oleh pelanggan <strong class="ov-terms-strong">minimal H-3</strong> sebelum tanggal check-in.</li>
+                        <li>Persetujuan reschedule didasarkan pada <strong class="ov-terms-strong">ketersediaan kamar</strong> di tanggal baru serta persetujuan resmi dari pihak Admin.</li>
+                        <li>Reschedule hanya berlaku dengan <strong class="ov-terms-strong">durasi menginap (jumlah malam) yang sama</strong> dengan pemesanan awal.</li>
                     </ul>
                 </div>
 
-                <div style="margin-bottom: 1rem;">
-                    <h5 style="font-weight: 700; color: #1c1917; margin-bottom: 0.35rem; font-size: 0.88rem;">1. Ketentuan Check-In & Check-Out</h5>
-                    <ul style="list-style-type: disc; padding-left: 1.25rem; font-size: 0.85rem; color: #374151; line-height: 1.6; margin: 0;">
+                <div class="ov-terms-sec">
+                    <h5 class="ov-terms-h5">1. Ketentuan Check-In & Check-Out</h5>
+                    <ul class="ov-terms-list">
                         <li>Waktu Check-In resmi: pukul 14.00 – 21.00 WIB.</li>
                         <li>Waktu Check-Out maksimal: pukul 12.00 WIB.</li>
                         <li>Check-in di luar jam operasional standar wajib diinformasikan terlebih dahulu ke pihak pengelola.</li>
                     </ul>
                 </div>
 
-                <div style="margin-bottom: 1rem;">
-                    <h5 style="font-weight: 700; color: #1c1917; margin-bottom: 0.35rem; font-size: 0.88rem;">2. Aturan Umum Penginapan</h5>
-                    <ul style="list-style-type: disc; padding-left: 1.25rem; font-size: 0.85rem; color: #374151; line-height: 1.6; margin: 0;">
+                <div class="ov-terms-sec">
+                    <h5 class="ov-terms-h5">2. Aturan Umum Penginapan</h5>
+                    <ul class="ov-terms-list">
                         <li>Dilarang keras membawa senjata tajam, senjata api, narkoba, bahan kimia berbahaya, dan hewan peliharaan ke dalam area Landeuh Village.</li>
                         <li>Tamu berkewajiban menjaga kebersihan, ketertiban, dan ketenangan demi kenyamanan bersama.</li>
                         <li>Kerusakan fasilitas akibat kelalaian tamu akan dikenakan denda sesuai dengan nilai kerusakan.</li>
                     </ul>
                 </div>
 
-                <div style="margin-bottom: 0;">
-                    <h5 style="font-weight: 700; color: #1c1917; margin-bottom: 0.35rem; font-size: 0.88rem;">3. Pembayaran & Konfirmasi</h5>
-                    <p style="font-size: 0.85rem; color: #374151; line-height: 1.6; margin: 0;">Reservasi Anda hanya dianggap sah setelah pembayaran diverifikasi oleh sistem kami. Segala bentuk keterlambatan pembayaran dapat menyebabkan reservasi dibatalkan otomatis.</p>
+                <div class="ov-terms-sec--last">
+                    <h5 class="ov-terms-h5">3. Pembayaran & Konfirmasi</h5>
+                    <p class="ov-terms-p">Reservasi Anda hanya dianggap sah setelah pembayaran diverifikasi oleh sistem kami. Segala bentuk keterlambatan pembayaran dapat menyebabkan reservasi dibatalkan otomatis.</p>
                 </div>
             </div>
-            <div class="close"><button onclick="document.getElementById('modalKebijakan').classList.remove('show')">Tutup</button></div>
+            <div class="close"><button type="button" id="btnCloseKebijakan">Tutup</button></div>
         </div>
     </div>
 
     {{-- Modal Loading Modern --}}
     <div class="modal-validate-overlay" id="modalLoading">
         <div class="mv-backdrop"></div>
-        <div class="mv-card" style="padding: 2.25rem 1.5rem;">
-            <div class="mv-icon" style="margin: 0 auto 1.25rem; color: #3a523a;">
+        <div class="mv-card mv-card--loading">
+            <div class="mv-icon mv-icon--loading">
                 <iconify-icon icon="lucide:loader-2" class="animate-spin text-4xl"></iconify-icon>
             </div>
             <div class="mv-title">Mohon Tunggu</div>
-            <div class="mv-msg" style="margin-bottom: 0;">Kami sedang memproses permintaan anda</div>
+            <div class="mv-msg mv-msg--tight">Kami sedang memproses permintaan anda</div>
         </div>
     </div>
 
     {{-- Modal Validasi Modern --}}
     <div class="modal-validate-overlay" id="modalValidasi">
-        <div class="mv-backdrop" onclick="closeValidationModal()"></div>
+        <div class="mv-backdrop" id="validasiModalBackdrop"></div>
         <div class="mv-card">
             <div class="mv-icon warn">
                 <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -416,7 +450,7 @@
             </div>
             <div class="mv-title" id="mvTitle">Perhatian</div>
             <div class="mv-msg" id="mvMsg">Harap lengkapi data yang diperlukan.</div>
-            <button class="mv-btn mv-btn-primary" onclick="closeValidationModal()">Mengerti</button>
+            <button type="button" id="btnCloseValidasi" class="mv-btn mv-btn-primary">Mengerti</button>
         </div>
     </div>
 
@@ -441,9 +475,9 @@
 </div>
 
 @push('scripts')
-<script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+<script src="{{ asset('vendor/iconify/iconify-icon.min.js') }}"></script>
 <script src="{{ asset('js/akomodasi-data.js') }}"></script>
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 function showValidationModal(title, msg) {
     document.getElementById('mvTitle').textContent = title;
     document.getElementById('mvMsg').textContent = msg;
@@ -481,7 +515,7 @@ function closeValidationModal() {
         }
     }
 
-    // Parse accommodation ID from URL
+    // Parse accommodation ID via URL
     const urlParts = window.location.pathname.split('/');
     const akoId = parseInt(urlParts[urlParts.length - 1]) || 1;
 
@@ -507,7 +541,7 @@ function closeValidationModal() {
         document.getElementById('dynCheckin').textContent = formatted;
     }
 
-    // Find the selected accommodation from database variables passed from controller
+    // Find selected accommodation passed by controller
     const accommodationRaw = @json($accommodation);
     const akoItem = {
         id: accommodationRaw.id,
@@ -601,14 +635,14 @@ function closeValidationModal() {
         priceBreakdownDetails.push({ date: dateStr, price: price, label: typeLabel });
     });
 
-    // Update header title with dynamic data
+    // Sync header title with dynamic data
     const titleText = (isCorp || (akoItem.jenis && (akoItem.jenis === 'Corporate Glamping' || akoItem.jenis === 'Corporate Cabin'))) && pax
         ? `${akoItem.judul} (${pax} pax)`
         : `${akoItem.judul} (${maxOrang} pax)`;
     if (document.getElementById('headerTitle')) document.getElementById('headerTitle').textContent = titleText;
     if (document.getElementById('headerTitleDesk')) document.getElementById('headerTitleDesk').textContent = titleText;
 
-    // Update guest info
+    // Sync guest info
     if ((isCorp || (akoItem.jenis && (akoItem.jenis === 'Corporate Glamping' || akoItem.jenis === 'Corporate Cabin'))) && pax) {
         document.getElementById('guestInfoText').textContent = `${pax} Pax`;
         const chkTambahanLabel = document.getElementById('chkTambahan')?.closest('label');
@@ -620,7 +654,7 @@ function closeValidationModal() {
         document.getElementById('guestInfoText').textContent = `${maxOrang} Dewasa`;
     }
 
-    // Update malam labels
+    // Sync malam labels
     document.getElementById('malamText').textContent = `${malam} malam`;
     document.getElementById('totalMalamText').textContent = `1 kamar, ${malam} malam`;
 
@@ -640,7 +674,7 @@ function closeValidationModal() {
         }
     }
 
-    // Update price labels
+    // Sync price labels
     function fmt(n){ return 'IDR ' + n.toLocaleString('id-ID'); }
     if ((isCorp || (akoItem.jenis && (akoItem.jenis === 'Corporate Glamping' || akoItem.jenis === 'Corporate Cabin'))) && pax) {
         document.getElementById('priceLabel').textContent = `Harga paket ${akoItem.judul} - ${pax} pax (${malam} malam)`;
@@ -650,7 +684,7 @@ function closeValidationModal() {
     document.getElementById('priceValue').textContent = fmt(totalBasePrice);
     document.getElementById('totalHarga').textContent = fmt(totalBasePrice);
 
-    // Update catatan from data
+    // Sync catatan list
     if(akoItem.catatan && akoItem.catatan.length > 0){
         const box = document.getElementById('catatanBox');
         box.innerHTML = akoItem.catatan.map(c =>
@@ -727,7 +761,7 @@ function closeValidationModal() {
         updateHarga();
     });
 
-    // Fungsi update harga
+    // Hitung dan tampilkan rincian harga
     function updateHarga() {
         let info = `${maxOrang} Dewasa`;
         if ((isCorp || (akoItem.jenis && (akoItem.jenis === 'Corporate Glamping' || akoItem.jenis === 'Corporate Cabin'))) && pax) {
@@ -751,18 +785,18 @@ function closeValidationModal() {
             const mNamesFull = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
             const formattedDate = `${d.getDate()} ${mNamesFull[d.getMonth()]}`;
             
-            let fontColor = '#15803d'; // Weekday (Hijau)
+            let rateCls = 'ov-rate-weekday';
             if (night.label === 'Weekend') {
-                fontColor = '#c2410c'; // Weekend (Oranye)
+                rateCls = 'ov-rate-weekend';
             } else if (night.label === 'Highseason') {
-                fontColor = '#b91c1c'; // Highseason (Merah)
+                rateCls = 'ov-rate-highseason';
             }
             
             breakdown += `
             <div class="flex items-center justify-between text-xs py-0.5 gap-2">
                 <div class="flex items-center gap-1.5 min-w-0">
                     <span class="text-stone-700 font-medium whitespace-nowrap text-[11px] sm:text-xs">${formattedDate}</span>
-                    <span style="color:${fontColor};" class="text-[10px] font-bold shrink-0">${night.label}</span>
+                    <span class="text-[10px] font-bold shrink-0 ${rateCls}">${night.label}</span>
                 </div>
                 <span class="text-stone-600 font-semibold whitespace-nowrap text-right ml-auto text-[11px] sm:text-xs shrink-0">${fmt(night.price)}</span>
             </div>`;
@@ -940,19 +974,19 @@ function closeValidationModal() {
             if (noHpError) noHpError.style.display = 'none';
             if (noHpHint) noHpHint.style.display = 'block';
             if (noHpIcon) {
-                noHpIcon.innerHTML = '<iconify-icon icon="lucide:check-circle-2" style="color:#16a34a;font-size:1.15rem;"></iconify-icon>';
+                noHpIcon.innerHTML = '<iconify-icon icon="lucide:check-circle-2" class="ov-hp-ok-ico"></iconify-icon>';
                 noHpIcon.style.display = 'block';
             }
         } else {
             noHpInput.classList.remove('is-valid');
             noHpInput.classList.add('is-invalid');
             if (noHpError) {
-                noHpError.innerHTML = '<iconify-icon icon="lucide:alert-circle" style="font-size:0.95rem;flex-shrink:0;"></iconify-icon><span>' + errorMsg + '</span>';
+                noHpError.innerHTML = '<iconify-icon icon="lucide:alert-circle" class="ov-hp-err-msg-ico"></iconify-icon><span>' + errorMsg + '</span>';
                 noHpError.style.display = 'flex';
             }
             if (noHpHint) noHpHint.style.display = 'none';
             if (noHpIcon) {
-                noHpIcon.innerHTML = '<iconify-icon icon="lucide:alert-circle" style="color:#dc2626;font-size:1.15rem;"></iconify-icon>';
+                noHpIcon.innerHTML = '<iconify-icon icon="lucide:alert-circle" class="ov-hp-err-ico"></iconify-icon>';
                 noHpIcon.style.display = 'block';
             }
         }
@@ -967,7 +1001,7 @@ function closeValidationModal() {
     }
 
     if (noHpInput) {
-        // Cek awal jika field sudah terisi otomatis dari data auth user
+        // Validasi awal jika field terisi otomatis
         if (noHpInput.value.trim().length > 0) {
             checkPhoneValidity(noHpInput.value, true);
         }
@@ -1136,7 +1170,7 @@ function closeValidationModal() {
                     sessionStorage.setItem('res_checkin_iso', checkinParam);
                 }
 
-                // Pastikan riwayat halaman overview menyimpan booking_no jika user memakai tombol Back browser
+                // Simpan riwayat booking_no di URL untuk navigasi riwayat browser
                 const currentOverviewUrl = new URL(window.location.href);
                 currentOverviewUrl.searchParams.set('booking_no', data.booking.no_pesanan);
                 window.history.replaceState(null, '', currentOverviewUrl.toString());
@@ -1295,7 +1329,7 @@ function closeValidationModal() {
         });
     }
 
-    // Hide the loading/leave modals if the user came back via browser history (back button)
+    // Hide loading/leave modals on browser history navigation
     window.addEventListener('pageshow', function(event) {
         const loadingModal = document.getElementById('modalLoading');
         if (loadingModal) {
@@ -1318,18 +1352,18 @@ function closeValidationModal() {
             alertEl = document.createElement('div');
             alertEl.id = 'overviewSlotAlert';
             alertEl.setAttribute('role', 'alert');
-            alertEl.style.cssText = 'margin-bottom:1.15rem;padding:0.9rem 1rem;border-radius:0.75rem;border:1px solid #fecaca;background:#fef2f2;color:#991b1b;font-size:0.86rem;line-height:1.5;display:flex;align-items:flex-start;gap:0.65rem;';
+            alertEl.className = 'ov-slot-alert';
             leftBox.insertBefore(alertEl, leftBox.firstChild);
+        } else {
+            alertEl.className = 'ov-slot-alert';
         }
         if (showReloadAction) {
-            alertEl.style.background = '#ecfdf5';
-            alertEl.style.borderColor = '#a7f3d0';
-            alertEl.style.color = '#065f46';
+            alertEl.classList.add('ov-slot-alert--ok');
         }
         alertEl.innerHTML = '';
         const body = document.createElement('div');
         const tDiv = document.createElement('div');
-        tDiv.style.cssText = 'font-weight:700;margin-bottom:0.2rem;';
+        tDiv.className = 'ov-slot-alert-title';
         tDiv.textContent = title;
         const dDiv = document.createElement('div');
         dDiv.textContent = desc;
@@ -1339,7 +1373,7 @@ function closeValidationModal() {
             const reloadBtn = document.createElement('button');
             reloadBtn.type = 'button';
             reloadBtn.textContent = 'Ambil Slot Sekarang';
-            reloadBtn.style.cssText = 'margin-top:0.5rem;padding:0.45rem 0.9rem;border-radius:0.5rem;background:#3a523a;color:#ffffff;font-weight:700;font-size:0.8rem;border:none;cursor:pointer;min-height:44px;';
+            reloadBtn.className = 'ov-slot-alert-btn';
             reloadBtn.addEventListener('click', function() { window.location.reload(); });
             body.appendChild(reloadBtn);
         }
@@ -1405,6 +1439,18 @@ function closeValidationModal() {
             overviewRealtimeInFlight = false;
         }
     }, 500);
+    document.getElementById('btn-min-anak')?.addEventListener('click', function() { adj('anak', -1); });
+    document.getElementById('btn-plus-anak')?.addEventListener('click', function() { adj('anak', 1); });
+    document.getElementById('btn-min-dewasa')?.addEventListener('click', function() { adj('dewasa', -1); });
+    document.getElementById('btn-plus-dewasa')?.addEventListener('click', function() { adj('dewasa', 1); });
+    document.getElementById('btnOpenKebijakan')?.addEventListener('click', function() {
+        document.getElementById('modalKebijakan')?.classList.add('show');
+    });
+    document.getElementById('btnCloseKebijakan')?.addEventListener('click', function() {
+        document.getElementById('modalKebijakan')?.classList.remove('show');
+    });
+    document.getElementById('validasiModalBackdrop')?.addEventListener('click', closeValidationModal);
+    document.getElementById('btnCloseValidasi')?.addEventListener('click', closeValidationModal);
 })();
 </script>
 @endpush

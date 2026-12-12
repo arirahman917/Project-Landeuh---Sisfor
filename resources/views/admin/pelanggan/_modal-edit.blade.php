@@ -4,10 +4,9 @@
 
 <div id="modalEditPelanggan"
     class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm hidden"
-    onclick="if(event.target===this) closeModalEditPelanggan()"
 >
     <div class="relative w-full max-w-md mx-4 bg-[#fdf6e3] rounded-3xl shadow-2xl border border-amber-200/60 overflow-hidden
-                animate-[modalIn_0.25s_ease-out_forwards]" style="font-family:'Georgia',serif;">
+                animate-[modalIn_0.25s_ease-out_forwards] plg-serif-modal">
         <div class="h-1 w-full bg-gradient-to-r from-amber-400 via-yellow-500 to-amber-600"></div>
 
         <div class="flex items-center justify-between px-8 pt-7 pb-0">
@@ -17,13 +16,13 @@
                         <path d="M1 13 Q5 3 11 7 Q13 1 18 5 Q22 1 27 7 Q32 3 35 11" stroke="#d97706" stroke-width="1.5" fill="none" stroke-linecap="round"/>
                     </svg>
                     <h2 class="text-xl font-bold text-stone-800 tracking-tight">Edit Pelanggan</h2>
-                    <svg width="36" height="16" viewBox="0 0 36 16" fill="none" class="opacity-50" style="transform:scaleX(-1)">
+                    <svg width="36" height="16" viewBox="0 0 36 16" fill="none" class="opacity-50 plg-flip-x">
                         <path d="M1 13 Q5 3 11 7 Q13 1 18 5 Q22 1 27 7 Q32 3 35 11" stroke="#d97706" stroke-width="1.5" fill="none" stroke-linecap="round"/>
                     </svg>
                 </div>
                 <p class="text-xs text-stone-400">Perbarui informasi pelanggan</p>
             </div>
-            <button onclick="closeModalEditPelanggan()" class="p-2 rounded-xl text-stone-400 hover:bg-stone-200/60 hover:text-stone-600 transition">
+            <button type="button" id="btnCloseEditPelangganTop" class="p-2 rounded-xl text-stone-400 hover:bg-stone-200/60 hover:text-stone-600 transition">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
@@ -52,9 +51,9 @@
         </div>
 
         <div class="flex items-center justify-end gap-3 px-8 pb-7 pt-2">
-            <button onclick="closeModalEditPelanggan()"
+            <button type="button" id="btnCancelEditPelanggan"
                 class="px-6 py-2.5 rounded-xl text-sm font-semibold text-stone-600 bg-stone-100 hover:bg-stone-200 transition">Batal</button>
-            <button onclick="submitEditPelanggan()"
+            <button type="button" id="btnSubmitEditPelanggan"
                 class="px-7 py-2.5 rounded-xl text-sm font-bold text-[#fdf6e3] bg-gradient-to-r from-amber-500 to-amber-600
                        hover:from-amber-600 hover:to-amber-700 shadow-lg shadow-amber-900/20 transition-all active:scale-[0.98] flex items-center gap-2">
                 <iconify-icon icon="lucide:save" class="text-base"></iconify-icon> Simpan Perubahan
@@ -69,14 +68,16 @@
     </div>
 </div>
 
-<style>
+<style nonce="{{ $cspNonce ?? '' }}">
+.plg-serif-modal { font-family: 'Georgia', serif; }
+.plg-flip-x { transform: scaleX(-1); }
 @keyframes modalIn {
     from { opacity: 0; transform: scale(0.95) translateY(8px); }
     to   { opacity: 1; transform: scale(1) translateY(0); }
 }
 </style>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
     window.openModalEditPelanggan = function(id) {
         const item = window.PELANGGAN_DATA?.find(p => p.id === id);
         if (!item) return;
@@ -143,4 +144,17 @@
             alert('Terjadi kesalahan koneksi saat memperbarui data pelanggan.');
         });
     };
+
+    document.getElementById('modalEditPelanggan')?.addEventListener('click', function(e) {
+        if (e.target === this) window.closeModalEditPelanggan();
+    });
+    document.getElementById('btnCloseEditPelangganTop')?.addEventListener('click', function() {
+        window.closeModalEditPelanggan();
+    });
+    document.getElementById('btnCancelEditPelanggan')?.addEventListener('click', function() {
+        window.closeModalEditPelanggan();
+    });
+    document.getElementById('btnSubmitEditPelanggan')?.addEventListener('click', function() {
+        window.submitEditPelanggan();
+    });
 </script>

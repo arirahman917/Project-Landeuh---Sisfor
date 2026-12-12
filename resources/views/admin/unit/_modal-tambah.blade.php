@@ -11,8 +11,7 @@
     aria-labelledby="modalTambahKamarTitle"
 >
     <div class="relative w-full max-w-2xl max-h-[92dvh] flex flex-col bg-[#fdf6e3] rounded-3xl shadow-2xl border border-amber-200/60 overflow-hidden
-                animate-[modalIn_0.25s_ease-out_forwards]"
-         style="font-family:'Georgia',serif;"
+                animate-[modalIn_0.25s_ease-out_forwards] unit-modal-serif"
     >
         {{-- Accent bar --}}
         <div class="h-1.5 w-full shrink-0 bg-gradient-to-r from-amber-400 via-yellow-500 to-amber-600"></div>
@@ -26,14 +25,14 @@
                         <path d="M1 13 Q5 3 11 7 Q13 1 18 5 Q22 1 27 7 Q32 3 35 11" stroke="#d97706" stroke-width="1.5" fill="none" stroke-linecap="round"/>
                     </svg>
                     <h2 id="modalTambahKamarTitle" class="text-lg sm:text-xl font-bold text-stone-900 tracking-tight">Tambah Kamar</h2>
-                    <svg width="36" height="16" viewBox="0 0 36 16" fill="none" class="opacity-50 shrink-0" style="transform:scaleX(-1)" aria-hidden="true">
+                    <svg width="36" height="16" viewBox="0 0 36 16" fill="none" class="opacity-50 shrink-0 unit-flip-x" aria-hidden="true">
                         <path d="M1 13 Q5 3 11 7 Q13 1 18 5 Q22 1 27 7 Q32 3 35 11" stroke="#d97706" stroke-width="1.5" fill="none" stroke-linecap="round"/>
                     </svg>
                 </div>
                 <p class="text-xs text-stone-600 font-sans">Isi informasi unit akomodasi baru</p>
             </div>
             <button type="button"
-                onclick="closeModalTambah()"
+                id="btnCloseTambahKamarTop"
                 aria-label="Tutup modal tambah kamar"
                 class="p-2 rounded-xl text-stone-600 hover:bg-stone-200/60 hover:text-stone-900 transition cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2d4a2d]">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
@@ -163,7 +162,7 @@
                         class="flex items-center justify-center gap-2.5 w-full px-4 py-3 rounded-xl border-2 border-dashed border-amber-300/80 bg-white/90 hover:bg-amber-50/70 hover:border-amber-400 text-stone-700 text-sm font-semibold transition cursor-pointer shadow-xs">
                         <iconify-icon icon="lucide:image-plus" class="text-lg text-amber-700 shrink-0"></iconify-icon>
                         <span>Pilih Foto Akomodasi (Bisa Lebih dari 1)</span>
-                        <input type="file" id="tambah_gambar" multiple accept="image/*, .heic" onchange="handleTambahGambarChange(event)" class="sr-only"/>
+                        <input type="file" id="tambah_gambar" multiple accept="image/*, .heic" class="sr-only"/>
                     </label>
                     <p class="text-[11px] text-stone-600 mt-1.5">Format: JPG, PNG, JPEG, WebP, HEIC. Maksimal ukuran 2MB per gambar.</p>
                 </div>
@@ -173,11 +172,11 @@
 
         {{-- Footer --}}
         <div class="shrink-0 flex items-center justify-end gap-3 px-5 sm:px-8 py-4 border-t border-amber-200/60 bg-[#fdf6e3] font-sans">
-            <button type="button" onclick="closeModalTambah()"
+            <button type="button" id="btnCancelTambahKamar"
                 class="min-h-[44px] px-5 sm:px-6 py-2.5 rounded-xl text-sm font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-600">
                 Batal
             </button>
-            <button type="button" id="btnSubmitTambahKamar" onclick="submitTambahKamar()"
+            <button type="button" id="btnSubmitTambahKamar"
                 class="min-h-[44px] px-6 sm:px-7 py-2.5 rounded-xl text-sm font-bold text-[#fdf6e3]
                        bg-gradient-to-r from-[#2d4a2d] to-[#3d6b3d]
                        hover:from-[#3d6b3d] hover:to-[#4a824a]
@@ -189,7 +188,9 @@
     </div>
 </div>
 
-<style>
+<style nonce="{{ $cspNonce ?? '' }}">
+.unit-modal-serif { font-family: 'Georgia', serif; }
+.unit-flip-x { transform: scaleX(-1); }
 @keyframes modalIn {
     from { opacity: 0; transform: scale(0.95) translateY(8px); }
     to   { opacity: 1; transform: scale(1) translateY(0); }
@@ -205,7 +206,7 @@
 }
 </style>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
     window.tambahKamarFiles = [];
 
     window.openModalTambah = function() {
@@ -327,4 +328,9 @@
             setSubmitting: (state) => { window.isSubmittingTambah = state; },
         });
     };
+
+    document.getElementById('btnCloseTambahKamarTop')?.addEventListener('click', window.closeModalTambah);
+    document.getElementById('btnCancelTambahKamar')?.addEventListener('click', window.closeModalTambah);
+    document.getElementById('tambah_gambar')?.addEventListener('change', window.handleTambahGambarChange);
+    document.getElementById('btnSubmitTambahKamar')?.addEventListener('click', window.submitTambahKamar);
 </script>

@@ -1,10 +1,10 @@
 <div class="copy-tooltip" id="copyTooltip">Tersalin ke papan klip!</div>
 
-<script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+<script src="{{ asset('vendor/iconify/iconify-icon.min.js') }}"></script>
 @if(!empty($paymentData['snap_token']))
     <script type="text/javascript" src="{{ $midtransConfig['snap_script_url'] ?? 'https://app.midtrans.com/snap/snap.js' }}" data-client-key="{{ $midtransConfig['client_key'] ?? '' }}"></script>
 @endif
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 function copyText(id) {
     const el = document.getElementById(id);
     if (!el) return;
@@ -185,4 +185,29 @@ function cekStatusPembayaran(btn) {
         window.location.href = `/reservasi/konfirmasi?booking_no=${encodeURIComponent(bookingNo)}&status=pending`;
     });
 }
+
+document.addEventListener('click', function (e) {
+    const copyBtn = e.target.closest('[data-copy-target]');
+    if (copyBtn) {
+        copyText(copyBtn.dataset.copyTarget);
+        return;
+    }
+
+    const instBtn = e.target.closest('[data-inst-toggle]');
+    if (instBtn) {
+        toggleInst(instBtn);
+        return;
+    }
+
+    const checkBtn = e.target.closest('[data-check-payment]');
+    if (checkBtn) {
+        cekStatusPembayaran(checkBtn);
+    }
+});
+
+document.querySelectorAll('img[data-hide-on-error]').forEach(function (img) {
+    img.addEventListener('error', function () {
+        this.classList.add('hidden');
+    });
+});
 </script>

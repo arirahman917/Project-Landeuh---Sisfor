@@ -2,7 +2,7 @@
      SHARED HOLIDAY MODAL FLATPICKR & SCROLL HELPER
      Digunakan oleh modal liburkan Kamar, Paket, dan Global
      ============================================================ --}}
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 window.LandeuhHolidayModalHelper = (function () {
     const MONTHS_ID_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
     const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;

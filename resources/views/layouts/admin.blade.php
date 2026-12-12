@@ -14,9 +14,9 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Admin Panel — Landeuh Village')</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'], str_contains(public_path(), 'public_html') ? '' : 'build')
-    <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+    <script src="{{ asset('vendor/iconify/iconify-icon.min.js') }}"></script>
     <link rel="stylesheet" href="{{ asset('vendor/flatpickr/flatpickr.min.css') }}">
-    <style>
+    <style nonce="{{ $cspNonce ?? '' }}">
         /* Sidebar visible by default on desktop, hidden on mobile */
         @media (max-width: 767px) {
             #adminSidebar { transform: translateX(-100%); }
@@ -82,7 +82,7 @@
             cursor: not-allowed;
         }
     </style>
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         let sidebarOpen = true;
 
         function toggleSidebar() {
@@ -146,13 +146,8 @@
 </head>
 <body class="bg-[#f5eed9] min-h-screen font-sans">
 
-    {{-- Auth Guard (server-side) --}}
-    @if(!Auth::guard('admin')->check() || Auth::guard('admin')->user()->role !== 'admin')
-        <script>window.location.href = '/admin/login';</script>
-    @endif
-
     {{-- Hidden Logout Form --}}
-    <form id="adminLogoutForm" action="{{ route('admin.logout.post') }}" method="POST" style="display: none;">
+    <form id="adminLogoutForm" action="{{ route('admin.logout.post') }}" method="POST" class="hidden">
         @csrf
     </form>
 
@@ -161,8 +156,7 @@
 
     {{-- Mobile Overlay --}}
     <div id="sidebarOverlay"
-        class="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm hidden md:hidden"
-        style="opacity:0"></div>
+        class="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm hidden md:hidden opacity-0"></div>
 
     {{-- Main wrapper --}}
     <div id="mainWrapper" class="min-h-screen flex flex-col">

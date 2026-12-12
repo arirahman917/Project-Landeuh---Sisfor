@@ -123,15 +123,14 @@
         @endphp
 
         @if($inlineLandingCss)
-            <style>{!! $inlineLandingCss !!}</style>
+            <style nonce="{{ $cspNonce ?? '' }}">{!! $inlineLandingCss !!}</style>
             @vite(['resources/js/landing.js'], $viteBuildDir)
         @else
             @vite(['resources/css/landing.css', 'resources/js/landing.js'], $viteBuildDir)
         @endif
     @else
         <!-- Self-hosted Flatpickr CSS for booking/catalog pages -->
-        <link rel="stylesheet" href="{{ asset('vendor/flatpickr/flatpickr.min.css') }}" media="print" onload="this.media='all'">
-        <noscript><link rel="stylesheet" href="{{ asset('vendor/flatpickr/flatpickr.min.css') }}"></noscript>
+        <link rel="stylesheet" href="{{ asset('vendor/flatpickr/flatpickr.min.css') }}">
 
         @vite(['resources/css/app.css', 'resources/js/app.js'], $viteBuildDir)
     @endif

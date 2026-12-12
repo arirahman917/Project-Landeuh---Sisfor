@@ -19,7 +19,7 @@
         'gopay' => [
             'name' => 'GoPay',
             'logo' => 'gopay.png',
-            'h' => '24px',
+            'hClass' => 'pay-logo-h24',
             'steps' => [
                 'Buka aplikasi <strong>Gojek</strong> atau <strong>GoPay</strong> di smartphone Anda.',
                 'Klik tombol <strong>Buka Aplikasi GoPay</strong> (jika menggunakan HP) atau pindai QR Code di atas.',
@@ -30,7 +30,7 @@
         'shopeepay' => [
             'name' => 'ShopeePay',
             'logo' => 'shopeepay.png',
-            'h' => '34px',
+            'hClass' => 'pay-logo-h34',
             'steps' => [
                 'Buka aplikasi <strong>Shopee</strong> atau <strong>ShopeePay</strong> di smartphone Anda.',
                 'Klik tombol <strong>Buka Aplikasi ShopeePay</strong> (di HP) atau pindai QR Code di atas.',
@@ -41,7 +41,7 @@
         'dana' => [
             'name' => 'DANA',
             'logo' => 'dana.png',
-            'h' => '32px',
+            'hClass' => 'pay-logo-h32',
             'steps' => [
                 'Klik tombol pembayaran <strong>DANA</strong> di atas untuk membuka halaman otorisasi resmi Midtrans / aplikasi DANA.',
                 'Periksa nominal pembayaran yang tertera dan pastikan sudah sesuai.',
@@ -52,7 +52,7 @@
         'ovo' => [
             'name' => 'OVO',
             'logo' => 'ovo.png',
-            'h' => '24px',
+            'hClass' => 'pay-logo-h24',
             'steps' => [
                 'Klik tombol pembayaran <strong>OVO</strong> di atas dan masukkan nomor HP OVO Anda jika diminta pada halaman Midtrans.',
                 'Buka notifikasi pembayaran pada aplikasi <strong>OVO</strong> di ponsel Anda.',
@@ -81,13 +81,13 @@
             <div class="pay-main-col">
                 @include('payment.partials.timer-alert')
 
-                <h3 style="font-size:1.1rem; font-weight:800; color:#2b2722; margin-bottom:0.8rem;">{{ $walletKey === 'gopay' && !$isSnapMode ? 'Scan QR Code atau bayar lewat GoPay' : 'Selesaikan pembayaran melalui ' . $walletMeta['name'] }}</h3>
+                <h3 class="pay-heading-md">{{ $walletKey === 'gopay' && !$isSnapMode ? 'Scan QR Code atau bayar lewat GoPay' : 'Selesaikan pembayaran melalui ' . $walletMeta['name'] }}</h3>
 
                 <div class="va-card">
                     <div class="va-title">
                         <span id="dynWalletName">{{ $walletMeta['name'] }}</span>
-                        <div style="height:36px; display:flex; align-items:center; justify-content:flex-end;">
-                            <img id="dynWalletLogo" src="{{ asset('images/partner-pembayaran/' . $walletMeta['logo']) }}" alt="{{ $walletMeta['name'] }}" height="34" style="height:{{ $walletMeta['h'] }}; width:auto; object-fit:contain;">
+                        <div class="pay-logo-slot">
+                            <img id="dynWalletLogo" src="{{ asset('images/partner-pembayaran/' . $walletMeta['logo']) }}" alt="{{ $walletMeta['name'] }}" height="34" class="pay-logo-img {{ $walletMeta['hClass'] }}">
                         </div>
                     </div>
 
@@ -100,7 +100,7 @@
                             @endif
 
                             @if($deeplinkUrl)
-                                <a href="{{ $deeplinkUrl }}" id="directEwalletDeeplink" target="_blank" rel="noopener noreferrer" class="va-btn-primary" style="max-width:340px; margin-top:0.5rem;">
+                                <a href="{{ $deeplinkUrl }}" id="directEwalletDeeplink" target="_blank" rel="noopener noreferrer" class="va-btn-primary pay-ewallet-deeplink">
                                     Buka Aplikasi {{ $walletMeta['name'] }}
                                 </a>
                             @endif
@@ -122,16 +122,16 @@
                     @elseif($isSnapMode)
                         @include('payment.partials.snap-embed', ['channelLabel' => $walletMeta['name']])
                     @else
-                        <div style="background:#fff; border:1px solid #dfd4be; border-radius:0.5rem; padding:1rem; font-size:0.88rem; color:#4a453b; text-align:center;">
+                        <div class="pay-empty-notice pay-empty-notice--center">
                             Sesi pembayaran {{ $walletMeta['name'] }} belum tersedia. Silakan kembali ke halaman pemilihan metode pembayaran.
                         </div>
                     @endif
                 </div>
 
-                <h3 style="font-size:1.1rem; font-weight:800; color:#2b2722; margin-bottom:0.8rem; margin-top:1.5rem;">Sudah selesai bayar?</h3>
+                <h3 class="pay-heading-md pay-heading-after">Sudah selesai bayar?</h3>
                 <div class="va-card-confirm">
-                    <p style="font-size:0.88rem; color:#3d382f; margin-bottom:1.25rem; line-height:1.5;">Setelah pembayaran berhasil terverifikasi, E-Invoice dan bukti pembayaran akan kami kirimkan ke email Anda.</p>
-                    <button type="button" class="va-btn-outline" onclick="cekStatusPembayaran(this)">Cek Status Pembayaran</button>
+                    <p class="pay-confirm-desc">Setelah pembayaran berhasil terverifikasi, E-Invoice dan bukti pembayaran akan kami kirimkan ke email Anda.</p>
+                    <button type="button" class="va-btn-outline" data-check-payment="1">Cek Status Pembayaran</button>
                 </div>
             </div>
 
@@ -143,7 +143,7 @@
 @push('scripts')
 @include('payment.partials.scripts', ['defaultMethod' => $walletMeta['name']])
 @if($walletKey === 'gopay' && !empty($deeplinkUrl))
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 (function () {
     const mobileUa = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || '');
     const coarsePointer = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches && window.innerWidth <= 900;

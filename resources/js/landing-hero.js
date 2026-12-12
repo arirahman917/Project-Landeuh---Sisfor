@@ -1,5 +1,5 @@
 document.addEventListener('DOMContentLoaded', () => {
-    // Only run this script on the landing/home page (where the hero carousel exists)
+    // Executed only on home page with hero carousel
     if (!document.getElementById('hero-carousel')) {
         return;
     }
@@ -29,17 +29,16 @@ document.addEventListener('DOMContentLoaded', () => {
             "2026-06-01", "2026-08-17", "2026-12-25",
         ];
 
-        // Helper: update check-in / check-out footer inside the calendar popup
+        // Helper: sync check-in / check-out footer inside calendar popup
         function updateHeroFpFooter(instance, selectedDates) {
             if (!instance || !instance.calendarContainer) return;
             let footer = instance.calendarContainer.querySelector('.fp-custom-footer');
             if (!footer) {
                 footer = document.createElement('div');
                 footer.className = 'fp-custom-footer';
-                footer.style.cssText = 'padding: 8px 12px; background: #f8fafc; border-top: 1px solid #e2e8f0; font-size: 11px; color: #334155; font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; width: 100%; box-sizing: border-box;';
                 footer.innerHTML = `
-                    <div style="display:flex; align-items:center; gap:4px;"><span style="color:#059669; font-weight:700;">Check-in:</span> <span class="fp-in-val" style="color:#0f172a; font-weight:700;">Belum dipilih</span></div>
-                    <div style="display:flex; align-items:center; gap:4px;"><span style="color:#d97706; font-weight:700;">Check-out:</span> <span class="fp-out-val" style="color:#0f172a; font-weight:700;">Belum dipilih</span></div>
+                    <div class="fp-footer-item"><span class="fp-in-label">Check-in:</span> <span class="fp-in-val">Belum dipilih</span></div>
+                    <div class="fp-footer-item"><span class="fp-out-label">Check-out:</span> <span class="fp-out-val">Belum dipilih</span></div>
                 `;
                 instance.calendarContainer.appendChild(footer);
             }
@@ -217,7 +216,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 4. Guest Picker Logic
     // NOTE: The counter-based guest picker UI and its toggle/button logic
-    // is now handled by the inline <script> in hero.blade.php.
+    // is now handled by the inline script in hero.blade.php.
     // This section only handles the outside-click-to-close behavior
     // to avoid duplicate event listeners.
     const guestPickerContainer = document.getElementById('guestPickerContainer');

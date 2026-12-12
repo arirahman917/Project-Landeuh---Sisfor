@@ -1,7 +1,7 @@
 @php
     $blankGif = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 @endphp
-<section id="hero" class="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4" style="margin-bottom: 1rem;">
+<section id="hero" class="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 mb-4">
     <!-- Ornamen Batik -->
     <div class="absolute -top-6 -left-6 opacity-50 pointer-events-none w-32 md:w-48 rotate-12 z-0" aria-hidden="true">
         <img loading="lazy" decoding="async" width="192" height="99" src="{{ asset('images/assets_lain/batik.webp') }}" alt="">

@@ -45,18 +45,14 @@
                    placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition"/>
     </div>
     <div class="grid grid-cols-4 gap-1.5 w-full sm:w-auto sm:flex sm:items-center sm:gap-2">
-        <button id="filterAll"
-            class="px-2 sm:px-4 py-2.5 min-h-[42px] rounded-xl sm:rounded-lg text-xs font-bold transition-all bg-[#3a523a] text-white shadow cursor-pointer"
-            onclick="filterAjuan('all')">Semua</button>
-        <button id="filterPending"
-            class="px-2 sm:px-4 py-2.5 min-h-[42px] rounded-xl sm:rounded-lg text-xs font-bold transition-all bg-white text-stone-600 border border-stone-200 hover:bg-amber-50 cursor-pointer"
-            onclick="filterAjuan('pending')">Menunggu</button>
-        <button id="filterAccepted"
-            class="px-2 sm:px-4 py-2.5 min-h-[42px] rounded-xl sm:rounded-lg text-xs font-bold transition-all bg-white text-stone-600 border border-stone-200 hover:bg-amber-50 cursor-pointer"
-            onclick="filterAjuan('accepted')">Diterima</button>
-        <button id="filterRejected"
-            class="px-2 sm:px-4 py-2.5 min-h-[42px] rounded-xl sm:rounded-lg text-xs font-bold transition-all bg-white text-stone-600 border border-stone-200 hover:bg-amber-50 cursor-pointer"
-            onclick="filterAjuan('rejected')">Ditolak</button>
+        <button type="button" id="filterAll" data-ajuan-filter="all"
+            class="px-2 sm:px-4 py-2.5 min-h-[42px] rounded-xl sm:rounded-lg text-xs font-bold transition-all bg-[#3a523a] text-white shadow cursor-pointer">Semua</button>
+        <button type="button" id="filterPending" data-ajuan-filter="pending"
+            class="px-2 sm:px-4 py-2.5 min-h-[42px] rounded-xl sm:rounded-lg text-xs font-bold transition-all bg-white text-stone-600 border border-stone-200 hover:bg-amber-50 cursor-pointer">Menunggu</button>
+        <button type="button" id="filterAccepted" data-ajuan-filter="accepted"
+            class="px-2 sm:px-4 py-2.5 min-h-[42px] rounded-xl sm:rounded-lg text-xs font-bold transition-all bg-white text-stone-600 border border-stone-200 hover:bg-amber-50 cursor-pointer">Diterima</button>
+        <button type="button" id="filterRejected" data-ajuan-filter="rejected"
+            class="px-2 sm:px-4 py-2.5 min-h-[42px] rounded-xl sm:rounded-lg text-xs font-bold transition-all bg-white text-stone-600 border border-stone-200 hover:bg-amber-50 cursor-pointer">Ditolak</button>
     </div>
 </div>
 
@@ -104,7 +100,7 @@
         </h3>
         <div id="modalDetailContent" class="text-sm text-stone-600 space-y-2"></div>
         <div class="mt-5 flex justify-end">
-            <button onclick="closeDetailModal()" class="px-4 py-2 rounded-lg text-sm font-bold bg-stone-100 text-stone-600 hover:bg-stone-200 transition">Tutup</button>
+            <button type="button" id="btnCloseDetailAjuan" class="px-4 py-2 rounded-lg text-sm font-bold bg-stone-100 text-stone-600 hover:bg-stone-200 transition">Tutup</button>
         </div>
     </div>
 </div>
@@ -120,7 +116,7 @@
         </div>
         <p class="text-sm text-stone-600 leading-relaxed mb-6" id="confirmMessage">Apakah Anda yakin?</p>
         <div class="flex items-center justify-end gap-2">
-            <button onclick="closeConfirmModal()" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-stone-100 text-stone-600 hover:bg-stone-200 transition">Batal</button>
+            <button type="button" id="btnCloseConfirmAjuan" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-stone-100 text-stone-600 hover:bg-stone-200 transition">Batal</button>
             <button id="confirmOkBtn" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white transition shadow-sm">Ya, Lanjutkan</button>
         </div>
     </div>
@@ -135,13 +131,13 @@
             </div>
             <h3 class="text-base font-extrabold text-stone-800 mb-2" id="resultTitle">Berhasil</h3>
             <p class="text-sm text-stone-500 leading-relaxed mb-5" id="resultMessage">Operasi berhasil.</p>
-            <button onclick="closeResultModal()" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-[#3a523a] text-white hover:bg-[#2c402c] transition shadow-sm">Mengerti</button>
+            <button type="button" id="btnCloseResultAjuan" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-[#3a523a] text-white hover:bg-[#2c402c] transition shadow-sm">Mengerti</button>
         </div>
     </div>
 </div>
 
 @push('scripts')
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 (function(){
     // ── Database Data ───────────────────────────────────────────
     const AJUAN_DATA = @json($formattedBookings);
@@ -162,10 +158,10 @@
     function actionBtns(idx, status) {
         if (status !== 'pending') return '<span class="text-[11px] text-stone-400 italic">Sudah diproses</span>';
         return `<div class="flex items-center justify-center gap-1.5">
-            <button onclick="acceptAjuan(${idx})" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-500 text-white hover:bg-emerald-600 transition shadow-sm" title="Terima">
+            <button type="button" data-ajuan-accept="${idx}" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-500 text-white hover:bg-emerald-600 transition shadow-sm" title="Terima">
                 <iconify-icon icon="lucide:check" class="text-sm"></iconify-icon>
             </button>
-            <button onclick="rejectAjuan(${idx})" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-red-500 text-white hover:bg-red-600 transition shadow-sm" title="Tolak">
+            <button type="button" data-ajuan-reject="${idx}" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-red-500 text-white hover:bg-red-600 transition shadow-sm" title="Tolak">
                 <iconify-icon icon="lucide:x" class="text-sm"></iconify-icon>
             </button>
         </div>`;
@@ -178,7 +174,7 @@
         const tbody = document.getElementById('ajuanBody');
 
         tbody.innerHTML = page.map((p, i) => `
-            <tr class="border-b border-stone-100 cursor-pointer transition align-top ${p.isCorporate ? 'bg-blue-500/10' : 'hover:bg-amber-50/40'}" ondblclick="showDetail(${AJUAN_DATA.indexOf(p)})">
+            <tr class="border-b border-stone-100 cursor-pointer transition align-top ${p.isCorporate ? 'bg-blue-500/10' : 'hover:bg-amber-50/40'}" data-ajuan-detail="${AJUAN_DATA.indexOf(p)}">
                 <td class="px-3 py-3 text-stone-600 font-semibold">${start + i + 1}</td>
                 <td class="px-3 py-3 text-stone-800 font-mono text-xs">${p.noPesanan}</td>
                 <td class="px-3 py-3 text-stone-700 text-xs leading-relaxed">
@@ -218,19 +214,19 @@
         if (totalPages <= 1) { el.innerHTML = ''; kWrap.innerHTML = ''; nWrap.innerHTML = ''; return; }
 
         kWrap.innerHTML = currentPage === 1
-            ? '<div style="width:90px"></div>'
-            : `<button onclick="ajuanNav(${currentPage-1})" class="bg-[#3a523a] hover:bg-[#2c402c] text-white text-xs font-semibold px-4 py-2 rounded-full transition shadow">Kembali</button>`;
+            ? '<div class="w-[90px]"></div>'
+            : `<button type="button" data-ajuan-nav="${currentPage - 1}" class="bg-[#3a523a] hover:bg-[#2c402c] text-white text-xs font-semibold px-4 py-2 rounded-full transition shadow">Kembali</button>`;
 
-        let nums = `<button onclick="ajuanNav(${currentPage-1})" class="px-2 py-1 text-stone-500 hover:text-stone-800 transition text-lg" ${currentPage===1?'disabled style="opacity:0.3"':''}>‹</button>`;
+        let nums = `<button type="button" data-ajuan-nav="${currentPage - 1}" class="px-2 py-1 text-stone-500 hover:text-stone-800 transition text-lg ${currentPage===1?'opacity-30':''}" ${currentPage===1?'disabled':''}>‹</button>`;
         for (let i = 1; i <= totalPages; i++) {
-            nums += `<button onclick="ajuanNav(${i})" class="w-8 h-8 rounded-lg text-sm font-bold transition ${i===currentPage?'bg-[#3a523a] text-white shadow':'text-stone-700 hover:bg-amber-100'}">${i}</button>`;
+            nums += `<button type="button" data-ajuan-nav="${i}" class="w-8 h-8 rounded-lg text-sm font-bold transition ${i===currentPage?'bg-[#3a523a] text-white shadow':'text-stone-700 hover:bg-amber-100'}">${i}</button>`;
         }
-        nums += `<button onclick="ajuanNav(${currentPage+1})" class="px-2 py-1 text-stone-500 hover:text-stone-800 transition text-lg" ${currentPage===totalPages?'disabled style="opacity:0.3"':''}>›</button>`;
+        nums += `<button type="button" data-ajuan-nav="${currentPage + 1}" class="px-2 py-1 text-stone-500 hover:text-stone-800 transition text-lg ${currentPage===totalPages?'opacity-30':''}" ${currentPage===totalPages?'disabled':''}>›</button>`;
         el.innerHTML = nums;
 
         nWrap.innerHTML = currentPage === totalPages
-            ? '<div style="width:100px"></div>'
-            : `<button onclick="ajuanNav(${currentPage+1})" class="bg-[#3a523a] hover:bg-[#2c402c] text-white text-xs font-semibold px-4 py-2 rounded-full transition shadow">Selanjutnya</button>`;
+            ? '<div class="w-[100px]"></div>'
+            : `<button type="button" data-ajuan-nav="${currentPage + 1}" class="bg-[#3a523a] hover:bg-[#2c402c] text-white text-xs font-semibold px-4 py-2 rounded-full transition shadow">Selanjutnya</button>`;
     }
 
     window.ajuanNav = function(page) {
@@ -467,6 +463,46 @@
 
     document.getElementById('modalDetailAjuan')?.addEventListener('click', function(e) {
         if (e.target === this) closeDetailModal();
+    });
+
+    document.querySelectorAll('[data-ajuan-filter]').forEach(btn => {
+        btn.addEventListener('click', function() {
+            filterAjuan(btn.getAttribute('data-ajuan-filter'));
+        });
+    });
+
+    document.getElementById('btnCloseDetailAjuan')?.addEventListener('click', closeDetailModal);
+    document.getElementById('btnCloseConfirmAjuan')?.addEventListener('click', closeConfirmModal);
+    document.getElementById('btnCloseResultAjuan')?.addEventListener('click', closeResultModal);
+
+    const ajuanBody = document.getElementById('ajuanBody');
+    if (ajuanBody) {
+        ajuanBody.addEventListener('click', function(e) {
+            const acc = e.target.closest('[data-ajuan-accept]');
+            if (acc) {
+                acceptAjuan(Number(acc.getAttribute('data-ajuan-accept')));
+                return;
+            }
+            const rej = e.target.closest('[data-ajuan-reject]');
+            if (rej) {
+                rejectAjuan(Number(rej.getAttribute('data-ajuan-reject')));
+            }
+        });
+        ajuanBody.addEventListener('dblclick', function(e) {
+            const row = e.target.closest('tr[data-ajuan-detail]');
+            if (row) {
+                showDetail(Number(row.getAttribute('data-ajuan-detail')));
+            }
+        });
+    }
+
+    ['btnKembaliAjuan', 'ajuanPagination', 'btnNextAjuan'].forEach(containerId => {
+        document.getElementById(containerId)?.addEventListener('click', function(e) {
+            const navBtn = e.target.closest('[data-ajuan-nav]');
+            if (navBtn && !navBtn.disabled) {
+                ajuanNav(Number(navBtn.getAttribute('data-ajuan-nav')));
+            }
+        });
     });
 
     render();

@@ -22,7 +22,7 @@
         ],
     ];
 @endphp
-<section class="jelajahi-section relative py-20" style="background-color: #F5EDD8;">
+<section class="jelajahi-section relative py-20 bg-[#F5EDD8]">
     <div class="absolute inset-0 pointer-events-none select-none z-0" aria-hidden="true">
         <img loading="lazy" decoding="async" width="208" height="107" src="{{ asset('images/assets_lain/batik.webp') }}" alt=""
              class="absolute top-0 left-0 w-52 opacity-40 -translate-x-6 -translate-y-6 rotate-[-12deg]">

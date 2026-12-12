@@ -1,4 +1,4 @@
-<style>
+<style nonce="{{ $cspNonce ?? '' }}">
 .va-page, .atm-page { background:#F8EDD8; min-height:100vh; position:relative; overflow-x:clip; width:100%; max-width:100vw; }
 .pay-header { background:rgba(248,237,216,0.97); border-bottom:1px solid rgba(0,0,0,0.08); padding:0.75rem 1rem; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:50; gap:0.75rem; transform:translateZ(0); will-change:transform; }
 @media(min-width:768px) { .pay-header { padding:1rem 1.5rem; } }
@@ -140,4 +140,35 @@
 @media(prefers-reduced-motion:reduce) {
     .inst-header .chevron, .va-btn-primary, .va-btn-outline, .va-copy-btn { transition:none!important; }
 }
+.pay-step-pill { display:flex; align-items:center; gap:0.35rem; }
+.pay-sidebar-guest { text-align:right; }
+.pay-sidebar-guest .row { justify-content:flex-end; align-items:center; gap:0.4rem; }
+.pay-error-hint { margin-top:0.4rem; }
+.pay-heading-lg { font-size:1.15rem; font-weight:800; color:#333; margin-bottom:0.8rem; }
+.pay-heading-md { font-size:1.1rem; font-weight:800; color:#2b2722; margin-bottom:0.8rem; }
+.pay-heading-after { margin-top:1.5rem; }
+.pay-logo-slot { height:36px; display:flex; align-items:center; gap:0.5rem; justify-content:flex-end; flex-shrink:0; max-width:128px; }
+.pay-logo-slot--sm { height:32px; }
+.pay-logo-slot--xs { height:28px; }
+.pay-logo-img { width:auto; max-width:100%; object-fit:contain; }
+.pay-logo-h22 { height:22px; }
+.pay-logo-h24 { height:24px; }
+.pay-logo-h26 { height:26px; }
+.pay-logo-h32 { height:32px; }
+.pay-logo-h34 { height:34px; }
+.pay-empty-notice { background:#fff; border:1px solid #dfd4be; border-radius:0.5rem; padding:1rem; font-size:0.88rem; color:#666; }
+.pay-empty-notice--center { width:100%; color:#4a453b; text-align:center; }
+.pay-mm-empty { padding:1.25rem 1.5rem; font-size:0.88rem; color:#666; }
+.pay-card-compact { padding:1.2rem 1.5rem; margin-bottom:1.5rem; }
+.pay-card-inst { padding:0.5rem 1.5rem; }
+.pay-amount-row { display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; }
+.pay-amount-label { font-size:0.95rem; font-weight:700; color:#2b2722; margin:0; white-space:nowrap; }
+.pay-amount-wrap { flex:1; min-width:200px; max-width:380px; }
+.pay-amount-input { font-size:1.05rem; font-weight:700; color:#2b2722; }
+.pay-confirm-desc { font-size:0.88rem; color:#3d382f; margin-bottom:1.25rem; line-height:1.5; }
+.pay-va-name { min-width:0; flex:1; line-height:1.3; word-break:break-word; }
+.pay-mt-sm { margin-top:0.5rem; }
+.pay-ewallet-deeplink { max-width:340px; margin-top:0.5rem; }
+.pay-mm-copy-btn { position:static; transform:none; background:#fff; border:1px solid #dfd4be; border-radius:0.4rem; }
+.pay-qris-actions { display:flex; gap:0.5rem; justify-content:center; flex-wrap:wrap; }
 </style>

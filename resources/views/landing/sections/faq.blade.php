@@ -26,7 +26,7 @@
         ],
     ];
 @endphp
-<section class="faq-section relative z-[5] py-16 md:py-20" id="faq" style="background-color: #F5EDD8;">
+<section class="faq-section relative z-[5] py-16 md:py-20 bg-[#F5EDD8]" id="faq">
     <div class="absolute inset-0 pointer-events-none select-none z-0" aria-hidden="true">
         <img loading="lazy" decoding="async" width="328" height="169" src="{{ asset('images/assets_lain/batik.webp') }}" alt=""
              class="absolute top-100 -right-45 w-82 opacity-40 translate-x-6 -translate-y-4 rotate-[12deg] scale-x-[-1]">

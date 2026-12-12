@@ -39,8 +39,8 @@ function updateHeroFpFooter(instance, selectedDates) {
         footer = document.createElement('div');
         footer.className = 'fp-custom-footer';
         footer.innerHTML = `
-            <div style="display:flex; align-items:center; gap:4px;"><span style="color:#059669; font-weight:700;">Check-in:</span> <span class="fp-in-val" style="color:#0f172a; font-weight:700;">Belum dipilih</span></div>
-            <div style="display:flex; align-items:center; gap:4px;"><span style="color:#d97706; font-weight:700;">Check-out:</span> <span class="fp-out-val" style="color:#0f172a; font-weight:700;">Belum dipilih</span></div>
+            <div class="fp-footer-item"><span class="fp-in-label">Check-in:</span> <span class="fp-in-val">Belum dipilih</span></div>
+            <div class="fp-footer-item"><span class="fp-out-label">Check-out:</span> <span class="fp-out-val">Belum dipilih</span></div>
         `;
         instance.calendarContainer.appendChild(footer);
     }

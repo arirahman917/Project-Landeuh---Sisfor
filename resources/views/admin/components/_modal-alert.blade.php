@@ -9,7 +9,6 @@
     aria-modal="true"
     aria-labelledby="adminAlertTitle"
     aria-describedby="adminAlertDesc"
-    onclick="if (event.target === this) closeAdminAlertModal()"
 >
     <div id="adminAlertCard"
         class="relative w-full max-w-md bg-[#fdf6e3] rounded-3xl shadow-2xl border border-amber-200/80 overflow-hidden admin-alert-enter"
@@ -20,7 +19,7 @@
         {{-- Close button --}}
         <button type="button"
             id="adminAlertCloseBtn"
-            onclick="closeAdminAlertModal()"
+            data-close-admin-alert="1"
             aria-label="Tutup peringatan"
             class="absolute top-4 right-4 p-2 rounded-xl text-stone-600 hover:bg-stone-200/70 hover:text-stone-900 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2d4a2d]"
         >
@@ -41,8 +40,7 @@
             </div>
 
             <h2 id="adminAlertTitle"
-                class="text-xl font-bold text-stone-900 tracking-tight"
-                style="font-family:'Georgia',serif;"
+                class="text-xl font-bold text-stone-900 tracking-tight font-serif"
             >
                 Informasi Belum Lengkap
             </h2>
@@ -63,7 +61,7 @@
             <div class="mt-6">
                 <button type="button"
                     id="adminAlertConfirmBtn"
-                    onclick="closeAdminAlertModal()"
+                    data-close-admin-alert="1"
                     class="w-full min-h-[46px] py-3 px-6 rounded-xl text-sm font-bold text-[#fdf6e3] bg-[#2d4a2d] hover:bg-[#3d6b3d] active:scale-[0.99] transition shadow-md cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2d4a2d]"
                 >
                     Mengerti
@@ -80,7 +78,7 @@
     </div>
 </div>
 
-<style>
+<style nonce="{{ $cspNonce ?? '' }}">
 @keyframes adminAlertIn {
     from { opacity: 0; transform: scale(0.96) translateY(6px); }
     to   { opacity: 1; transform: scale(1) translateY(0); }
@@ -95,7 +93,7 @@
 }
 </style>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 (function () {
     let activeFocusTarget = null;
     let activeOnClose = null;
@@ -256,5 +254,11 @@
 
         if (onClose) onClose();
     };
+
+    document.getElementById('modalAdminAlert')?.addEventListener('click', function (e) {
+        if (e.target === this || e.target.closest('[data-close-admin-alert]')) {
+            window.closeAdminAlertModal();
+        }
+    });
 })();
 </script>

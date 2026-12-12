@@ -67,7 +67,7 @@
         ],
     ];
 @endphp
-<section id="fasilitas" class="fasilitas-section relative py-10 sm:py-14 md:py-20" style="background-color: #F5EDD8;">
+<section id="fasilitas" class="fasilitas-section relative py-10 sm:py-14 md:py-20 bg-[#F5EDD8]">
     <div class="absolute top-0 right-0 pointer-events-none select-none z-0" aria-hidden="true">
         <img loading="lazy" decoding="async" width="256" height="132" src="{{ asset('images/assets_lain/batik.webp') }}"
              alt=""

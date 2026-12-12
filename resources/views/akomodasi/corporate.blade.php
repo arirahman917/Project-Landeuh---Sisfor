@@ -6,7 +6,7 @@
 @section('hide_footer', true)
 @section('content')
 
-<style>
+<style nonce="{{ $cspNonce ?? '' }}">
 /* ── Page ──────────────────────────────────────────── */
 .corp-page { background:#F8EDD8; min-height:100vh; padding-bottom:4rem; position:relative; overflow-x:clip; }
 
@@ -375,6 +375,7 @@
 
 /* Booked */
 .booked-banner {
+    display:none;
     background:#fef2f2; border:1px solid #fecaca; border-radius:.5rem;
     padding:.4rem .65rem; font-size:.68rem; color:#c0392b; font-weight:700; text-align:center;
 }
@@ -436,6 +437,35 @@
 }
 .lb-nav button:hover { background:rgba(255,255,255,.3); }
 .lb-counter { color:rgba(255,255,255,.6); font-size:.78rem; }
+.corp-ico-sm { font-size:.85rem; }
+.corp-ico-md { font-size:.9rem; }
+.corp-ico-lg { font-size:1rem; }
+.corp-ico-xl { font-size:1.8rem; }
+.corp-ico-cal { font-size:.95rem; flex-shrink:0; }
+.corp-ico-moon { font-size:.8rem; }
+.corp-ico-note { font-size:.85rem; flex-shrink:0; margin-top:1px; }
+.corp-date-head { display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:.35rem; }
+.corp-date-title { font-size:.67rem; font-weight:700; color:#555; }
+.corp-avail-badge { font-size:.6rem; font-weight:800; color:#2c7a2c; background:#e8f5e9; padding:.15rem .45rem; border-radius:.25rem; border:1px solid #c8dfc8; }
+.corp-fp-anchor { position:absolute; visibility:hidden; width:0; height:0; }
+.corp-per-pax--tight { margin-bottom:0.1rem; }
+.corp-price-row { display:flex; align-items:center; gap:0.5rem; }
+.corp-empty { grid-column:1/-1; text-align:center; padding:4rem 2rem; color:#888; }
+.corp-empty p { font-size:.9rem; font-weight:600; margin:0; }
+.corp-confirm-box { font-family:inherit; }
+.fp-custom-footer {
+    padding:8px 10px; background:#f8fafc; border-top:1px solid #e2e8f0;
+    font-size:clamp(9px, 2.7vw, 11px); color:#334155; font-weight:600;
+    display:flex; align-items:center; justify-content:space-between; gap:4px;
+    border-bottom-left-radius:1.2rem; border-bottom-right-radius:1.2rem;
+    box-sizing:border-box; white-space:nowrap; flex-wrap:nowrap; overflow:hidden;
+}
+.fp-footer-item { display:inline-flex; align-items:center; gap:3px; white-space:nowrap; min-width:0; flex-shrink:1; }
+.fp-footer-item--end { justify-content:flex-end; }
+.fp-in-label { color:#059669; font-weight:700; flex-shrink:0; white-space:nowrap; }
+.fp-out-label { color:#d97706; font-weight:700; flex-shrink:0; white-space:nowrap; }
+.fp-in-val, .fp-out-val { color:#0f172a; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.fp-footer-divider { width:1px; height:12px; background:#cbd5e1; flex-shrink:0; margin:0 2px; }
 </style>
 
 <div class="corp-page">
@@ -459,9 +489,9 @@
             </div>
             <div class="pax-action-group">
                 <div class="pax-ctrl">
-                    <button type="button" class="pax-btn dec" id="btnPaxDec" aria-label="Kurangi peserta"><iconify-icon icon="lucide:minus" style="font-size:.9rem"></iconify-icon></button>
+                    <button type="button" class="pax-btn dec" id="btnPaxDec" aria-label="Kurangi peserta"><iconify-icon icon="lucide:minus" class="corp-ico-md"></iconify-icon></button>
                     <input type="number" class="pax-val-input" id="paxVal" min="25" max="150" value="25" aria-label="Jumlah peserta">
-                    <button type="button" class="pax-btn inc" id="btnPaxInc" aria-label="Tambah peserta"><iconify-icon icon="lucide:plus" style="font-size:.9rem"></iconify-icon></button>
+                    <button type="button" class="pax-btn inc" id="btnPaxInc" aria-label="Tambah peserta"><iconify-icon icon="lucide:plus" class="corp-ico-md"></iconify-icon></button>
                 </div>
                 <div class="pax-note">Pax mempengaruhi<br>estimasi total harga</div>
             </div>
@@ -471,15 +501,15 @@
     {{-- Category Filter Tabs --}}
     <div class="corp-tabs-wrap">
         <div class="corp-tabs">
-            <button type="button" class="corp-tab active" data-filter="all" onclick="filterCategory('all')">
+            <button type="button" class="corp-tab active" data-filter="all">
                 <iconify-icon icon="lucide:layout-grid" class="text-sm"></iconify-icon>
                 Semua Paket <span class="tab-count">{{ $accommodations->count() }}</span>
             </button>
-            <button type="button" class="corp-tab" data-filter="Cabin" onclick="filterCategory('Cabin')">
+            <button type="button" class="corp-tab" data-filter="Cabin">
                 <iconify-icon icon="lucide:home" class="text-sm"></iconify-icon>
                 Fullboard Cabin <span class="tab-count">{{ $accommodations->where('jenis_akomodasi', 'Cabin')->count() }}</span>
             </button>
-            <button type="button" class="corp-tab" data-filter="Glamping" onclick="filterCategory('Glamping')">
+            <button type="button" class="corp-tab" data-filter="Glamping">
                 <iconify-icon icon="lucide:tent" class="text-sm"></iconify-icon>
                 Fullboard Glamping <span class="tab-count">{{ $accommodations->where('jenis_akomodasi', 'Glamping')->count() }}</span>
             </button>
@@ -509,14 +539,14 @@
             @endphp
             <div class="corp-card" data-category="{{ $jenisName }}">
                 {{-- Dual-context photo --}}
-                <div class="corp-photo" onclick="openLb('{{ $k }}')">
-                    <img src="{{ $imgs[0] ?? 'https://placehold.co/600x400/3a523a/fff?text='.urlencode($pkg->judul) }}" alt="{{ $pkg->judul }}" loading="lazy">
+                <div class="corp-photo" data-open-lb="{{ $k }}">
+                    <img src="{{ $imgs[0] ?? asset('images/akomodasi/carousel/a.webp') }}" alt="{{ $pkg->judul }}" loading="lazy">
                     <div class="corp-photo-badge-left">{{ $activityBadge }}</div>
                     <div class="corp-photo-badge-right">Area {{ $jenisName }}</div>
                     <div class="corp-photo-overlay">
                         <span class="text-[11px] font-semibold text-white/90 drop-shadow">Kapasitas 25–150 Pax</span>
-                        <button class="corp-gallery-btn" type="button" onclick="event.stopPropagation(); openLb('{{ $k }}')">
-                            <iconify-icon icon="lucide:images" style="font-size:.85rem"></iconify-icon>
+                        <button class="corp-gallery-btn" type="button" data-open-lb="{{ $k }}">
+                            <iconify-icon icon="lucide:images" class="corp-ico-sm"></iconify-icon>
                             <span>Lihat {{ count($imgs) }} Foto</span>
                         </button>
                     </div>
@@ -535,34 +565,34 @@
                     {{-- Features List --}}
                     <ul class="corp-feats">
                         @foreach(array_merge($fas, $mak) as $f)
-                        <li><iconify-icon icon="lucide:check-circle-2" class="chk" style="font-size:.85rem"></iconify-icon> {{ $f }}</li>
+                        <li><iconify-icon icon="lucide:check-circle-2" class="chk corp-ico-sm"></iconify-icon> {{ $f }}</li>
                         @endforeach
                     </ul>
 
                     {{-- Date & Availability Row --}}
                     <div>
-                        <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:.35rem;">
-                            <div style="font-size:.67rem;font-weight:700;color:#555;">Pilih Tanggal Menginap</div>
-                            <div id="avail-{{ $k }}" style="font-size:.6rem;font-weight:800;color:#2c7a2c;background:#e8f5e9;padding:.15rem .45rem;border-radius:.25rem;border:1px solid #c8dfc8;">
+                        <div class="corp-date-head">
+                            <div class="corp-date-title">Pilih Tanggal Menginap</div>
+                            <div id="avail-{{ $k }}" class="corp-avail-badge">
                                 Tersedia: {{ $maxUnits }} unit {{ $jenisName }}
                             </div>
                         </div>
                         <div class="corp-date-row">
-                            <div style="position:absolute;visibility:hidden;width:0;height:0;"><input type="text" id="fp-{{ $k }}"></div>
+                            <div class="corp-fp-anchor"><input type="text" id="fp-{{ $k }}"></div>
                             <button type="button" class="corp-date-btn" id="btn-date-{{ $k }}">
-                                <iconify-icon icon="lucide:calendar-days" style="font-size:.95rem;flex-shrink:0"></iconify-icon>
+                                <iconify-icon icon="lucide:calendar-days" class="corp-ico-cal"></iconify-icon>
                                 <span id="date-text-{{ $k }}">Sesuaikan Tanggal</span>
                             </button>
-                            <div class="nights-badge" id="nights-{{ $k }}"><iconify-icon icon="lucide:moon" style="font-size:.8rem"></iconify-icon> 1 Malam</div>
+                            <div class="nights-badge" id="nights-{{ $k }}"><iconify-icon icon="lucide:moon" class="corp-ico-moon"></iconify-icon> 1 Malam</div>
                         </div>
                     </div>
 
                     {{-- Price Box --}}
                     <div class="corp-price-box">
-                        <div class="corp-per-pax" style="margin-bottom: 0.1rem;">Rp {{ number_format($pkg->harga_weekday,0,',','.') }}/pax/malam</div>
-                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <div class="corp-per-pax corp-per-pax--tight">Rp {{ number_format($pkg->harga_weekday,0,',','.') }}/pax/malam</div>
+                        <div class="corp-price-row">
                             <div class="corp-total-price" id="price-{{ $k }}">Rp {{ number_format(($pkg->harga_weekday ?? 0) * 25, 0, ',', '.') }}</div>
-                            <button type="button" onclick="openCorpPriceInfo('{{ addslashes($pkg->judul) }}', {{ $pkg->harga_weekday ?? 0 }}, {{ $pkg->harga_weekend ?? 0 }}, {{ $pkg->harga_highseason ?? 0 }})" aria-label="Lihat detail harga {{ $pkg->judul }}" class="p-1 -m-1 rounded-full text-gray-500 hover:text-[#3a523a] transition cursor-pointer inline-flex items-center justify-center">
+                            <button type="button" data-corp-price-info="1" data-judul="{{ $pkg->judul }}" data-hw="{{ $pkg->harga_weekday ?? 0 }}" data-hwe="{{ $pkg->harga_weekend ?? 0 }}" data-hhs="{{ $pkg->harga_highseason ?? 0 }}" aria-label="Lihat detail harga {{ $pkg->judul }}" class="p-1 -m-1 rounded-full text-gray-500 hover:text-[#3a523a] transition cursor-pointer inline-flex items-center justify-center">
                                 <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
                             </button>
                         </div>
@@ -573,21 +603,21 @@
                     @if(count($cat))
                     <div class="corp-notes">
                         @foreach($cat as $c)
-                        <p><iconify-icon icon="ph:hand-pointing-bold" style="font-size:.85rem;flex-shrink:0;margin-top:1px"></iconify-icon> {{ $c }}</p>
+                        <p><iconify-icon icon="ph:hand-pointing-bold" class="corp-ico-note"></iconify-icon> {{ $c }}</p>
                         @endforeach
                     </div>
                     @endif
 
-                    <div id="booked-{{ $k }}" style="display:none" class="booked-banner"><iconify-icon icon="lucide:alert-circle"></iconify-icon> Tanggal ini sudah penuh — silakan pilih tanggal lain</div>
+                    <div id="booked-{{ $k }}" class="booked-banner"><iconify-icon icon="lucide:alert-circle"></iconify-icon> Tanggal ini sudah penuh — silakan pilih tanggal lain</div>
 
-                    <button class="corp-btn green" id="btn-pilih-{{ $k }}" onclick="pilihPaket({{ $pkg->id }}, '{{ $k }}')">
+                    <button type="button" class="corp-btn green" id="btn-pilih-{{ $k }}" data-pilih-pkg="{{ $pkg->id }}" data-pilih-key="{{ $k }}">
                         Pilih Paket
                     </button>
                 </div>
             </div>
             @empty
-            <div style="grid-column:1/-1;text-align:center;padding:4rem 2rem;color:#888;">
-                <p style="font-size:.9rem;font-weight:600">Data paket corporate belum tersedia.</p>
+            <div class="corp-empty">
+                <p>Data paket corporate belum tersedia.</p>
             </div>
             @endforelse
         </div>
@@ -596,22 +626,22 @@
 
 {{-- Lightbox --}}
 <div class="corp-lb" id="corpLb">
-    <button class="lb-close" onclick="closeLb()"><iconify-icon icon="lucide:x" style="font-size:1rem"></iconify-icon></button>
+    <button type="button" class="lb-close" id="lbCloseBtn" aria-label="Tutup galeri"><iconify-icon icon="lucide:x" class="corp-ico-lg"></iconify-icon></button>
     <img src="" id="lbImg" alt="">
     <div class="lb-counter" id="lbCount"></div>
     <div class="lb-nav">
-        <button onclick="lbNav(-1)"><iconify-icon icon="lucide:chevron-left"></iconify-icon> Sebelumnya</button>
-        <button onclick="lbNav(1)">Selanjutnya <iconify-icon icon="lucide:chevron-right"></iconify-icon></button>
+        <button type="button" id="lbPrevBtn"><iconify-icon icon="lucide:chevron-left"></iconify-icon> Sebelumnya</button>
+        <button type="button" id="lbNextBtn">Selanjutnya <iconify-icon icon="lucide:chevron-right"></iconify-icon></button>
     </div>
 </div>
 
 {{-- Custom Confirm & Alert Modal --}}
 <div id="customConfirmModal" class="fixed inset-0 z-[99999] hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4 transition-all duration-200">
-    <div id="customConfirmBox" class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden transform scale-90 opacity-0 transition-all duration-200" style="font-family: inherit;">
+    <div id="customConfirmBox" class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden transform scale-90 opacity-0 transition-all duration-200 corp-confirm-box">
         <!-- Banner Header -->
         <div class="p-6 text-center border-b border-gray-100 bg-amber-50/70" id="customConfirmHeader">
             <div id="customConfirmIconWrap" class="w-14 h-14 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mx-auto mb-3 shadow-inner">
-                <iconify-icon id="customConfirmIcon" icon="lucide:alert-triangle" style="font-size: 1.8rem;"></iconify-icon>
+                <iconify-icon id="customConfirmIcon" icon="lucide:alert-triangle" class="corp-ico-xl"></iconify-icon>
             </div>
             <h3 class="text-lg font-bold text-gray-900" id="customConfirmTitle">Konfirmasi Pemesanan</h3>
         </div>
@@ -640,11 +670,11 @@
 </div>
 
 <!-- Price Info Modal -->
-<div id="corpPriceInfoOverlay" class="fixed inset-0 z-[99999] bg-black/50 flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-200" role="dialog" aria-modal="true" aria-labelledby="corpPriceModalHeading" onclick="closeCorpPriceInfo()">
-    <div class="bg-white rounded-2xl p-6 shadow-2xl max-w-sm w-[90%] transform scale-95 transition-transform duration-200" id="corpPriceInfoModal" onclick="event.stopPropagation()">
+<div id="corpPriceInfoOverlay" class="fixed inset-0 z-[99999] bg-black/50 flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-200" role="dialog" aria-modal="true" aria-labelledby="corpPriceModalHeading">
+    <div class="bg-white rounded-2xl p-6 shadow-2xl max-w-sm w-[90%] transform scale-95 transition-transform duration-200" id="corpPriceInfoModal">
         <div class="flex items-center justify-between mb-4">
             <h3 id="corpPriceModalHeading" class="text-base font-bold text-gray-900">Detail Harga <span id="corpPriceModalTitle" class="font-normal text-gray-600 text-sm"></span></h3>
-            <button type="button" onclick="closeCorpPriceInfo()" aria-label="Tutup detail harga" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-600 hover:text-gray-900 transition cursor-pointer">&times;</button>
+            <button type="button" id="corpPriceInfoCloseBtn" aria-label="Tutup detail harga" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-600 hover:text-gray-900 transition cursor-pointer">&times;</button>
         </div>
         <div id="corpPriceInfoContent"></div>
         <div class="text-[11px] text-gray-600 mt-3 text-right italic">/pax/malam</div>
@@ -652,8 +682,8 @@
 </div>
 
 @push('scripts')
-<script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
-<script>
+<script src="{{ asset('vendor/iconify/iconify-icon.min.js') }}"></script>
+<script nonce="{{ $cspNonce ?? '' }}">
 (function(){
     @php
         $liburLandeuh = \App\Models\DateSetting::where('type', 'libur_landeuh')->get();
@@ -1261,16 +1291,15 @@
         if (!footer) {
             footer = document.createElement('div');
             footer.className = 'fp-custom-footer';
-            footer.style.cssText = 'padding: 8px 10px; background: #f8fafc; border-top: 1px solid #e2e8f0; font-size: clamp(9px, 2.7vw, 11px); color: #334155; font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 4px; border-bottom-left-radius: 1.2rem; border-bottom-right-radius: 1.2rem; box-sizing: border-box; white-space: nowrap; flex-wrap: nowrap; overflow: hidden;';
             footer.innerHTML = `
-                <div style="display:inline-flex; align-items:center; gap:3px; white-space:nowrap; min-width:0; flex-shrink:1;">
-                    <span style="color:#059669; font-weight:700; flex-shrink:0; white-space:nowrap;">Check-in:</span>
-                    <span class="fp-in-val" style="color:#0f172a; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Belum dipilih</span>
+                <div class="fp-footer-item">
+                    <span class="fp-in-label">Check-in:</span>
+                    <span class="fp-in-val">Belum dipilih</span>
                 </div>
-                <div style="width:1px; height:12px; background:#cbd5e1; flex-shrink:0; margin:0 2px;"></div>
-                <div style="display:inline-flex; align-items:center; gap:3px; white-space:nowrap; min-width:0; flex-shrink:1; justify-content:flex-end;">
-                    <span style="color:#d97706; font-weight:700; flex-shrink:0; white-space:nowrap;">Check-out:</span>
-                    <span class="fp-out-val" style="color:#0f172a; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Belum dipilih</span>
+                <div class="fp-footer-divider"></div>
+                <div class="fp-footer-item fp-footer-item--end">
+                    <span class="fp-out-label">Check-out:</span>
+                    <span class="fp-out-val">Belum dipilih</span>
                 </div>
             `;
             instance.calendarContainer.appendChild(footer);
@@ -1463,7 +1492,7 @@
                     dateState[t] = null;
                     nightState[t] = 1;
                     if (txtEl) txtEl.textContent = 'Sesuaikan Tanggal';
-                    if (nEl) nEl.innerHTML = '<iconify-icon icon="lucide:moon" style="font-size:.8rem"></iconify-icon> 1 Malam';
+                    if (nEl) nEl.innerHTML = '<iconify-icon icon="lucide:moon" class="corp-ico-moon"></iconify-icon> 1 Malam';
                     syncCorporateCardUi(t);
                     updatePrice(t);
                 } else if (sel.length === 1) {
@@ -1475,7 +1504,7 @@
                     nightState[t]=nights;
                     var opts={day:'numeric',month:'short',year:'2-digit'};
                     if (txtEl) txtEl.textContent=sel[0].toLocaleDateString('id-ID',opts)+' \u2013 '+sel[1].toLocaleDateString('id-ID',opts);
-                    if (nEl) nEl.innerHTML='<iconify-icon icon="lucide:moon" style="font-size:.8rem"></iconify-icon> '+nights+' Malam';
+                    if (nEl) nEl.innerHTML='<iconify-icon icon="lucide:moon" class="corp-ico-moon"></iconify-icon> '+nights+' Malam';
                     syncCorporateCardUi(t);
                     updatePrice(t);
                     setTimeout(function(){
@@ -1627,6 +1656,58 @@
 
     document.getElementById('corpLb').addEventListener('click',function(e){
         if(e.target===this) closeLb();
+    });
+
+    document.querySelectorAll('.corp-tab[data-filter]').forEach(function(tab) {
+        tab.addEventListener('click', function() {
+            window.filterCategory(tab.getAttribute('data-filter'));
+        });
+    });
+
+    var lbCloseBtn = document.getElementById('lbCloseBtn');
+    if (lbCloseBtn) lbCloseBtn.addEventListener('click', function() { window.closeLb(); });
+    var lbPrevBtn = document.getElementById('lbPrevBtn');
+    if (lbPrevBtn) lbPrevBtn.addEventListener('click', function() { window.lbNav(-1); });
+    var lbNextBtn = document.getElementById('lbNextBtn');
+    if (lbNextBtn) lbNextBtn.addEventListener('click', function() { window.lbNav(1); });
+
+    var corpPriceOverlay = document.getElementById('corpPriceInfoOverlay');
+    if (corpPriceOverlay) {
+        corpPriceOverlay.addEventListener('click', function() { window.closeCorpPriceInfo(); });
+    }
+    var corpPriceModal = document.getElementById('corpPriceInfoModal');
+    if (corpPriceModal) {
+        corpPriceModal.addEventListener('click', function(e) { e.stopPropagation(); });
+    }
+    var corpPriceClose = document.getElementById('corpPriceInfoCloseBtn');
+    if (corpPriceClose) {
+        corpPriceClose.addEventListener('click', function() { window.closeCorpPriceInfo(); });
+    }
+
+    document.addEventListener('click', function(e) {
+        var lbTrigger = e.target.closest('[data-open-lb]');
+        if (lbTrigger) {
+            e.stopPropagation();
+            window.openLb(lbTrigger.getAttribute('data-open-lb'));
+            return;
+        }
+        var priceBtn = e.target.closest('[data-corp-price-info]');
+        if (priceBtn) {
+            window.openCorpPriceInfo(
+                priceBtn.getAttribute('data-judul') || '',
+                Number(priceBtn.getAttribute('data-hw') || 0),
+                Number(priceBtn.getAttribute('data-hwe') || 0),
+                Number(priceBtn.getAttribute('data-hhs') || 0)
+            );
+            return;
+        }
+        var chooseBtn = e.target.closest('[data-pilih-pkg]');
+        if (chooseBtn) {
+            window.pilihPaket(
+                Number(chooseBtn.getAttribute('data-pilih-pkg')),
+                chooseBtn.getAttribute('data-pilih-key') || ''
+            );
+        }
     });
 })();
 </script>

@@ -112,9 +112,9 @@
                     </div>
                 </div>
             </div>
-            <div style="text-align:right">
+            <div class="pay-sidebar-guest">
                 <div class="title">Nama Tamu:</div>
-                <div class="row" style="justify-content:flex-end;align-items:center;gap:0.4rem">
+                <div class="row">
                     <div class="details">
                         <div id="dynTamu">{{ $booking->nama_tamu ?? '-' }}</div>
                     </div>

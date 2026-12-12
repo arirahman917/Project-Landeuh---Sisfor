@@ -6,11 +6,9 @@
 
 <div id="modalConfirmSaveCorp"
     class="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 backdrop-blur-sm hidden"
-    onclick="if(event.target===this) closeConfirmSaveCorp()"
 >
     <div class="relative w-full max-w-sm mx-4 bg-[#fdf6e3] rounded-3xl shadow-2xl border border-amber-200/60 overflow-hidden
-                animate-[modalIn_0.25s_ease-out_forwards]"
-         style="font-family:'Georgia',serif;"
+                animate-[modalIn_0.25s_ease-out_forwards] corp-modal-serif"
     >
         {{-- Accent bar --}}
         <div class="h-1 w-full bg-gradient-to-r from-amber-400 via-yellow-500 to-amber-600"></div>
@@ -26,11 +24,11 @@
             </div>
 
             <div class="flex items-center justify-center gap-3">
-                <button type="button" onclick="closeConfirmSaveCorp()"
+                <button type="button" id="btnCancelConfirmSaveCorp"
                     class="px-5 py-2.5 rounded-xl text-sm font-semibold text-stone-600 bg-stone-100 hover:bg-stone-200 transition active:scale-95 cursor-pointer">
                     Batal
                 </button>
-                <button type="button" id="btnProceedSaveCorp" onclick="proceedSaveCorpAction()"
+                <button type="button" id="btnProceedSaveCorp"
                     class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-[#2d4a2d] to-[#3d6b3d] hover:from-[#3d6b3d] hover:to-[#4a824a] shadow-lg shadow-green-900/20 transition-all active:scale-[0.98] flex items-center gap-2 cursor-pointer">
                     <iconify-icon icon="lucide:check" class="text-base"></iconify-icon>
                     <span>Ya, Simpan</span>

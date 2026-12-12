@@ -54,8 +54,8 @@
 >
     {{-- Hamburger (all screens) --}}
     <button id="sidebarToggle"
-        class="p-2 rounded-xl text-stone-600 hover:bg-amber-100 transition"
-        onclick="toggleSidebar()"
+        type="button"
+        class="p-2 rounded-xl text-stone-600 hover:bg-amber-100 transition cursor-pointer"
     >
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
@@ -64,8 +64,7 @@
 
     {{-- Logo on the left --}}
     <div class="flex items-center gap-2">
-        <img src="{{ asset('images/logo-landeuh.png') }}" alt="Landeuh" class="h-9 w-auto object-contain"
-             onerror="this.style.display='none'">
+        <img id="topbarLogoImg" src="{{ asset('images/logo-landeuh.png') }}" alt="Landeuh" class="h-9 w-auto object-contain">
         <div class="hidden sm:block leading-tight">
             <div class="text-xs font-bold text-stone-800 tracking-tight uppercase">Landeuh</div>
             <div class="text-[9px] text-stone-400 tracking-widest uppercase">Village Riverside</div>
@@ -78,18 +77,17 @@
     {{-- ── Notification Bell ── --}}
     <div class="relative" id="notifContainer">
         <button id="notifBtn"
-            class="relative p-2.5 rounded-xl text-stone-500 hover:bg-amber-100 hover:text-stone-700 transition"
-            onclick="toggleNotifPanel(event)"
+            type="button"
+            class="relative p-2.5 rounded-xl text-stone-500 hover:bg-amber-100 hover:text-stone-700 transition cursor-pointer"
         >
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"/>
             </svg>
             {{-- Badge --}}
             <span id="notifBadge"
-                class="absolute -top-0.5 -right-0.5 w-5 h-5 rounded-full bg-red-500 text-white text-[10px] font-bold
+                class="notif-badge-bounce absolute -top-0.5 -right-0.5 w-5 h-5 rounded-full bg-red-500 text-white text-[10px] font-bold
                        flex items-center justify-center shadow-sm
                        animate-bounce"
-                style="animation-duration:2s"
             >3</span>
         </button>
 
@@ -100,7 +98,7 @@
         >
             <div class="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
                 <h4 class="text-sm font-extrabold text-stone-800">Notifikasi</h4>
-                <button onclick="markAllRead()" class="text-[11px] font-semibold text-amber-600 hover:text-amber-700 transition cursor-pointer">Tandai semua dibaca</button>
+                <button type="button" id="btnMarkAllRead" class="text-[11px] font-semibold text-amber-600 hover:text-amber-700 transition cursor-pointer">Tandai semua dibaca</button>
             </div>
 
             {{-- Status & Aktivasi Web Push HP --}}
@@ -110,11 +108,11 @@
                     <span id="pushStatusText" class="text-[11px] font-semibold text-stone-700 truncate">Memeriksa push HP…</span>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
-                    <button type="button" id="btnEnablePush" onclick="enableAdminPush()"
+                    <button type="button" id="btnEnablePush"
                         class="hidden px-2.5 py-1 rounded-lg text-[10px] font-bold bg-[#2d4a2d] hover:bg-[#3d6b3d] text-white transition cursor-pointer">
                         Aktifkan
                     </button>
-                    <button type="button" id="btnTestPush" onclick="sendTestAdminPush()"
+                    <button type="button" id="btnTestPush"
                         class="hidden px-2.5 py-1 rounded-lg text-[10px] font-bold bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-200 transition cursor-pointer">
                         Tes Push
                     </button>
@@ -156,9 +154,9 @@
                 <p class="text-xs text-stone-400 truncate" id="dropdownEmail">admin@gmail.com</p>
             </div>
             <div class="pt-1">
-                <button type="button" onclick="adminLogout()"
+                <button type="button" data-admin-logout="1"
                     class="w-full flex items-center gap-3 px-5 py-2.5 text-sm text-red-600
-                           hover:bg-red-50 transition">
+                           hover:bg-red-50 transition cursor-pointer">
                     <iconify-icon icon="lucide:log-out" class="text-base"></iconify-icon> Keluar
                 </button>
             </div>
@@ -169,7 +167,10 @@
 {{-- ── Push Notification Toast Container ── --}}
 <div id="pushNotifContainer" class="fixed top-4 right-4 z-[9999] flex flex-col gap-3 pointer-events-none"></div>
 
-<style>
+<style nonce="{{ $cspNonce ?? '' }}">
+.notif-badge-bounce {
+    animation-duration: 2s;
+}
 /* Push notification toast */
 .push-notif-toast {
     pointer-events:auto;
@@ -221,8 +222,8 @@
 }
 </style>
 
-<script>
-    // ── User info (dari session server) ────────────────────────
+<script nonce="{{ $cspNonce ?? '' }}">
+    // ── Profil akun (dari session server) ──────────────────────
     (function(){
         const name  = '{{ Auth::guard("admin")->check() ? Auth::guard("admin")->user()->name : "Admin" }}';
         const email = '{{ Auth::guard("admin")->check() ? Auth::guard("admin")->user()->email : "admin@example.com" }}';
@@ -253,7 +254,7 @@
         }
     }
 
-    // ── User menu dropdown ─────────────────────────────────────
+    // ── Account menu dropdown ──────────────────────────────────
     document.getElementById('userMenuBtn')?.addEventListener('click', (e) => {
         e.stopPropagation();
         document.getElementById('userMenuDropdown').classList.toggle('hidden');
@@ -263,7 +264,7 @@
     // ── Notification Panel ─────────────────────────────────────
     const NOTIF_DATA = @json($notifListRaw);
 
-    // Sync read states from localStorage using key: "{noPesanan}_{type}"
+    // Sync read states in localStorage using key: "{noPesanan}_{type}"
     (function() {
         const readKeys = JSON.parse(localStorage.getItem('read_notif_keys') || '[]').filter(Boolean);
         NOTIF_DATA.forEach(n => {
@@ -279,7 +280,7 @@
         if (!list) return;
         list.innerHTML = NOTIF_DATA.map((n, i) => `
             <div class="flex items-start gap-3 px-4 py-3 hover:bg-amber-50/50 transition cursor-pointer ${n.read ? 'opacity-50' : ''}"
-                 onclick="clickNotif(${i})">
+                 data-notif-idx="${i}">
                 <div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${n.type === 'order' ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600'}">
                     <iconify-icon icon="${n.type === 'order' ? 'lucide:shopping-bag' : 'lucide:calendar-clock'}" class="text-base"></iconify-icon>
                 </div>
@@ -369,7 +370,7 @@
                         showPushNotif(fresh.type, fresh.title, fresh.desc, fresh.noPesanan);
                     }
                 } else {
-                    // Already exists in NOTIF_DATA. Update dynamic time and description.
+                    // Already exists in NOTIF_DATA; refresh dynamic time and description.
                     const existing = NOTIF_DATA[existingIndex];
                     existing.time = fresh.time;
                     existing.desc = fresh.desc;
@@ -669,8 +670,12 @@
                 <div class="push-notif-time">Baru saja</div>
                 <div class="push-notif-progress"></div>
             </div>
-            <button class="push-notif-close" onclick="event.stopPropagation();dismissPush(this)">&times;</button>
+            <button type="button" class="push-notif-close">&times;</button>
         `;
+        toast.querySelector('.push-notif-close')?.addEventListener('click', function (ev) {
+            ev.stopPropagation();
+            dismissPush(this);
+        });
         toast.addEventListener('click', function() {
             // Mark as read in localStorage
             if (noPesanan) {
@@ -701,4 +706,25 @@
         toast.classList.remove('show');
         setTimeout(() => toast.remove(), 500);
     }
+
+    document.getElementById('sidebarToggle')?.addEventListener('click', toggleSidebar);
+    document.getElementById('topbarLogoImg')?.addEventListener('error', function () {
+        this.style.display = 'none';
+    });
+    document.getElementById('notifBtn')?.addEventListener('click', toggleNotifPanel);
+    document.getElementById('btnMarkAllRead')?.addEventListener('click', markAllRead);
+    document.getElementById('btnEnablePush')?.addEventListener('click', enableAdminPush);
+    document.getElementById('btnTestPush')?.addEventListener('click', sendTestAdminPush);
+    document.getElementById('notifList')?.addEventListener('click', function (ev) {
+        const item = ev.target.closest('[data-notif-idx]');
+        if (item) {
+            const idx = Number.parseInt(item.dataset.notifIdx || '-1', 10);
+            if (Number.isFinite(idx) && idx >= 0) clickNotif(idx);
+        }
+    });
+    document.addEventListener('click', function (ev) {
+        if (ev.target.closest('[data-admin-logout]')) {
+            adminLogout();
+        }
+    });
 </script>

@@ -25,9 +25,9 @@
         <div class="pay-header-title-desk" id="headerAkoJudul">{{ $headerJudul }}</div>
     </div>
     <div class="pay-steps shrink-0">
-        <div style="display:flex;align-items:center;gap:0.35rem"><div class="num done">1</div> Review</div>
+        <div class="pay-step-pill"><div class="num done">1</div> Review</div>
         <div class="line"></div>
-        <div style="display:flex;align-items:center;gap:0.35rem"><div class="num active">2</div> Bayar</div>
+        <div class="pay-step-pill"><div class="num active">2</div> Bayar</div>
     </div>
 </div>
 

@@ -18,13 +18,13 @@
     }
 
     $bankMetaMap = [
-        'bca' => ['title' => 'BCA Virtual Account', 'logo' => 'bca.png', 'h' => '26px'],
-        'mandiri' => ['title' => 'Mandiri Virtual Account / Bill Payment', 'logo' => 'mandiri.png', 'h' => '26px'],
-        'bri' => ['title' => 'BRI Virtual Account (BRIVA)', 'logo' => 'bri.png', 'h' => '24px'],
-        'bni' => ['title' => 'BNI Virtual Account', 'logo' => 'bni.png', 'h' => '22px'],
-        'bsi' => ['title' => 'BSI Virtual Account', 'logo' => 'bsi.png', 'h' => '26px'],
-        'cimb' => ['title' => 'CIMB Niaga Virtual Account', 'logo' => 'cimb.svg', 'h' => '26px'],
-        'permata' => ['title' => 'PermataBank Virtual Account', 'logo' => 'permata.svg', 'h' => '26px'],
+        'bca' => ['title' => 'BCA Virtual Account', 'logo' => 'bca.png', 'hClass' => 'pay-logo-h26'],
+        'mandiri' => ['title' => 'Mandiri Virtual Account / Bill Payment', 'logo' => 'mandiri.png', 'hClass' => 'pay-logo-h26'],
+        'bri' => ['title' => 'BRI Virtual Account (BRIVA)', 'logo' => 'bri.png', 'hClass' => 'pay-logo-h24'],
+        'bni' => ['title' => 'BNI Virtual Account', 'logo' => 'bni.png', 'hClass' => 'pay-logo-h22'],
+        'bsi' => ['title' => 'BSI Virtual Account', 'logo' => 'bsi.png', 'hClass' => 'pay-logo-h26'],
+        'cimb' => ['title' => 'CIMB Niaga Virtual Account', 'logo' => 'cimb.svg', 'hClass' => 'pay-logo-h26'],
+        'permata' => ['title' => 'PermataBank Virtual Account', 'logo' => 'permata.svg', 'hClass' => 'pay-logo-h26'],
     ];
     $bankMeta = $bankMetaMap[$bankKey] ?? $bankMetaMap['bni'];
 
@@ -141,13 +141,13 @@
             <div class="pay-main-col">
                 @include('payment.partials.timer-alert')
 
-                <h3 style="font-size:1.15rem; font-weight:800; color:#333; margin-bottom:0.8rem;">Mohon transfer ke</h3>
+                <h3 class="pay-heading-lg">Mohon transfer ke</h3>
 
                 <div class="va-card">
                     <div class="va-title">
-                        <span id="dynVaName" style="min-width:0; flex:1; line-height:1.3; word-break:break-word;">{{ $bankMeta['title'] }}</span>
-                        <div style="height:36px; display:flex; align-items:center; justify-content:flex-end; flex-shrink:0; max-width:128px;">
-                            <img id="dynVaLogo" src="{{ asset('images/partner-pembayaran/' . $bankMeta['logo']) }}" alt="{{ $bankMeta['title'] }}" style="height:{{ $bankMeta['h'] }}; max-width:100%; width:auto; object-fit:contain;">
+                        <span id="dynVaName" class="pay-va-name">{{ $bankMeta['title'] }}</span>
+                        <div class="pay-logo-slot">
+                            <img id="dynVaLogo" src="{{ asset('images/partner-pembayaran/' . $bankMeta['logo']) }}" alt="{{ $bankMeta['title'] }}" class="pay-logo-img {{ $bankMeta['hClass'] }}">
                         </div>
                     </div>
 
@@ -159,7 +159,7 @@
                                 <label>Kode Perusahaan (Biller Code)</label>
                                 <div class="va-input-wrapper">
                                     <input type="text" class="va-input" id="dynBillerCode" value="{{ $billerCode }}" readonly>
-                                    <button type="button" class="va-copy-btn" onclick="copyText('dynBillerCode')" aria-label="Salin Biller Code" title="Salin Biller Code">
+                                    <button type="button" class="va-copy-btn" data-copy-target="dynBillerCode" aria-label="Salin Biller Code" title="Salin Biller Code">
                                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" width="20" height="20"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 01-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 011.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 00-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 01-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 00-3.375-3.375H9.75" /></svg>
                                     </button>
                                 </div>
@@ -168,13 +168,13 @@
                                 <label>Kode Pembayaran (Bill Key)</label>
                                 <div class="va-input-wrapper">
                                     <input type="text" class="va-input" id="dynVaNumber" value="{{ $billKey }}" readonly>
-                                    <button type="button" class="va-copy-btn" onclick="copyText('dynVaNumber')" aria-label="Salin Bill Key" title="Salin Bill Key">
+                                    <button type="button" class="va-copy-btn" data-copy-target="dynVaNumber" aria-label="Salin Bill Key" title="Salin Bill Key">
                                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" width="20" height="20"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 01-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 011.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 00-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 01-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 00-3.375-3.375H9.75" /></svg>
                                     </button>
                                 </div>
                             </div>
                         </div>
-                        <div class="va-input-group" style="margin-top:0.5rem;">
+                        <div class="va-input-group pay-mt-sm">
                             <label>Nama Penerima</label>
                             <input type="text" class="va-input no-copy" id="dynNamaPenerima" value="OVY RESIYANA" readonly>
                         </div>
@@ -184,7 +184,7 @@
                                 <label>No. Virtual Account</label>
                                 <div class="va-input-wrapper">
                                     <input type="text" class="va-input" id="dynVaNumber" value="{{ $vaNumber }}" readonly>
-                                    <button type="button" class="va-copy-btn" onclick="copyText('dynVaNumber')" aria-label="Salin Nomor Virtual Account" title="Salin Nomor VA">
+                                    <button type="button" class="va-copy-btn" data-copy-target="dynVaNumber" aria-label="Salin Nomor Virtual Account" title="Salin Nomor VA">
                                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" width="20" height="20"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 01-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 011.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 00-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 01-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 00-3.375-3.375H9.75" /></svg>
                                     </button>
                                 </div>
@@ -195,30 +195,30 @@
                             </div>
                         </div>
                     @else
-                        <div style="background:#fff; border:1px solid #dfd4be; border-radius:0.5rem; padding:1rem; font-size:0.88rem; color:#666;">
+                        <div class="pay-empty-notice">
                             Nomor Virtual Account belum tersedia. Silakan kembali ke halaman pemilihan metode pembayaran untuk membuat transaksi Midtrans yang valid.
                         </div>
                     @endif
                 </div>
 
                 @if(!$isSnapMode)
-                    <div class="va-card" style="padding:1.2rem 1.5rem; margin-bottom:1.5rem;">
-                        <div style="display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap;">
-                            <label for="dynTransferAmount" style="font-size:0.95rem; font-weight:700; color:#2b2722; margin:0; white-space:nowrap;">Jumlah Transfer</label>
-                            <div class="va-input-wrapper" style="flex:1; min-width:200px; max-width:380px;">
-                                <input type="text" class="va-input" id="dynTransferAmount" value="{{ $nominalFormatted }}" readonly style="font-size:1.05rem; font-weight:700; color:#2b2722;">
-                                <button type="button" class="va-copy-btn" onclick="copyText('dynTransferAmount')" aria-label="Salin Nominal Transfer" title="Salin Nominal">
+                    <div class="va-card pay-card-compact">
+                        <div class="pay-amount-row">
+                            <label for="dynTransferAmount" class="pay-amount-label">Jumlah Transfer</label>
+                            <div class="va-input-wrapper pay-amount-wrap">
+                                <input type="text" class="va-input pay-amount-input" id="dynTransferAmount" value="{{ $nominalFormatted }}" readonly>
+                                <button type="button" class="va-copy-btn" data-copy-target="dynTransferAmount" aria-label="Salin Nominal Transfer" title="Salin Nominal">
                                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" width="20" height="20" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 01-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 011.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 00-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 01-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 00-3.375-3.375H9.75" /></svg>
                                 </button>
                             </div>
                         </div>
                     </div>
 
-                    <h3 style="font-size:1.1rem; font-weight:800; color:#2b2722; margin-bottom:0.8rem;">Bagaimana Cara Transfer</h3>
-                    <div class="va-card" id="dynInstructions" style="padding: 0.5rem 1.5rem">
+                    <h3 class="pay-heading-md">Bagaimana Cara Transfer</h3>
+                    <div class="va-card pay-card-inst" id="dynInstructions">
                         @foreach($instructions as $idx => $inst)
                             <div class="inst-item {{ $idx === 0 ? 'open' : '' }}">
-                                <button type="button" class="inst-header" aria-expanded="{{ $idx === 0 ? 'true' : 'false' }}" onclick="toggleInst(this)">
+                                <button type="button" class="inst-header" aria-expanded="{{ $idx === 0 ? 'true' : 'false' }}" data-inst-toggle="1">
                                     <span>{!! $inst['title'] !!}</span>
                                     <svg class="chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                                 </button>
@@ -234,10 +234,10 @@
                     </div>
                 @endif
 
-                <h3 style="font-size:1.1rem; font-weight:800; color:#2b2722; margin-bottom:0.8rem; margin-top:1.5rem;">Sudah selesai bayar?</h3>
+                <h3 class="pay-heading-md pay-heading-after">Sudah selesai bayar?</h3>
                 <div class="va-card-confirm">
-                    <p style="font-size:0.88rem; color:#3d382f; margin-bottom:1.25rem; line-height:1.5;">Setelah pembayaran berhasil terverifikasi, E-Invoice dan bukti pembayaran akan kami kirimkan ke email Anda.</p>
-                    <button type="button" class="va-btn-outline" onclick="cekStatusPembayaran(this)">Cek Status Pembayaran</button>
+                    <p class="pay-confirm-desc">Setelah pembayaran berhasil terverifikasi, E-Invoice dan bukti pembayaran akan kami kirimkan ke email Anda.</p>
+                    <button type="button" class="va-btn-outline" data-check-payment="1">Cek Status Pembayaran</button>
                 </div>
             </div>
 

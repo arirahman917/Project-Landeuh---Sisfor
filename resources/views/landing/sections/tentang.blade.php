@@ -97,12 +97,10 @@
                     <div class="flex w-full gap-1 sm:gap-2 md:gap-4 justify-between items-start pb-2">
                         @foreach ($segments as $i => $label)
                         <div class="tentang-segment flex-1 min-w-0 cursor-pointer select-none group"
-                             data-segment="{{ $i }}"
-                             onclick="window._tentangTimeline?.jumpTo({{ $i }})">
+                             data-segment="{{ $i }}">
                             <div class="w-full h-[2px] md:h-[3px] bg-[#d5cebd] relative overflow-hidden mb-1.5 md:mb-2 rounded-full">
-                                <div class="tentang-progress-bar absolute top-0 left-0 w-full h-full bg-[#1b1b18] rounded-full origin-left"
-                                     id="tentang-progress-{{ $i + 1 }}"
-                                     style="transform: scaleX(0);"></div>
+                                <div class="tentang-progress-bar absolute top-0 left-0 w-full h-full bg-[#1b1b18] rounded-full origin-left scale-x-0"
+                                     id="tentang-progress-{{ $i + 1 }}"></div>
                             </div>
                             <span class="tentang-seg-label text-[9px] sm:text-[10px] md:text-sm block text-center md:text-left leading-tight tracking-tighter sm:tracking-normal group-hover:text-gray-600 {{ $i === 0 ? 'text-[#1b1b18] font-bold' : 'text-gray-400 font-medium' }}"
                                   id="tentang-label-{{ $i + 1 }}">

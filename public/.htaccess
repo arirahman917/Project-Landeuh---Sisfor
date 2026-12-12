@@ -77,6 +77,15 @@
 </IfModule>
 
 <IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always unset X-Powered-By
+    Header unset X-Powered-By
+    Header always unset Access-Control-Allow-Origin
+    Header unset Access-Control-Allow-Origin
+    Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" env=IS_HTTPS
+
     # 1 Year Cache-Control for Static Assets
     <FilesMatch "\.(ico|pdf|flv|jpg|jpeg|png|gif|webp|avif|js|css|swf|woff|woff2|ttf|svg)$">
         Header set Cache-Control "max-age=31536000, public, immutable"
@@ -84,8 +93,8 @@
 
     # No cache for dynamic HTML / PHP
     <FilesMatch "\.(html|htm|php)$">
-        Header set Cache-Control "no-cache, no-store, must-revalidate"
-        Header set X-Content-Type-Options "nosniff"
+        Header set Cache-Control "no-store, no-cache, must-revalidate, private"
+        Header set Pragma "no-cache"
     </FilesMatch>
 </IfModule>
 
@@ -95,6 +104,11 @@
     </IfModule>
 
     RewriteEngine On
+
+    # Flag HTTPS requests (direct TLS or Hostinger reverse proxy) for conditional HSTS
+    RewriteCond %{HTTPS} on [OR]
+    RewriteCond %{HTTP:X-Forwarded-Proto} ^https$ [NC]
+    RewriteRule ^ - [E=IS_HTTPS:1]
 
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .

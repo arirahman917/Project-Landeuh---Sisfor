@@ -11,8 +11,7 @@
     aria-labelledby="modalEditKamarTitle"
 >
     <div class="relative w-full max-w-2xl max-h-[92dvh] flex flex-col bg-[#fdf6e3] rounded-3xl shadow-2xl border border-amber-200/60 overflow-hidden
-                animate-[modalIn_0.25s_ease-out_forwards]"
-         style="font-family:'Georgia',serif;"
+                animate-[modalIn_0.25s_ease-out_forwards] unit-modal-serif"
     >
         {{-- Accent bar --}}
         <div class="h-1.5 w-full shrink-0 bg-gradient-to-r from-amber-400 via-yellow-500 to-amber-600"></div>
@@ -25,14 +24,14 @@
                         <path d="M1 13 Q5 3 11 7 Q13 1 18 5 Q22 1 27 7 Q32 3 35 11" stroke="#d97706" stroke-width="1.5" fill="none" stroke-linecap="round"/>
                     </svg>
                     <h2 id="modalEditKamarTitle" class="text-lg sm:text-xl font-bold text-stone-900 tracking-tight">Edit Info Kamar</h2>
-                    <svg width="36" height="16" viewBox="0 0 36 16" fill="none" class="opacity-50 shrink-0" style="transform:scaleX(-1)" aria-hidden="true">
+                    <svg width="36" height="16" viewBox="0 0 36 16" fill="none" class="opacity-50 shrink-0 unit-flip-x" aria-hidden="true">
                         <path d="M1 13 Q5 3 11 7 Q13 1 18 5 Q22 1 27 7 Q32 3 35 11" stroke="#d97706" stroke-width="1.5" fill="none" stroke-linecap="round"/>
                     </svg>
                 </div>
                 <p class="text-xs text-stone-600 font-sans">Perbarui informasi unit akomodasi</p>
             </div>
             <button type="button"
-                onclick="closeModalEdit()"
+                id="btnCloseEditKamarTop"
                 aria-label="Tutup modal edit kamar"
                 class="p-2 rounded-xl text-stone-600 hover:bg-stone-200/60 hover:text-stone-900 transition cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2d4a2d]">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
@@ -167,7 +166,7 @@
                         class="flex items-center justify-center gap-2.5 w-full px-4 py-3 rounded-xl border-2 border-dashed border-amber-300/80 bg-white/90 hover:bg-amber-50/70 hover:border-amber-400 text-stone-700 text-sm font-semibold transition cursor-pointer shadow-xs">
                         <iconify-icon icon="lucide:image-plus" class="text-lg text-amber-700 shrink-0"></iconify-icon>
                         <span>Tambah Foto Akomodasi</span>
-                        <input type="file" id="edit_gambar" multiple accept="image/*, .heic" onchange="handleEditGambarChange(event)" class="sr-only"/>
+                        <input type="file" id="edit_gambar" multiple accept="image/*, .heic" class="sr-only"/>
                     </label>
                     <p class="text-[11px] text-stone-600 mt-1.5">Kosongkan jika tidak ingin menambah gambar baru. Tekan dan geser gambar di atas untuk mengubah urutan (gambar pertama menjadi cover depan). Klik "×" untuk menghapus. Maksimal 2MB/gambar.</p>
                 </div>
@@ -177,11 +176,11 @@
 
         {{-- Footer --}}
         <div class="shrink-0 flex items-center justify-end gap-3 px-5 sm:px-8 py-4 border-t border-amber-200/60 bg-[#fdf6e3] font-sans">
-            <button type="button" onclick="closeModalEdit()"
+            <button type="button" id="btnCancelEditKamar"
                 class="min-h-[44px] px-5 sm:px-6 py-2.5 rounded-xl text-sm font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-600">
                 Batal
             </button>
-            <button type="button" id="btnSubmitEditKamar" onclick="submitEditKamar()"
+            <button type="button" id="btnSubmitEditKamar"
                 class="min-h-[44px] px-6 sm:px-7 py-2.5 rounded-xl text-sm font-bold text-[#fdf6e3]
                        bg-gradient-to-r from-amber-600 to-amber-700
                        hover:from-amber-700 hover:to-amber-800
@@ -193,7 +192,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
     window.openModalEdit = function(id) {
         const item = AKOMODASI_DATA.find(d => d.id === id);
         if (!item) return;
@@ -394,4 +393,9 @@
             setSubmitting: (state) => { window.isSubmittingEdit = state; },
         });
     };
+
+    document.getElementById('btnCloseEditKamarTop')?.addEventListener('click', () => window.closeModalEdit?.());
+    document.getElementById('btnCancelEditKamar')?.addEventListener('click', () => window.closeModalEdit?.());
+    document.getElementById('edit_gambar')?.addEventListener('change', (e) => window.handleEditGambarChange?.(e));
+    document.getElementById('btnSubmitEditKamar')?.addEventListener('click', () => window.submitEditKamar?.());
 </script>

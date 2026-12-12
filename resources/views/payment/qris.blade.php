@@ -19,13 +19,13 @@
             <div class="pay-main-col">
                 @include('payment.partials.timer-alert')
 
-                <h3 style="font-size:1.15rem; font-weight:800; color:#333; margin-bottom:0.8rem;">Scan atau unduh QR code</h3>
+                <h3 class="pay-heading-lg">Scan atau unduh QR code</h3>
 
                 <div class="va-card">
                     <div class="va-title">
                         <span>QRIS</span>
-                        <div style="height:28px; display:flex; align-items:center; justify-content:flex-end;">
-                            <img src="{{ asset('images/partner-pembayaran/qris.png') }}" alt="QRIS" width="65" height="26" style="height:26px;width:auto;object-fit:contain;">
+                        <div class="pay-logo-slot pay-logo-slot--xs">
+                            <img src="{{ asset('images/partner-pembayaran/qris.png') }}" alt="QRIS" width="65" height="26" class="pay-logo-img pay-logo-h26">
                         </div>
                     </div>
 
@@ -37,7 +37,7 @@
                                 <img id="dynQrisImage" src="{{ $qrUrl }}" width="200" height="200" alt="QR Code QRIS {{ $booking->no_pesanan ?? '' }}">
                             </div>
 
-                            <div style="display:flex; gap:0.5rem; justify-content:center; flex-wrap:wrap;">
+                            <div class="pay-qris-actions">
                                 <a href="{{ isset($booking) ? route('payment.qris.download', ['no_pesanan' => $booking->no_pesanan]) : '#' }}" class="qris-download-btn">
                                     Unduh QR Code
                                 </a>
@@ -58,17 +58,17 @@
                                 <span class="qris-amount-value" id="dynTransferAmount">{{ $nominalFormatted }}</span>
                             </div>
                         @else
-                            <div style="width:100%; background:#fff; border:1px solid #dfd4be; border-radius:0.5rem; padding:1rem; font-size:0.88rem; color:#4a453b; text-align:center;">
+                            <div class="pay-empty-notice pay-empty-notice--center">
                                 QR Code QRIS dinamis belum tersedia. Silakan kembali ke halaman pemilihan metode pembayaran.
                             </div>
                         @endif
                     </div>
                 </div>
 
-                <h3 style="font-size:1.1rem; font-weight:800; color:#2b2722; margin-bottom:0.8rem; margin-top:1.5rem;">Sudah selesai bayar?</h3>
+                <h3 class="pay-heading-md pay-heading-after">Sudah selesai bayar?</h3>
                 <div class="va-card-confirm">
-                    <p style="font-size:0.88rem;color:#3d382f;margin-bottom:1.25rem;line-height:1.5;">Setelah pembayaran berhasil terverifikasi, E-Invoice dan bukti pembayaran akan kami kirimkan ke email Anda.</p>
-                    <button type="button" class="va-btn-outline" onclick="cekStatusPembayaran(this)">Cek Status Pembayaran</button>
+                    <p class="pay-confirm-desc">Setelah pembayaran berhasil terverifikasi, E-Invoice dan bukti pembayaran akan kami kirimkan ke email Anda.</p>
+                    <button type="button" class="va-btn-outline" data-check-payment="1">Cek Status Pembayaran</button>
                 </div>
             </div>
 

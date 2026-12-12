@@ -1,66 +1,16 @@
 @extends('layouts.blank')
 @section('content')
 
-{{-- Include Iconify --}}
-<script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+<script src="{{ asset('vendor/iconify/iconify-icon.min.js') }}"></script>
 
-<div
-    x-data="{
-        sidebarOpen: false,
-        showLogs: false,
-        activeAdminId: null,
-        activeAdminName: '',
-        activeAdminLogs: [],
-        loadingLogs: false,
-        justRefreshed: false,
-        async openLogsModal(id, name, initialLogs = []) {
-            this.activeAdminId = id;
-            this.activeAdminName = name;
-            this.activeAdminLogs = Array.isArray(initialLogs) ? initialLogs : [];
-            this.showLogs = true;
-            this.justRefreshed = false;
-            await this.refreshLogs();
-        },
-        async refreshLogs() {
-            if (!this.activeAdminId) return;
-            this.loadingLogs = true;
-            try {
-                const timestamp = Date.now();
-                const res = await fetch(`/superadmin/admins/${this.activeAdminId}/logs?_t=${timestamp}`, {
-                    method: 'GET',
-                    cache: 'no-store',
-                    headers: {
-                        'Accept': 'application/json',
-                        'Cache-Control': 'no-cache, no-store, must-revalidate',
-                        'Pragma': 'no-cache'
-                    }
-                });
-                if (res.ok) {
-                    const data = await res.json();
-                    this.activeAdminLogs = Array.isArray(data) ? data : (data.logs || []);
-                    this.justRefreshed = true;
-                    setTimeout(() => { this.justRefreshed = false; }, 2000);
-                } else {
-                    console.error('Fetch error:', res.status);
-                }
-            } catch (err) {
-                console.error('Failed to fetch activity logs:', err);
-            } finally {
-                this.loadingLogs = false;
-            }
-        }
-    }"
-    class="min-h-screen bg-[#f5eed9] text-stone-800 font-sans flex flex-col md:flex-row"
->
+<div class="min-h-screen bg-[#f5eed9] text-stone-800 font-sans flex flex-col md:flex-row">
 
     {{-- ── MOBILE HEADER ──────────────────────────────────────── --}}
     <div class="md:hidden flex items-center justify-between bg-stone-900 text-stone-100 px-6 py-4 border-b border-stone-850 z-20 shadow-md">
-        <!-- Button Option (Kiri) -->
-        <button @click="sidebarOpen = !sidebarOpen" class="w-9 h-9 flex items-center justify-center text-stone-300 hover:text-white bg-stone-800 hover:bg-stone-750 rounded-xl transition duration-200" aria-label="Toggle Sidebar">
+        <button id="btnSuperSidebarToggle" type="button" class="w-9 h-9 flex items-center justify-center text-stone-300 hover:text-white bg-stone-800 hover:bg-stone-750 rounded-xl transition duration-200 cursor-pointer" aria-label="Toggle Sidebar">
             <iconify-icon icon="lucide:menu" class="text-xl"></iconify-icon>
         </button>
 
-        <!-- Brand / Logo (Kanan + Rata Kanan) -->
         <div class="flex items-center gap-3 text-right">
             <div>
                 <h2 class="font-extrabold text-stone-100 tracking-tight leading-tight text-sm">Landeuh Village</h2>
@@ -71,25 +21,14 @@
     </div>
 
     {{-- Mobile Sidebar Overlay --}}
-    <div
-        x-show="sidebarOpen"
-        @click="sidebarOpen = false"
-        x-transition:enter="transition ease-out duration-200"
-        x-transition:enter-start="opacity-0"
-        x-transition:enter-end="opacity-100"
-        x-transition:leave="transition ease-in duration-150"
-        x-transition:leave-start="opacity-100"
-        x-transition:leave-end="opacity-0"
-        class="fixed inset-0 z-30 bg-black/60 md:hidden"
-    ></div>
+    <div id="superSidebarOverlay" class="hidden fixed inset-0 z-30 bg-black/60 md:hidden"></div>
 
     {{-- ── SIDEBAR ────────────────────────────────────────────── --}}
     <aside
-        :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'"
-        class="fixed inset-y-0 left-0 z-40 w-64 h-screen bg-stone-900 text-stone-300 flex flex-col justify-between shrink-0 border-r border-stone-800 transition-transform duration-300 md:translate-x-0"
+        id="superSidebar"
+        class="-translate-x-full md:translate-x-0 fixed inset-y-0 left-0 z-40 w-64 h-screen bg-stone-900 text-stone-300 flex flex-col justify-between shrink-0 border-r border-stone-800 transition-transform duration-300"
     >
         <div class="flex-1 overflow-y-auto">
-            {{-- Logo / Brand --}}
             <div class="px-6 py-6 border-b border-stone-800 flex items-center gap-3">
                 <img src="{{ asset('images/logo-landeuh.png') }}" alt="Logo" class="w-10 h-10 object-contain rounded-full bg-white p-1">
                 <div>
@@ -98,7 +37,6 @@
                 </div>
             </div>
 
-            {{-- Nav Links --}}
             <nav class="px-4 py-6 space-y-1.5">
                 <a
                     href="{{ route('superadmin.dashboard') }}"
@@ -110,7 +48,6 @@
             </nav>
         </div>
 
-        {{-- Bottom Profile / Logout --}}
         <div class="p-4 border-t border-stone-800 shrink-0 mt-auto bg-stone-900">
             <div class="flex items-center gap-3 mb-4 px-2">
                 <div class="w-9 h-9 rounded-full bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-500 font-bold text-sm uppercase">
@@ -121,12 +58,12 @@
                     <span class="text-[10px] text-stone-500 truncate block">{{ Auth::guard('admin')->user()->email }}</span>
                 </div>
             </div>
-            
+
             <form action="{{ route('superadmin.logout') }}" method="POST">
                 @csrf
                 <button
                     type="submit"
-                    class="w-full flex items-center justify-center gap-2 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold transition duration-200 shadow-sm border border-red-500/20 active:scale-[0.98]"
+                    class="w-full flex items-center justify-center gap-2 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold transition duration-200 shadow-sm border border-red-500/20 active:scale-[0.98] cursor-pointer"
                 >
                     <iconify-icon icon="lucide:log-out" class="text-white text-sm"></iconify-icon>
                     <span class="text-white">Log Out</span>
@@ -138,10 +75,9 @@
     {{-- ── MAIN CONTENT ────────────────────────────────────────── --}}
     <main class="flex-1 md:ml-64 min-w-0 px-3 sm:px-6 md:px-8 py-5 sm:py-6 md:py-8">
 
-        {{-- ── TOP HEADER ──────────────────────────────────────── --}}
         <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 sm:mb-8 border-b border-stone-300/80 pb-4">
             <div>
-                <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-stone-850" style="font-family:'Georgia',serif;">
+                <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-stone-850 font-serif">
                     Dashboard Superadmin
                 </h1>
                 <p class="text-[11px] sm:text-xs text-stone-500 mt-1">Konfigurasi persetujuan akun pengelola dan pengawasan aktivitas.</p>
@@ -155,7 +91,6 @@
             </div>
         </header>
 
-        {{-- Flash Message Notification --}}
         @if(session('success'))
             <div class="mb-6 p-4 bg-green-100 border border-green-200 text-green-800 rounded-2xl text-sm font-semibold flex items-center gap-2">
                 <iconify-icon icon="lucide:check-circle" class="text-lg shrink-0"></iconify-icon>
@@ -163,7 +98,6 @@
             </div>
         @endif
 
-        {{-- ── STAT CARDS ──────────────────────────────────────── --}}
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-6 mb-6 sm:mb-8">
             <div class="bg-[#fdf6e3]/80 backdrop-blur-sm rounded-2xl border border-amber-200/60 shadow-sm p-4 sm:p-5 flex items-center gap-3.5 sm:gap-4">
                 <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-green-500/10 border border-green-500/20 flex items-center justify-center shrink-0 text-green-700">
@@ -204,7 +138,7 @@
         <section class="bg-white rounded-2xl sm:rounded-3xl border border-stone-200/80 shadow-sm overflow-hidden mb-6 sm:mb-8">
             <div class="px-4 py-3.5 sm:px-6 sm:py-5 bg-[#fcf9f2] border-b border-stone-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <div>
-                    <h3 class="font-extrabold text-stone-850 text-sm sm:text-base" style="font-family:'Georgia',serif;">Permohonan Persetujuan Admin</h3>
+                    <h3 class="font-extrabold text-stone-850 text-sm sm:text-base font-serif">Permohonan Persetujuan Admin</h3>
                     <p class="text-[11px] text-stone-500 mt-0.5">Akun pendaftar admin baru yang memerlukan verifikasi superadmin.</p>
                 </div>
                 <span class="self-start sm:self-auto px-3 py-1 bg-amber-100 text-amber-800 rounded-full text-xs font-bold whitespace-nowrap border border-amber-200/60">
@@ -226,19 +160,20 @@
                     </thead>
                     <tbody class="divide-y divide-stone-100 text-xs whitespace-nowrap">
                         @forelse($admins->where('status', 'pending') as $pendingAdmin)
+                            @php
+                                $phoneClean = preg_replace('/[^0-9]/', '', $pendingAdmin->phone);
+                                if (str_starts_with($phoneClean, '0')) {
+                                    $phoneClean = '62' . substr($phoneClean, 1);
+                                }
+                            @endphp
                             <tr class="hover:bg-stone-50/50 transition duration-150">
                                 <td class="px-6 py-4 font-bold text-stone-800">{{ $pendingAdmin->name }}</td>
                                 <td class="px-6 py-4 text-stone-600">{{ $pendingAdmin->gender ?? '—' }}</td>
                                 <td class="px-6 py-4 text-stone-600">
                                     <a
-                                        @php
-                                            $phoneClean = preg_replace('/[^0-9]/', '', $pendingAdmin->phone);
-                                            if (str_starts_with($phoneClean, '0')) {
-                                                $phoneClean = '62' . substr($phoneClean, 1);
-                                            }
-                                        @endphp
                                         href="https://wa.me/{{ $phoneClean }}"
                                         target="_blank"
+                                        rel="noopener"
                                         class="inline-flex items-center gap-1 text-green-700 hover:text-green-900 font-semibold"
                                     >
                                         <iconify-icon icon="lucide:phone-call" class="text-sm"></iconify-icon>
@@ -252,7 +187,7 @@
                                         @csrf
                                         <button
                                             type="submit"
-                                            class="px-3.5 py-1.5 bg-green-600 hover:bg-green-700 text-white rounded-lg font-bold text-[11px] transition shadow-sm"
+                                            class="px-3.5 py-1.5 bg-green-600 hover:bg-green-700 text-white rounded-lg font-bold text-[11px] transition shadow-sm cursor-pointer"
                                         >
                                             Setujui
                                         </button>
@@ -261,7 +196,7 @@
                                         @csrf
                                         <button
                                             type="submit"
-                                            class="px-3.5 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg font-bold text-[11px] transition shadow-sm"
+                                            class="px-3.5 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg font-bold text-[11px] transition shadow-sm cursor-pointer"
                                         >
                                             Tolak
                                         </button>
@@ -284,12 +219,12 @@
         <section class="bg-white rounded-2xl sm:rounded-3xl border border-stone-200/80 shadow-sm overflow-hidden mb-6 sm:mb-8">
             <div class="px-4 py-3.5 sm:px-6 sm:py-5 bg-[#fcf9f2] border-b border-stone-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <div>
-                    <h3 class="font-extrabold text-stone-850 text-sm sm:text-base" style="font-family:'Georgia',serif;">Daftar Admin Aktif</h3>
+                    <h3 class="font-extrabold text-stone-850 text-sm sm:text-base font-serif">Daftar Admin Aktif</h3>
                     <p class="text-[11px] text-stone-500 mt-0.5">Seluruh administrator pengelola yang saat ini terdaftar aktif.</p>
                 </div>
                 <button
+                    id="btnRefreshDashboard"
                     type="button"
-                    onclick="window.location.reload()"
                     class="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-stone-100 text-stone-700 border border-stone-200 shadow-2xs transition active:scale-95 cursor-pointer whitespace-nowrap"
                     title="Segarkan data tabel admin"
                 >
@@ -313,6 +248,13 @@
                     </thead>
                     <tbody class="divide-y divide-stone-100 text-xs">
                         @forelse($admins->where('status', 'approved') as $admin)
+                            @php
+                                $adminPhone = preg_replace('/[^0-9]/', '', $admin->phone);
+                                if (str_starts_with($adminPhone, '0')) {
+                                    $adminPhone = '62' . substr($adminPhone, 1);
+                                }
+                                $latestLog = $admin->activityLogs->first();
+                            @endphp
                             <tr class="hover:bg-stone-50/50 transition duration-150">
                                 <td class="px-5 sm:px-6 py-3.5 sm:py-4 whitespace-nowrap">
                                     <div class="font-bold text-stone-800">{{ $admin->name }}</div>
@@ -325,9 +267,6 @@
                                     {{ $admin->last_login_at ? $admin->last_login_at->locale('id')->isoFormat('D MMM YYYY, HH:mm') : 'Belum pernah login' }}
                                 </td>
                                 <td class="px-5 sm:px-6 py-3.5 sm:py-4 min-w-[200px]">
-                                    @php
-                                        $latestLog = $admin->activityLogs->first();
-                                    @endphp
                                     @if($latestLog)
                                         <div class="truncate max-w-[220px] font-medium text-stone-700" title="{{ $latestLog->activity }}">
                                             {{ $latestLog->activity }}
@@ -338,16 +277,10 @@
                                     @endif
                                 </td>
                                 <td class="px-5 sm:px-6 py-3.5 sm:py-4 text-right space-x-1.5 whitespace-nowrap">
-                                    {{-- WhatsApp Button --}}
-                                    @php
-                                        $adminPhone = preg_replace('/[^0-9]/', '', $admin->phone);
-                                        if (str_starts_with($adminPhone, '0')) {
-                                            $adminPhone = '62' . substr($adminPhone, 1);
-                                        }
-                                    @endphp
                                     <a
                                         href="https://wa.me/{{ $adminPhone }}"
                                         target="_blank"
+                                        rel="noopener"
                                         class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-green-50 hover:bg-green-100 text-green-700 hover:text-green-800 border border-green-200/50 transition"
                                         title="Hubungi WhatsApp"
                                     >
@@ -357,28 +290,28 @@
                                         </svg>
                                     </a>
 
-                                    {{-- Activity Logs Modal Trigger --}}
                                     <button
                                         type="button"
-                                        @click="openLogsModal({{ $admin->id }}, '{{ addslashes($admin->name) }}', {{ json_encode($admin->activityLogs) }})"
-                                        class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 hover:text-blue-800 border border-blue-200/50 transition cursor-pointer"
+                                        data-open-logs="{{ $admin->id }}"
+                                        data-admin-name="{{ $admin->name }}"
+                                        data-initial-logs="{{ json_encode($admin->activityLogs) }}"
+                                        class="btn-open-admin-logs inline-flex items-center justify-center w-8 h-8 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 hover:text-blue-800 border border-blue-200/50 transition cursor-pointer"
                                         title="Lihat Log Aktivitas"
                                     >
                                         <iconify-icon icon="lucide:clipboard-list" class="text-base"></iconify-icon>
                                     </button>
 
-                                    {{-- Delete Account Button --}}
                                     <form
                                         action="{{ route('superadmin.admins.destroy', $admin->id) }}"
                                         method="POST"
-                                        class="inline"
-                                        onsubmit="return confirm('Apakah Anda yakin ingin menghapus akun admin {{ $admin->name }}? Semua data log aktivitas admin ini juga akan dihapus.')"
+                                        class="inline js-confirm-submit"
+                                        data-confirm-message="Apakah Anda yakin ingin menghapus akun admin {{ $admin->name }}? Semua data log aktivitas admin ini juga akan dihapus."
                                     >
                                         @csrf
                                         @method('DELETE')
                                         <button
                                             type="submit"
-                                            class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-red-50 hover:bg-red-100 text-red-650 hover:text-red-750 border border-red-200/50 transition"
+                                            class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-red-50 hover:bg-red-100 text-red-650 hover:text-red-750 border border-red-200/50 transition cursor-pointer"
                                             title="Hapus Akun Admin"
                                         >
                                             <iconify-icon icon="lucide:trash-2" class="text-base"></iconify-icon>
@@ -402,7 +335,7 @@
         @if($admins->where('status', 'rejected')->count() > 0)
             <section class="bg-white rounded-2xl sm:rounded-3xl border border-stone-200/80 shadow-sm overflow-hidden mb-6 sm:mb-8">
                 <div class="px-4 py-3.5 sm:px-6 sm:py-4 bg-[#fcf9f2] border-b border-stone-200">
-                    <h3 class="font-extrabold text-stone-700 text-sm" style="font-family:'Georgia',serif;">Daftar Pendaftaran Admin Ditolak</h3>
+                    <h3 class="font-extrabold text-stone-700 text-sm font-serif">Daftar Pendaftaran Admin Ditolak</h3>
                 </div>
 
                 <div class="overflow-x-auto font-sans text-xs">
@@ -428,7 +361,7 @@
                                             @csrf
                                             <button
                                                 type="submit"
-                                                class="px-3 py-1 bg-green-50 text-green-700 hover:bg-green-100 border border-green-200 rounded-lg font-bold text-[10px] transition"
+                                                class="px-3 py-1 bg-green-50 text-green-700 hover:bg-green-100 border border-green-200 rounded-lg font-bold text-[10px] transition cursor-pointer"
                                             >
                                                 Pindahkan ke Setujui
                                             </button>
@@ -436,14 +369,14 @@
                                         <form
                                             action="{{ route('superadmin.admins.destroy', $rejectedAdmin->id) }}"
                                             method="POST"
-                                            class="inline"
-                                            onsubmit="return confirm('Hapus permanen pendaftaran admin {{ $rejectedAdmin->name }}?')"
+                                            class="inline js-confirm-submit"
+                                            data-confirm-message="Hapus permanen pendaftaran admin {{ $rejectedAdmin->name }}?"
                                         >
                                             @csrf
                                             @method('DELETE')
                                             <button
                                                 type="submit"
-                                                class="px-3 py-1 bg-red-50 text-red-700 hover:bg-red-100 border border-red-200 rounded-lg font-bold text-[10px] transition"
+                                                class="px-3 py-1 bg-red-50 text-red-700 hover:bg-red-100 border border-red-200 rounded-lg font-bold text-[10px] transition cursor-pointer"
                                             >
                                                 Hapus Permanen
                                             </button>
@@ -462,48 +395,34 @@
     {{-- ══════════════════════════════════════════════════════════
          MODAL POPUP: LOG AKTIVITAS ADMIN
          ══════════════════════════════════════════════════════════ --}}
-    <div
-        x-cloak
-        x-show="showLogs"
-        x-transition:enter="transition duration-300 ease-out"
-        x-transition:enter-start="opacity-0"
-        x-transition:enter-end="opacity-100"
-        x-transition:leave="transition duration-200 ease-in"
-        x-transition:leave-start="opacity-100"
-        x-transition:leave-end="opacity-0"
-        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-3 sm:p-4"
-    >
-        <div
-            @click.outside="showLogs = false"
-            class="w-full max-w-2xl bg-white rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden border border-stone-200 flex flex-col max-h-[90vh]"
-        >
-            {{-- Header --}}
+    <div id="superLogsOverlay" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-3 sm:p-4">
+        <div id="superLogsDialog" class="w-full max-w-2xl bg-white rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden border border-stone-200 flex flex-col max-h-[90vh]">
             <div class="px-4 sm:px-6 py-3.5 sm:py-5 bg-[#fcf9f2] border-b border-stone-200 flex items-center justify-between gap-3 shrink-0">
                 <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-2 flex-wrap">
-                        <h3 class="font-extrabold text-stone-850 text-sm sm:text-base whitespace-nowrap" style="font-family:'Georgia',serif;">
+                        <h3 class="font-extrabold text-stone-850 text-sm sm:text-base whitespace-nowrap font-serif">
                             Log Aktivitas Admin
                         </h3>
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200/60 whitespace-nowrap" x-text="activeAdminLogs.length + ' aktivitas'"></span>
+                        <span id="superLogsCountBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200/60 whitespace-nowrap">0 aktivitas</span>
                     </div>
                     <p class="text-[11px] text-stone-500 mt-0.5 truncate">
-                        Histori untuk <span class="font-bold text-stone-800" x-text="activeAdminName"></span>
+                        Histori untuk <span id="superLogsAdminName" class="font-bold text-stone-800"></span>
                     </p>
                 </div>
                 <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
                     <button
+                        id="btnRefreshModalLogs"
                         type="button"
-                        @click="refreshLogs()"
-                        :disabled="loadingLogs"
                         class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-stone-100 text-stone-700 border border-stone-200 shadow-2xs transition disabled:opacity-50 cursor-pointer active:scale-95"
                         title="Segarkan Log"
                     >
-                        <iconify-icon icon="lucide:refresh-cw" :class="loadingLogs ? 'animate-spin text-amber-600' : 'text-stone-500'" class="text-sm"></iconify-icon>
-                        <span class="hidden sm:inline" x-text="loadingLogs ? 'Memuat...' : (justRefreshed ? 'Tersinkron!' : 'Segarkan')"></span>
-                        <span x-show="justRefreshed" class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block animate-pulse"></span>
+                        <iconify-icon id="refreshModalLogsIcon" icon="lucide:refresh-cw" class="text-sm text-stone-500"></iconify-icon>
+                        <span id="refreshModalLogsText" class="hidden sm:inline">Segarkan</span>
+                        <span id="refreshModalLogsDot" class="hidden w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                     </button>
                     <button
-                        @click="showLogs = false"
+                        id="btnCloseModalLogsTop"
+                        type="button"
                         class="w-8 h-8 flex items-center justify-center text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded-full transition cursor-pointer"
                         title="Tutup Modal"
                     >
@@ -512,113 +431,41 @@
                 </div>
             </div>
 
-            {{-- Body --}}
             <div class="p-3.5 sm:p-6 overflow-y-auto font-sans flex-1">
-                <template x-if="loadingLogs && activeAdminLogs.length === 0">
-                    <div class="py-12 text-center text-stone-500 flex flex-col items-center justify-center gap-2">
-                        <iconify-icon icon="lucide:loader-2" class="text-3xl animate-spin text-amber-600"></iconify-icon>
-                        <p class="text-xs font-medium">Mengambil riwayat log terbaru...</p>
-                    </div>
-                </template>
+                <div id="superLogsLoadingState" class="hidden py-12 text-center text-stone-500 flex flex-col items-center justify-center gap-2">
+                    <iconify-icon icon="lucide:loader-2" class="text-3xl animate-spin text-amber-600"></iconify-icon>
+                    <p class="text-xs font-medium">Mengambil riwayat log terbaru...</p>
+                </div>
 
-                <template x-if="activeAdminLogs.length > 0">
-                    <div>
-                        {{-- Mobile View: Clean Card / Timeline List (< sm) --}}
-                        <div class="sm:hidden space-y-2.5">
-                            <template x-for="log in activeAdminLogs" :key="log.id">
-                                <div class="p-3 bg-stone-50/70 rounded-xl border border-stone-200/70 hover:bg-white transition-all space-y-1.5">
-                                    <div class="flex items-center justify-between gap-2">
-                                        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white font-mono text-[10.5px] text-stone-600 border border-stone-200/60 shadow-2xs">
-                                            <iconify-icon icon="lucide:clock" class="text-xs text-stone-400"></iconify-icon>
-                                            <span x-text="new Date(log.created_at).toLocaleString('id-ID', {day: 'numeric', month: 'short', hour: '2-digit', minute:'2-digit'})"></span>
-                                        </span>
-                                    </div>
-                                    <div class="flex items-start gap-2 pt-0.5">
-                                        <span class="mt-0.5 shrink-0" :class="{
-                                            'text-blue-600': log.activity.includes('Login'),
-                                            'text-stone-500': log.activity.includes('Logout'),
-                                            'text-emerald-600': log.activity.includes('Menambah') || log.activity.includes('Menyetujui'),
-                                            'text-amber-600': log.activity.includes('Mengubah') || log.activity.includes('Meliburkan') || log.activity.includes('Memperbarui'),
-                                            'text-red-600': log.activity.includes('Menghapus') || log.activity.includes('Menolak') || log.activity.includes('failed'),
-                                            'text-purple-600': log.activity.includes('Reschedule')
-                                        }">
-                                            <iconify-icon :icon="
-                                                log.activity.includes('Login') ? 'lucide:log-in' :
-                                                log.activity.includes('Logout') ? 'lucide:log-out' :
-                                                log.activity.includes('Menambah') ? 'lucide:plus-circle' :
-                                                log.activity.includes('Mengubah') ? 'lucide:edit-3' :
-                                                log.activity.includes('Menghapus') ? 'lucide:trash-2' :
-                                                log.activity.includes('Reschedule') ? 'lucide:calendar-clock' :
-                                                log.activity.includes('Meliburkan') ? 'lucide:calendar-off' : 'lucide:activity'
-                                            " class="text-base"></iconify-icon>
-                                        </span>
-                                        <p x-text="log.activity" class="text-xs text-stone-800 font-medium leading-relaxed break-words flex-1"></p>
-                                    </div>
-                                </div>
-                            </template>
-                        </div>
+                <div id="superLogsListWrapper" class="hidden">
+                    <div id="superLogsMobileList" class="sm:hidden space-y-2.5"></div>
 
-                        {{-- Desktop View: Elegant Table (>= sm) --}}
-                        <div class="hidden sm:block border border-stone-200/80 rounded-2xl overflow-hidden shadow-2xs">
-                            <table class="w-full text-left border-collapse text-xs">
-                                <thead>
-                                    <tr class="bg-stone-50/90 border-b border-stone-200/80 text-[10px] font-bold uppercase tracking-wider text-stone-500">
-                                        <th class="px-4 py-3 w-[140px] whitespace-nowrap">Waktu</th>
-                                        <th class="px-4 py-3">Aktivitas / Tindakan</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y divide-stone-100 bg-white">
-                                    <template x-for="log in activeAdminLogs" :key="log.id">
-                                        <tr class="hover:bg-amber-50/30 transition-colors">
-                                            <td class="px-4 py-3 text-stone-500 font-medium whitespace-nowrap align-top">
-                                                <span class="inline-block px-2 py-0.5 rounded-md bg-stone-100 font-mono text-[11px] text-stone-600 border border-stone-200/50" x-text="new Date(log.created_at).toLocaleString('id-ID', {day: 'numeric', month: 'short', hour: '2-digit', minute:'2-digit'})"></span>
-                                            </td>
-                                            <td class="px-4 py-3 text-stone-800 font-semibold leading-relaxed align-top">
-                                                <div class="flex items-start gap-2">
-                                                    <span class="mt-0.5 shrink-0" :class="{
-                                                        'text-blue-600': log.activity.includes('Login'),
-                                                        'text-stone-500': log.activity.includes('Logout'),
-                                                        'text-emerald-600': log.activity.includes('Menambah') || log.activity.includes('Menyetujui'),
-                                                        'text-amber-600': log.activity.includes('Mengubah') || log.activity.includes('Meliburkan') || log.activity.includes('Memperbarui'),
-                                                        'text-red-600': log.activity.includes('Menghapus') || log.activity.includes('Menolak') || log.activity.includes('failed'),
-                                                        'text-purple-600': log.activity.includes('Reschedule')
-                                                    }">
-                                                        <iconify-icon :icon="
-                                                            log.activity.includes('Login') ? 'lucide:log-in' :
-                                                            log.activity.includes('Logout') ? 'lucide:log-out' :
-                                                            log.activity.includes('Menambah') ? 'lucide:plus-circle' :
-                                                            log.activity.includes('Mengubah') ? 'lucide:edit-3' :
-                                                            log.activity.includes('Menghapus') ? 'lucide:trash-2' :
-                                                            log.activity.includes('Reschedule') ? 'lucide:calendar-clock' :
-                                                            log.activity.includes('Meliburkan') ? 'lucide:calendar-off' : 'lucide:activity'
-                                                        " class="text-base"></iconify-icon>
-                                                    </span>
-                                                    <span x-text="log.activity" class="text-xs text-stone-800"></span>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    </template>
-                                </tbody>
-                            </table>
-                        </div>
+                    <div class="hidden sm:block border border-stone-200/80 rounded-2xl overflow-hidden shadow-2xs">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-stone-50/90 border-b border-stone-200/80 text-[10px] font-bold uppercase tracking-wider text-stone-500">
+                                    <th class="px-4 py-3 w-[140px] whitespace-nowrap">Waktu</th>
+                                    <th class="px-4 py-3">Aktivitas / Tindakan</th>
+                                </tr>
+                            </thead>
+                            <tbody id="superLogsDesktopBody" class="divide-y divide-stone-100 bg-white"></tbody>
+                        </table>
                     </div>
-                </template>
+                </div>
 
-                <template x-if="!loadingLogs && activeAdminLogs.length === 0">
-                    <div class="py-12 text-center text-stone-400 italic">
-                        Belum ada riwayat aktivitas yang tercatat untuk admin ini.
-                    </div>
-                </template>
+                <div id="superLogsEmptyState" class="hidden py-12 text-center text-stone-400 italic">
+                    Belum ada riwayat aktivitas yang tercatat untuk admin ini.
+                </div>
             </div>
 
-            {{-- Footer --}}
             <div class="px-4 sm:px-6 py-3 sm:py-4 bg-stone-50 border-t border-stone-100 flex items-center justify-between gap-3 shrink-0">
-                <span class="text-[10px] sm:text-[11px] text-stone-500 font-medium leading-tight truncate" x-show="activeAdminLogs.length > 0">
+                <span id="superLogsFooterNote" class="text-[10px] sm:text-[11px] text-stone-500 font-medium leading-tight truncate hidden">
                     Histori tersinkronisasi otomatis dari database.
                 </span>
-                <span x-show="activeAdminLogs.length === 0"></span>
+                <span id="superLogsFooterSpacer"></span>
                 <button
-                    @click="showLogs = false"
+                    id="btnCloseModalLogsBottom"
+                    type="button"
                     class="px-5 py-2 bg-stone-900 hover:bg-stone-850 text-white rounded-xl font-bold text-xs transition shadow-sm cursor-pointer whitespace-nowrap shrink-0"
                 >
                     Tutup
@@ -629,6 +476,226 @@
 
 </div>
 
-<script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+<script nonce="{{ $cspNonce ?? '' }}">
+    (function () {
+        const sidebar = document.getElementById('superSidebar');
+        const sidebarOverlay = document.getElementById('superSidebarOverlay');
+        const sidebarToggle = document.getElementById('btnSuperSidebarToggle');
+        const btnRefreshDashboard = document.getElementById('btnRefreshDashboard');
+
+        const logsOverlay = document.getElementById('superLogsOverlay');
+        const logsDialog = document.getElementById('superLogsDialog');
+        const logsCountBadge = document.getElementById('superLogsCountBadge');
+        const logsAdminName = document.getElementById('superLogsAdminName');
+        const btnRefreshLogs = document.getElementById('btnRefreshModalLogs');
+        const refreshIcon = document.getElementById('refreshModalLogsIcon');
+        const refreshText = document.getElementById('refreshModalLogsText');
+        const refreshDot = document.getElementById('refreshModalLogsDot');
+        const loadingState = document.getElementById('superLogsLoadingState');
+        const listWrapper = document.getElementById('superLogsListWrapper');
+        const mobileList = document.getElementById('superLogsMobileList');
+        const desktopBody = document.getElementById('superLogsDesktopBody');
+        const emptyState = document.getElementById('superLogsEmptyState');
+        const footerNote = document.getElementById('superLogsFooterNote');
+        const footerSpacer = document.getElementById('superLogsFooterSpacer');
+
+        let sidebarOpen = false;
+        let activeAdminId = null;
+        let activeAdminLogs = [];
+        let loadingLogs = false;
+
+        function setSidebarOpen(open) {
+            sidebarOpen = open;
+            sidebar.classList.toggle('translate-x-0', open);
+            sidebar.classList.toggle('-translate-x-full', !open);
+            sidebarOverlay.classList.toggle('hidden', !open);
+        }
+
+        sidebarToggle?.addEventListener('click', function () {
+            setSidebarOpen(!sidebarOpen);
+        });
+        sidebarOverlay?.addEventListener('click', function () {
+            setSidebarOpen(false);
+        });
+        btnRefreshDashboard?.addEventListener('click', function () {
+            window.location.reload();
+        });
+
+        document.querySelectorAll('.js-confirm-submit').forEach(function (form) {
+            form.addEventListener('submit', function (e) {
+                const msg = form.dataset.confirmMessage || 'Yakin melanjutkan aksi ini?';
+                if (!window.confirm(msg)) {
+                    e.preventDefault();
+                }
+            });
+        });
+
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, function (ch) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+            });
+        }
+
+        function getActivityMeta(activityText) {
+            const act = String(activityText || '');
+            let colorClass = 'text-stone-500';
+            if (act.includes('Login')) colorClass = 'text-blue-600';
+            else if (act.includes('Logout')) colorClass = 'text-stone-500';
+            else if (act.includes('Menambah') || act.includes('Menyetujui')) colorClass = 'text-emerald-600';
+            else if (act.includes('Mengubah') || act.includes('Meliburkan') || act.includes('Memperbarui')) colorClass = 'text-amber-600';
+            else if (act.includes('Menghapus') || act.includes('Menolak') || act.includes('failed')) colorClass = 'text-red-600';
+            else if (act.includes('Reschedule')) colorClass = 'text-purple-600';
+
+            let icon = 'lucide:activity';
+            if (act.includes('Login')) icon = 'lucide:log-in';
+            else if (act.includes('Logout')) icon = 'lucide:log-out';
+            else if (act.includes('Menambah')) icon = 'lucide:plus-circle';
+            else if (act.includes('Mengubah')) icon = 'lucide:edit-3';
+            else if (act.includes('Menghapus')) icon = 'lucide:trash-2';
+            else if (act.includes('Reschedule')) icon = 'lucide:calendar-clock';
+            else if (act.includes('Meliburkan')) icon = 'lucide:calendar-off';
+
+            return { colorClass: colorClass, icon: icon };
+        }
+
+        function formatLogTime(rawDate) {
+            return new Date(rawDate).toLocaleString('id-ID', {
+                day: 'numeric',
+                month: 'short',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        function renderLogs() {
+            const count = activeAdminLogs.length;
+            logsCountBadge.textContent = count + ' aktivitas';
+
+            const showLoading = loadingLogs && count === 0;
+            const hasLogs = count > 0;
+
+            loadingState.classList.toggle('hidden', !showLoading);
+            listWrapper.classList.toggle('hidden', !hasLogs);
+            emptyState.classList.toggle('hidden', showLoading || hasLogs);
+            footerNote.classList.toggle('hidden', !hasLogs);
+            footerSpacer.classList.toggle('hidden', hasLogs);
+
+            if (!hasLogs) {
+                mobileList.innerHTML = '';
+                desktopBody.innerHTML = '';
+                return;
+            }
+
+            mobileList.innerHTML = activeAdminLogs.map(function (log) {
+                const meta = getActivityMeta(log.activity);
+                const formatted = formatLogTime(log.created_at);
+                return '<div class="p-3 bg-stone-50/70 rounded-xl border border-stone-200/70 hover:bg-white transition-all space-y-1.5">' +
+                    '<div class="flex items-center justify-between gap-2">' +
+                        '<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white font-mono text-[10.5px] text-stone-600 border border-stone-200/60 shadow-2xs">' +
+                            '<iconify-icon icon="lucide:clock" class="text-xs text-stone-400"></iconify-icon>' +
+                            '<span>' + escapeHtml(formatted) + '</span>' +
+                        '</span>' +
+                    '</div>' +
+                    '<div class="flex items-start gap-2 pt-0.5">' +
+                        '<span class="mt-0.5 shrink-0 ' + meta.colorClass + '">' +
+                            '<iconify-icon icon="' + meta.icon + '" class="text-base"></iconify-icon>' +
+                        '</span>' +
+                        '<p class="text-xs text-stone-800 font-medium leading-relaxed break-words flex-1">' + escapeHtml(log.activity) + '</p>' +
+                    '</div>' +
+                '</div>';
+            }).join('');
+
+            desktopBody.innerHTML = activeAdminLogs.map(function (log) {
+                const meta = getActivityMeta(log.activity);
+                const formatted = formatLogTime(log.created_at);
+                return '<tr class="hover:bg-amber-50/30 transition-colors">' +
+                    '<td class="px-4 py-3 text-stone-500 font-medium whitespace-nowrap align-top">' +
+                        '<span class="inline-block px-2 py-0.5 rounded-md bg-stone-100 font-mono text-[11px] text-stone-600 border border-stone-200/50">' + escapeHtml(formatted) + '</span>' +
+                    '</td>' +
+                    '<td class="px-4 py-3 text-stone-800 font-semibold leading-relaxed align-top">' +
+                        '<div class="flex items-start gap-2">' +
+                            '<span class="mt-0.5 shrink-0 ' + meta.colorClass + '">' +
+                                '<iconify-icon icon="' + meta.icon + '" class="text-base"></iconify-icon>' +
+                            '</span>' +
+                            '<span class="text-xs text-stone-800">' + escapeHtml(log.activity) + '</span>' +
+                        '</div>' +
+                    '</td>' +
+                '</tr>';
+            }).join('');
+        }
+
+        function setRefreshLoading(loading, synced) {
+            loadingLogs = loading;
+            btnRefreshLogs.disabled = loading;
+            refreshIcon.classList.toggle('animate-spin', loading);
+            refreshIcon.classList.toggle('text-amber-600', loading);
+            refreshIcon.classList.toggle('text-stone-500', !loading);
+            refreshText.textContent = loading ? 'Memuat...' : (synced ? 'Tersinkron!' : 'Segarkan');
+            refreshDot.classList.toggle('hidden', !synced);
+        }
+
+        async function refreshLogs() {
+            if (!activeAdminId) return;
+            setRefreshLoading(true, false);
+            renderLogs();
+            try {
+                const timestamp = Date.now();
+                const res = await fetch('/superadmin/admins/' + encodeURIComponent(activeAdminId) + '/logs?_t=' + timestamp, {
+                    method: 'GET',
+                    cache: 'no-store',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Cache-Control': 'no-cache, no-store, must-revalidate',
+                        'Pragma': 'no-cache'
+                    }
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    activeAdminLogs = Array.isArray(data) ? data : (data.logs || []);
+                    setRefreshLoading(false, true);
+                    renderLogs();
+                    setTimeout(function () {
+                        setRefreshLoading(false, false);
+                    }, 2000);
+                    return;
+                }
+            } catch (err) {
+                console.error('Failed to fetch activity logs:', err);
+            }
+            setRefreshLoading(false, false);
+            renderLogs();
+        }
+
+        function closeLogsModal() {
+            logsOverlay.classList.add('hidden');
+        }
+
+        document.querySelectorAll('.btn-open-admin-logs').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                activeAdminId = btn.dataset.openLogs;
+                logsAdminName.textContent = btn.dataset.adminName || '';
+                try {
+                    const parsed = JSON.parse(btn.dataset.initialLogs || '[]');
+                    activeAdminLogs = Array.isArray(parsed) ? parsed : [];
+                } catch (e) {
+                    activeAdminLogs = [];
+                }
+                setRefreshLoading(false, false);
+                renderLogs();
+                logsOverlay.classList.remove('hidden');
+                refreshLogs();
+            });
+        });
+
+        btnRefreshLogs?.addEventListener('click', refreshLogs);
+        document.getElementById('btnCloseModalLogsTop')?.addEventListener('click', closeLogsModal);
+        document.getElementById('btnCloseModalLogsBottom')?.addEventListener('click', closeLogsModal);
+        logsOverlay?.addEventListener('click', function (e) {
+            if (logsDialog && !logsDialog.contains(e.target)) {
+                closeLogsModal();
+            }
+        });
+    })();
+</script>
 
 @endsection

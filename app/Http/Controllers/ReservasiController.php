@@ -648,7 +648,15 @@ class ReservasiController extends Controller
                 ], 400);
             }
 
-            $isAdmin = auth()->guard('admin')->check();
+            $isAdmin = $this->isApprovedAdmin();
+            $adminOnlyStatuses = ['rescheduled', 'reschedule_rejected', 'refunded', 'refund_rejected'];
+            if (!$isAdmin && in_array($incomingStatus, $adminOnlyStatuses, true)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Akses ditolak: Status ini hanya dapat diubah oleh Admin.',
+                ], 403);
+            }
+
             if (!$isAdmin && $booking->status === 'success' && $incomingStatus === 'failed') {
                 return response()->json([
                     'success' => false,
@@ -845,6 +853,19 @@ class ReservasiController extends Controller
                 'message' => 'Gagal memperbarui status: ' . $e->getMessage(),
             ], 400);
         }
+    }
+
+    /**
+     * Memeriksa apakah session aktif merupakan admin dengan status approved.
+     */
+    private function isApprovedAdmin(): bool
+    {
+        if (!auth()->guard('admin')->check()) {
+            return false;
+        }
+
+        $user = auth()->guard('admin')->user();
+        return ($user->role ?? null) === 'admin' && ($user->status ?? null) === 'approved';
     }
 
     /**

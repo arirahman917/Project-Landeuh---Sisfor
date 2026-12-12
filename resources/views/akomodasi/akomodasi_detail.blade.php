@@ -12,7 +12,7 @@
 <div id="searchBarFixed" class="sticky top-0 z-40">
     <div class="max-w-6xl mx-auto px-2 sm:px-4">
         <div class="flex flex-row items-stretch gap-1.5 sm:gap-2 md:gap-3 backdrop-blur-md bg-white/40 rounded-b-2xl px-2.5 sm:px-4 md:px-6 py-2.5 sm:py-3 md:py-4 border-x border-b border-gray-200 shadow-sm transition-all duration-300">
-            <div class="flex-1 min-w-0 bg-white rounded-xl px-2.5 sm:px-4 py-2 sm:py-2.5 border border-gray-200 relative cursor-pointer" id="akomodasiPickerContainer" onclick="toggleAkoDropdown(event)">
+            <div class="flex-1 min-w-0 bg-white rounded-xl px-2.5 sm:px-4 py-2 sm:py-2.5 border border-gray-200 relative cursor-pointer" id="akomodasiPickerContainer">
                 <div class="flex items-center gap-1.5 sm:gap-2 h-full min-w-0" id="akomodasiPickerTrigger">
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-gray-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/></svg>
                     <div class="flex-1 text-sm sm:text-base text-gray-900 select-none truncate" id="akomodasiPickerLabel">Semua Akomodasi</div>
@@ -22,7 +22,7 @@
                         </svg>
                     </div>
                 </div>
-                <div class="absolute top-[calc(100%+0.5rem)] left-0 w-full min-w-[200px] bg-white rounded-2xl shadow-[0_15px_40px_-10px_rgba(0,0,0,0.2)] border border-gray-100 py-2 hidden z-50" id="akomodasiPickerDropdown" onclick="event.stopPropagation()">
+                <div class="absolute top-[calc(100%+0.5rem)] left-0 w-full min-w-[200px] bg-white rounded-2xl shadow-[0_15px_40px_-10px_rgba(0,0,0,0.2)] border border-gray-100 py-2 hidden z-50" id="akomodasiPickerDropdown">
                     <div class="flex flex-col">
                         <button class="akomodasi-opt w-full text-left px-5 py-3 hover:bg-blue-600 hover:text-white transition-colors text-gray-700 text-sm font-medium" data-value="Semua Akomodasi">Semua Akomodasi</button>
                         <button class="akomodasi-opt w-full text-left px-5 py-3 hover:bg-blue-600 hover:text-white transition-colors text-gray-700 text-sm font-medium" data-value="Cabin">Cabin</button>
@@ -33,7 +33,7 @@
                 <input type="hidden" id="filterJenis" value="Semua Akomodasi">
             </div>
             
-            <div class="shrink-0 bg-white rounded-xl px-2.5 sm:px-4 py-2 sm:py-2.5 border border-gray-200 relative cursor-pointer" id="guestPickerContainer" onclick="toggleGuestDropdown(event)">
+            <div class="shrink-0 bg-white rounded-xl px-2.5 sm:px-4 py-2 sm:py-2.5 border border-gray-200 relative cursor-pointer" id="guestPickerContainer">
                 <div class="flex items-center gap-1.5 sm:gap-2 h-full min-w-0" id="guestPickerTrigger">
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-gray-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"/></svg>
                     <span class="text-sm sm:text-base text-gray-900 select-none whitespace-nowrap" id="guestPickerLabel">2 Tamu</span>
@@ -44,7 +44,7 @@
                     </div>
                 </div>
                 <!-- Custom Dropdown Menu (Traveloka Style) -->
-                <div class="absolute top-[calc(100%+0.5rem)] right-0 w-[220px] sm:w-[240px] bg-white rounded-2xl shadow-[0_15px_40px_-10px_rgba(0,0,0,0.2)] border border-gray-100 py-4 px-4 hidden z-50 cursor-default" id="guestPickerDropdown" onclick="event.stopPropagation()">
+                <div class="absolute top-[calc(100%+0.5rem)] right-0 w-[220px] sm:w-[240px] bg-white rounded-2xl shadow-[0_15px_40px_-10px_rgba(0,0,0,0.2)] border border-gray-100 py-4 px-4 hidden z-50 cursor-default" id="guestPickerDropdown">
                     <div class="flex flex-col gap-4">
                         <!-- Tamu -->
                         <div class="flex items-center justify-between">
@@ -52,18 +52,18 @@
                                 <span class="text-sm font-semibold text-gray-800">Tamu</span>
                             </div>
                             <div class="flex items-center gap-3">
-                                <button type="button" id="ako-btn-min-dewasa" onclick="changeGuest('dewasa', -1)" class="w-8 h-8 flex items-center justify-center rounded-full border border-red-300 text-red-500 hover:bg-red-50 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                                <button type="button" id="ako-btn-min-dewasa" class="w-8 h-8 flex items-center justify-center rounded-full border border-red-300 text-red-500 hover:bg-red-50 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M20 12H4" /></svg>
                                 </button>
                                 <span class="text-sm font-semibold w-4 text-center" id="ako-val-dewasa">2</span>
-                                <button type="button" id="ako-btn-plus-dewasa" onclick="changeGuest('dewasa', 1)" class="w-8 h-8 flex items-center justify-center rounded-full border border-emerald-400 text-emerald-600 hover:bg-emerald-50 transition cursor-pointer">
+                                <button type="button" id="ako-btn-plus-dewasa" class="w-8 h-8 flex items-center justify-center rounded-full border border-emerald-400 text-emerald-600 hover:bg-emerald-50 transition cursor-pointer">
                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
                                 </button>
                             </div>
                         </div>
                         
                         <div class="mt-2 text-right border-t border-gray-100 pt-3">
-                            <button type="button" onclick="closeGuestDropdownAndFilter(event)" class="text-sm font-bold text-[#3a523a] hover:text-[#2c402c] transition">Selesai</button>
+                            <button type="button" id="ako-btn-done-dewasa" class="text-sm font-bold text-[#3a523a] hover:text-[#2c402c] transition">Selesai</button>
                         </div>
                     </div>
                 </div>
@@ -96,7 +96,7 @@
 
     {{-- Pagination --}}
     <div id="paginationWrapper" class="relative z-10 flex items-center justify-between mt-8 mb-4">
-        <div id="btnKembaliWrap"><button onclick="akomodasiNav('+(currentPage-1)+')" class="bg-[#3a523a] hover:bg-[#2c402c] text-white text-sm font-semibold px-5 py-2.5 rounded-full transition shadow">Kembali</button></div>
+        <div id="btnKembaliWrap"></div>
         <div id="paginationControls" class="flex items-center gap-1 flex-1 justify-center"></div>
         <div id="btnNextWrap" class="min-w-[100px] text-right"></div>
     </div>
@@ -104,14 +104,14 @@
 </div>
 
 {{-- Lightbox --}}
-<div id="lightbox" class="fixed inset-0 z-[200] bg-black/80 hidden items-center justify-center" onclick="closeLightbox(event)">
-    <button onclick="closeLightbox()" class="absolute top-4 right-4 text-white text-3xl font-bold z-10 hover:text-gray-300 transition">&times;</button>
-    <button onclick="lbPrev()" id="lbBtnPrev" class="absolute left-4 top-1/2 -translate-y-1/2 text-white text-4xl font-bold z-10 hover:text-gray-300 transition">‹</button>
-    <button onclick="lbNext()" id="lbBtnNext" class="absolute right-4 top-1/2 -translate-y-1/2 text-white text-4xl font-bold z-10 hover:text-gray-300 transition">›</button>
+<div id="lightbox" class="fixed inset-0 z-[200] bg-black/80 hidden items-center justify-center">
+    <button type="button" id="lbCloseBtn" class="absolute top-4 right-4 text-white text-3xl font-bold z-10 hover:text-gray-300 transition">&times;</button>
+    <button type="button" id="lbBtnPrev" class="absolute left-4 top-1/2 -translate-y-1/2 text-white text-4xl font-bold z-10 hover:text-gray-300 transition">‹</button>
+    <button type="button" id="lbBtnNext" class="absolute right-4 top-1/2 -translate-y-1/2 text-white text-4xl font-bold z-10 hover:text-gray-300 transition">›</button>
     <img id="lbImg" src="" class="max-w-[90vw] max-h-[85vh] object-contain rounded-xl shadow-2xl transition-opacity duration-300" alt="">
 </div>
 
-<style>
+<style nonce="{{ $cspNonce ?? '' }}">
 .ako-card{background:rgba(253,246,227,0.55);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.4);border-radius:1rem;box-shadow:0 2px 12px rgba(0,0,0,0.06);transition:transform 0.2s,box-shadow 0.2s;min-height:250px;position:relative}
 .ako-card:hover{transform:translateY(-2px);box-shadow:0 6px 24px rgba(0,0,0,0.1)}
 .img-grid{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:5fr 3fr;gap:2px;width:300px;min-width:300px;align-self:stretch;overflow:hidden;border-radius:0.75rem 0 0 0.75rem;cursor:pointer}
@@ -132,14 +132,30 @@
 .price-info-label{font-weight:600;font-size:0.85rem;min-width:90px}
 .price-info-price{font-weight:700;font-size:0.9rem;flex:1;text-align:right}
 .price-info-breakfast{font-size:0.75rem;color:#888;margin-top:2px}
+.price-dot-weekday{background:#16a34a}
+.price-dot-weekend{background:#ea580c}
+.price-dot-highseason{background:#dc2626}
+.price-label-weekday{color:#15803d}
+.price-label-weekend{color:#c2410c}
+.price-label-highseason{color:#dc2626}
+.rate-badge-weekday{background-color:#15803d}
+.rate-badge-weekend{background-color:#c2410c}
+.rate-badge-highseason{background-color:#dc2626}
+.fp-custom-footer{padding:8px 10px;background:#f8fafc;border-top:1px solid #e2e8f0;font-size:clamp(9px, 2.7vw, 11px);color:#334155;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:4px;border-bottom-left-radius:1.2rem;border-bottom-right-radius:1.2rem;box-sizing:border-box;white-space:nowrap;flex-wrap:nowrap;overflow:hidden}
+.fp-footer-item{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;min-width:0;flex-shrink:1}
+.fp-footer-item--end{justify-content:flex-end}
+.fp-in-label{color:#059669;font-weight:700;flex-shrink:0;white-space:nowrap}
+.fp-out-label{color:#d97706;font-weight:700;flex-shrink:0;white-space:nowrap}
+.fp-in-val,.fp-out-val{color:#0f172a;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fp-footer-divider{width:1px;height:12px;background:#cbd5e1;flex-shrink:0;margin:0 2px}
 </style>
 
 {{-- Price Info Modal --}}
-<div id="priceInfoModalOverlay" class="price-info-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="priceInfoModalTitle" onclick="closePriceInfoModal(event)">
-    <div class="price-info-modal" onclick="event.stopPropagation()">
+<div id="priceInfoModalOverlay" class="price-info-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="priceInfoModalTitle">
+    <div id="priceInfoModalCard" class="price-info-modal">
         <div class="flex items-center justify-between mb-4">
             <h3 id="priceInfoModalTitle" class="text-base font-bold text-gray-900">Detail Harga</h3>
-            <button type="button" onclick="closePriceInfoModal()" aria-label="Tutup detail harga" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-600 hover:text-gray-900 transition cursor-pointer">&times;</button>
+            <button type="button" id="priceInfoCloseBtn" aria-label="Tutup detail harga" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-600 hover:text-gray-900 transition cursor-pointer">&times;</button>
         </div>
         <div id="priceInfoModalContent"></div>
         <div class="text-[11px] text-gray-600 mt-3 text-right italic">/kamar/malam</div>
@@ -147,17 +163,17 @@
 </div>
 
 {{-- Realtime Slot Unavailable Modal --}}
-<div id="realtimeSlotModalOverlay" class="price-info-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="realtimeSlotModalTitle" onclick="closeRealtimeSlotModal(event)">
-    <div class="price-info-modal" onclick="event.stopPropagation()">
+<div id="realtimeSlotModalOverlay" class="price-info-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="realtimeSlotModalTitle">
+    <div id="realtimeSlotModalCard" class="price-info-modal">
         <div class="flex items-center justify-between mb-3">
             <h3 id="realtimeSlotModalTitle" class="text-base font-bold text-gray-900">Kamar Baru Saja Terpesan</h3>
-            <button type="button" onclick="closeRealtimeSlotModal()" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-700 transition cursor-pointer" aria-label="Tutup">&times;</button>
+            <button type="button" id="realtimeSlotCloseBtn" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-700 transition cursor-pointer" aria-label="Tutup">&times;</button>
         </div>
         <p id="realtimeSlotModalMsg" class="text-sm text-gray-700 leading-relaxed mb-4"></p>
-        <button type="button" onclick="closeRealtimeSlotModal()" class="w-full min-h-[44px] bg-[#3a523a] hover:bg-[#2c402c] text-white text-sm font-bold rounded-xl transition cursor-pointer">Mengerti</button>
+        <button type="button" id="realtimeSlotOkBtn" class="w-full min-h-[44px] bg-[#3a523a] hover:bg-[#2c402c] text-white text-sm font-bold rounded-xl transition cursor-pointer">Mengerti</button>
     </div>
 </div>
-<style>
+<style nonce="{{ $cspNonce ?? '' }}">
     .flatpickr-day.selected,
     .flatpickr-day.startRange,
     .flatpickr-day.endRange,
@@ -188,12 +204,12 @@
 @endsection
 
 @push('scripts')
-<script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
-<script>
+<script src="{{ asset('vendor/iconify/iconify-icon.min.js') }}"></script>
+<script nonce="{{ $cspNonce ?? '' }}">
     const AKOMODASI_DATA = @json($accommodations);
     let DATE_SETTINGS = @json($dateSettings);
 </script>
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 (function(){
     const PER_PAGE = 15;
     let currentPage = 1;
@@ -311,9 +327,9 @@
             startDate = new Date(cardDates[0]);
         }
         const type = getDateType(startDate);
-        if (type === 'highseason') return { price: Number(item.hargaHighseason), label: 'Highseason', color: '#dc2626' };
-        if (type === 'weekend') return { price: Number(item.hargaWeekend), label: 'Weekend', color: '#c2410c' };
-        return { price: Number(item.hargaWeekday), label: 'Weekday', color: '#15803d' };
+        if (type === 'highseason') return { price: Number(item.hargaHighseason), label: 'Highseason', color: '#dc2626', cls: 'rate-badge-highseason' };
+        if (type === 'weekend') return { price: Number(item.hargaWeekend), label: 'Weekend', color: '#c2410c', cls: 'rate-badge-weekend' };
+        return { price: Number(item.hargaWeekday), label: 'Weekday', color: '#15803d', cls: 'rate-badge-weekday' };
     }
 
     function parseLocalNoon(val) {
@@ -354,12 +370,12 @@
             if (item._isBooked) {
                 btnPilihWrap.innerHTML = `<button type="button" id="btn-pilih-${item.id}" disabled class="bg-gray-600 text-white text-sm font-bold w-full md:w-auto px-6 py-2.5 rounded-lg shadow cursor-not-allowed">Sudah Dibooking</button>`;
             } else {
-                btnPilihWrap.innerHTML = `<button type="button" onclick="handlePilihKamar(${item.id})" id="btn-pilih-${item.id}" class="bg-[#3a523a] hover:bg-[#2c402c] text-white text-sm font-bold w-full md:w-auto px-6 py-2.5 rounded-lg transition shadow cursor-pointer">Pilih Kamar</button>`;
+                btnPilihWrap.innerHTML = `<button type="button" data-ako-choose="${item.id}" id="btn-pilih-${item.id}" class="bg-[#3a523a] hover:bg-[#2c402c] text-white text-sm font-bold w-full md:w-auto px-6 py-2.5 rounded-lg transition shadow cursor-pointer">Pilih Kamar</button>`;
             }
         }
     }
 
-    // Update all visible price & availability elements without full re-render
+    // Sync visible price & availability elements without full re-render
     function updateAllPrices() {
         filteredData.forEach(item => {
             const nights = window.akoMalamState[item.id] || 1;
@@ -380,9 +396,10 @@
             if (rateBadge) {
                 const rate = getActiveRate(item);
                 rateBadge.textContent = rate.label;
-                rateBadge.style.backgroundColor = rate.color;
+                rateBadge.classList.remove('rate-badge-weekday', 'rate-badge-weekend', 'rate-badge-highseason');
+                rateBadge.classList.add(rate.cls);
             }
-            // Update breakfast badge visibility
+            // Toggle breakfast badge visibility
             const rate = getActiveRate(item);
             const breakfastContainer = document.getElementById(`breakfast-badge-${item.id}`);
             const makananSarapanItems = document.querySelectorAll(`#makanan-list-${item.id} .makanan-sarapan`);
@@ -392,14 +409,14 @@
                     breakfastContainer.classList.add('hidden');
                     breakfastContainer.classList.remove('inline-flex');
                 }
-                // Hide sarapan from makanan & minuman list
+                // Hide sarapan in makanan & minuman list
                 makananSarapanItems.forEach(el => el.style.display = 'none');
             } else {
                 if (breakfastContainer) {
                     breakfastContainer.classList.remove('hidden');
                     breakfastContainer.classList.add('inline-flex');
                 }
-                // Show sarapan from makanan & minuman list
+                // Show sarapan in makanan & minuman list
                 makananSarapanItems.forEach(el => el.style.display = 'block');
             }
         });
@@ -413,25 +430,25 @@
         const content = document.getElementById('priceInfoModalContent');
         content.innerHTML = `
             <div class="price-info-row">
-                <div class="price-info-dot" style="background:#16a34a"></div>
+                <div class="price-info-dot price-dot-weekday"></div>
                 <div>
-                    <div class="price-info-label" style="color:#15803d">Weekday</div>
+                    <div class="price-info-label price-label-weekday">Weekday</div>
                     <div class="price-info-breakfast text-gray-600">Tanpa Breakfast</div>
                 </div>
                 <div class="price-info-price text-gray-700">${fmt(item.hargaWeekday)}</div>
             </div>
             <div class="price-info-row">
-                <div class="price-info-dot" style="background:#ea580c"></div>
+                <div class="price-info-dot price-dot-weekend"></div>
                 <div>
-                    <div class="price-info-label" style="color:#c2410c">Weekend</div>
+                    <div class="price-info-label price-label-weekend">Weekend</div>
                     <div class="price-info-breakfast text-gray-600">Free Breakfast ${pax} pax</div>
                 </div>
                 <div class="price-info-price text-gray-900">${fmt(item.hargaWeekend)}</div>
             </div>
             <div class="price-info-row">
-                <div class="price-info-dot" style="background:#dc2626"></div>
+                <div class="price-info-dot price-dot-highseason"></div>
                 <div>
-                    <div class="price-info-label" style="color:#dc2626">Highseason</div>
+                    <div class="price-info-label price-label-highseason">Highseason</div>
                     <div class="price-info-breakfast text-gray-600">Free Breakfast ${pax} pax</div>
                 </div>
                 <div class="price-info-price text-gray-900">${fmt(item.hargaHighseason)}</div>
@@ -468,16 +485,15 @@
         if (!footer) {
             footer = document.createElement('div');
             footer.className = 'fp-custom-footer';
-            footer.style.cssText = 'padding: 8px 10px; background: #f8fafc; border-top: 1px solid #e2e8f0; font-size: clamp(9px, 2.7vw, 11px); color: #334155; font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 4px; border-bottom-left-radius: 1.2rem; border-bottom-right-radius: 1.2rem; box-sizing: border-box; white-space: nowrap; flex-wrap: nowrap; overflow: hidden;';
             footer.innerHTML = `
-                <div style="display:inline-flex; align-items:center; gap:3px; white-space:nowrap; min-width:0; flex-shrink:1;">
-                    <span style="color:#059669; font-weight:700; flex-shrink:0; white-space:nowrap;">Check-in:</span>
-                    <span class="fp-in-val" style="color:#0f172a; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Belum dipilih</span>
+                <div class="fp-footer-item">
+                    <span class="fp-in-label">Check-in:</span>
+                    <span class="fp-in-val">Belum dipilih</span>
                 </div>
-                <div style="width:1px; height:12px; background:#cbd5e1; flex-shrink:0; margin:0 2px;"></div>
-                <div style="display:inline-flex; align-items:center; gap:3px; white-space:nowrap; min-width:0; flex-shrink:1; justify-content:flex-end;">
-                    <span style="color:#d97706; font-weight:700; flex-shrink:0; white-space:nowrap;">Check-out:</span>
-                    <span class="fp-out-val" style="color:#0f172a; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Belum dipilih</span>
+                <div class="fp-footer-divider"></div>
+                <div class="fp-footer-item fp-footer-item--end">
+                    <span class="fp-out-label">Check-out:</span>
+                    <span class="fp-out-val">Belum dipilih</span>
                 </div>
             `;
             instance.calendarContainer.appendChild(footer);
@@ -584,11 +600,11 @@
 
         return `
         <div class="ako-card flex flex-col md:flex-row" data-id="${item.id}">
-            <div class="img-grid" onclick="openLightbox(${item.id})">
+            <div class="img-grid" data-ako-lightbox="${item.id}">
                 <div class="img-main"><img src="${resolveImgUrl(Array.isArray(item.gambar) && item.gambar.length > 0 ? item.gambar[0] : item.gambar)}" alt="${item.judul}" loading="lazy"></div>
                 <div class="img-thumb"><img src="${resolveImgUrl(Array.isArray(item.gambar) && item.gambar.length > 1 ? item.gambar[1] : (Array.isArray(item.gambar) && item.gambar.length > 0 ? item.gambar[0] : item.gambar))}" alt="" loading="lazy"></div>
                 <div class="img-thumb"><img src="${resolveImgUrl(Array.isArray(item.gambar) && item.gambar.length > 2 ? item.gambar[2] : (Array.isArray(item.gambar) && item.gambar.length > 0 ? item.gambar[0] : item.gambar))}" alt="" loading="lazy"></div>
-                <div class="img-thumb" style="position:relative">
+                <div class="img-thumb">
                     <img src="${resolveImgUrl(Array.isArray(item.gambar) && item.gambar.length > 3 ? item.gambar[3] : (Array.isArray(item.gambar) && item.gambar.length > 0 ? item.gambar[0] : item.gambar))}" alt="" loading="lazy">
                     <div class="overlay-label"><span>Lihat foto</span></div>
                 </div>
@@ -610,7 +626,7 @@
                         </div>
                         <div class="absolute bottom-0 left-0 w-full h-20 bg-gradient-to-t from-[#fdf6e3]/95 via-[#fdf6e3]/80 to-transparent md:hidden pointer-events-none transition-opacity duration-300" id="collapse-fade-${item.id}"></div>
                     </div>
-                    <button class="md:hidden flex items-center justify-center w-full gap-1 text-xs font-bold text-[#3a523a] mt-2 py-2 hover:bg-gray-50 rounded-lg transition-colors border border-gray-200" id="btn-collapse-${item.id}" onclick="toggleCollapse(${item.id})">Lihat selengkapnya <iconify-icon icon="lucide:chevron-down"></iconify-icon></button>
+                    <button type="button" class="md:hidden flex items-center justify-center w-full gap-1 text-xs font-bold text-[#3a523a] mt-2 py-2 hover:bg-gray-50 rounded-lg transition-colors border border-gray-200" id="btn-collapse-${item.id}" data-ako-collapse="${item.id}">Lihat selengkapnya <iconify-icon icon="lucide:chevron-down"></iconify-icon></button>
                 </div>
                 <div class="flex flex-col pt-3 mt-1 border-t border-gray-100">
                     <!-- Top Row: Info Unit & Malam -->
@@ -631,7 +647,7 @@
                     <div class="flex items-center justify-between w-full mt-3 gap-2">
                         <!-- Kiri: Sesuaikan Tanggal -->
                         <div class="shrink min-w-0">
-                            <div style="display:none"><input type="hidden" id="fp-input-${item.id}"></div>
+                            <div class="hidden"><input type="hidden" id="fp-input-${item.id}"></div>
                             <button type="button" id="btn-dates-${item.id}" class="bg-white hover:bg-gray-50 border border-gray-300 text-gray-700 text-[10px] sm:text-[11px] font-bold px-2 sm:px-2.5 py-1.5 rounded-lg transition shadow-sm flex items-center gap-1 sm:gap-1.5 whitespace-nowrap">
                                 <iconify-icon icon="lucide:calendar-days" class="text-xs shrink-0"></iconify-icon>
                                 <span id="btn-dates-text-${item.id}" class="truncate text-[10px] sm:text-[11px]">Sesuaikan Tanggal</span>
@@ -641,10 +657,10 @@
                         <!-- Kanan: Harga -->
                         <div class="flex flex-col items-end text-right shrink-0">
                             <div class="mb-0.5 flex items-center justify-end">
-                                <span id="rate-badge-${item.id}" class="text-[9px] font-bold text-white px-1.5 py-0.5 rounded shadow-xs whitespace-nowrap" style="background-color:${getActiveRate(item).color}">${getActiveRate(item).label}</span>
+                                <span id="rate-badge-${item.id}" class="text-[9px] font-bold text-white px-1.5 py-0.5 rounded shadow-xs whitespace-nowrap ${getActiveRate(item).cls}">${getActiveRate(item).label}</span>
                             </div>
                             <div class="flex items-center gap-1 sm:gap-1.5 mt-0.5 whitespace-nowrap">
-                                <button type="button" onclick="openPriceInfoModal(${item.id})" aria-label="Lihat detail harga ${item.judul}" class="p-1 -m-1 rounded-full text-gray-500 hover:text-[#B5793A] transition shrink-0 cursor-pointer inline-flex items-center justify-center">
+                                <button type="button" data-ako-price-info="${item.id}" aria-label="Lihat detail harga ${item.judul}" class="p-1 -m-1 rounded-full text-gray-500 hover:text-[#B5793A] transition shrink-0 cursor-pointer inline-flex items-center justify-center">
                                     <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
                                 </button>
                                 <div id="price-val-${item.id}" class="text-lg sm:text-xl md:text-2xl lg:text-3xl font-extrabold text-[#e53e3e] leading-tight whitespace-nowrap">${fmt(calculateDynamicTotal(item, window.akoMalamState[item.id] || 1))}</div>
@@ -657,7 +673,7 @@
                     <div class="w-full mt-3 flex justify-end" id="btn-pilih-wrap-${item.id}">
                         ${item._isBooked 
                             ? `<button type="button" id="btn-pilih-${item.id}" disabled class="bg-gray-600 text-white text-sm font-bold w-full md:w-auto px-6 py-2.5 rounded-lg shadow cursor-not-allowed">Sudah Dibooking</button>`
-                            : `<button type="button" onclick="handlePilihKamar(${item.id})" id="btn-pilih-${item.id}" class="bg-[#3a523a] hover:bg-[#2c402c] text-white text-sm font-bold w-full md:w-auto px-6 py-2.5 rounded-lg transition shadow cursor-pointer">Pilih Kamar</button>`
+                            : `<button type="button" data-ako-choose="${item.id}" id="btn-pilih-${item.id}" class="bg-[#3a523a] hover:bg-[#2c402c] text-white text-sm font-bold w-full md:w-auto px-6 py-2.5 rounded-lg transition shadow cursor-pointer">Pilih Kamar</button>`
                         }
                     </div>
                 </div>
@@ -822,7 +838,7 @@
                         item._isBooked = false;
                         const btnPilihWrap = document.getElementById(`btn-pilih-wrap-${item.id}`);
                         if (btnPilihWrap) {
-                            btnPilihWrap.innerHTML = `<button onclick="handlePilihKamar(${item.id})" id="btn-pilih-${item.id}" class="bg-[#3a523a] hover:bg-[#2c402c] text-white text-sm font-bold w-full md:w-auto px-6 py-2.5 rounded-lg transition shadow cursor-pointer">Pilih Kamar</button>`;
+                            btnPilihWrap.innerHTML = `<button type="button" data-ako-choose="${item.id}" id="btn-pilih-${item.id}" class="bg-[#3a523a] hover:bg-[#2c402c] text-white text-sm font-bold w-full md:w-auto px-6 py-2.5 rounded-lg transition shadow cursor-pointer">Pilih Kamar</button>`;
                         }
 
                         updateAllPrices();
@@ -867,21 +883,21 @@
         wrap.style.display='flex';
 
         // Kembali button: hidden on page 1
-        kembaliWrap.innerHTML = currentPage===1 ? '<div style="width:90px"></div>' :
-            '<button onclick="akomodasiNav('+(currentPage-1)+')" class="bg-[#3a523a] hover:bg-[#2c402c] text-white text-sm font-semibold px-5 py-2.5 rounded-full transition shadow">Kembali</button>';
+        kembaliWrap.innerHTML = currentPage===1 ? '<div class="w-[90px]"></div>' :
+            `<button type="button" data-ako-nav="${currentPage - 1}" class="bg-[#3a523a] hover:bg-[#2c402c] text-white text-sm font-semibold px-5 py-2.5 rounded-full transition shadow">Kembali</button>`;
 
         // Page numbers (centered)
-        let nums='<button onclick="akomodasiNav('+(currentPage-1)+')" class="px-2 py-1 text-gray-500 hover:text-gray-800 transition text-lg" '+(currentPage===1?'disabled style="opacity:0.3"':'')+'>‹</button>';
+        let nums=`<button type="button" data-ako-nav="${currentPage - 1}" class="px-2 py-1 text-gray-500 hover:text-gray-800 transition text-lg ${currentPage===1?'opacity-30':''}" ${currentPage===1?'disabled':''}>‹</button>`;
         for(let i=1;i<=totalPages;i++){
-            nums+=`<button onclick="akomodasiNav(${i})" class="w-8 h-8 rounded-lg text-sm font-bold transition ${i===currentPage?'bg-[#3a523a] text-white shadow':'text-gray-700 hover:bg-gray-200'}">${i}</button>`;
+            nums+=`<button type="button" data-ako-nav="${i}" class="w-8 h-8 rounded-lg text-sm font-bold transition ${i===currentPage?'bg-[#3a523a] text-white shadow':'text-gray-700 hover:bg-gray-200'}">${i}</button>`;
         }
-        nums+='<button onclick="akomodasiNav('+(currentPage+1)+')" class="px-2 py-1 text-gray-500 hover:text-gray-800 transition text-lg" '+(currentPage===totalPages?'disabled style="opacity:0.3"':'')+'>›</button>';
+        nums+=`<button type="button" data-ako-nav="${currentPage + 1}" class="px-2 py-1 text-gray-500 hover:text-gray-800 transition text-lg ${currentPage===totalPages?'opacity-30':''}" ${currentPage===totalPages?'disabled':''}>›</button>`;
         el.innerHTML=nums;
 
         // Selanjutnya button
         nextWrap.innerHTML = currentPage===totalPages ?
-            '<div style="width:100px"></div>' :
-            '<button onclick="akomodasiNav('+(currentPage+1)+')" class="bg-[#3a523a] hover:bg-[#2c402c] text-white text-sm font-semibold px-5 py-2.5 rounded-full transition shadow">Selanjutnya</button>';
+            '<div class="w-[100px]"></div>' :
+            `<button type="button" data-ako-nav="${currentPage + 1}" class="bg-[#3a523a] hover:bg-[#2c402c] text-white text-sm font-semibold px-5 py-2.5 rounded-full transition shadow">Selanjutnya</button>`;
     }
 
     window.akomodasiNav=function(page){
@@ -1109,7 +1125,7 @@
         inputEl.value = next;
         valEl.innerText = next;
 
-        // Update buttons state
+        // Sync button states
         if(type === 'dewasa') {
             minBtn.disabled = next <= 1;
             plusBtn.disabled = next >= 10;
@@ -1136,7 +1152,7 @@
         if (guestDropdown) guestDropdown.classList.add('hidden');
         if (guestChevron) guestChevron.classList.remove('rotate-180');
         
-        // Update URL to match traveloka style
+        // Sync URL params
         const dw = document.getElementById('filterGuestsDewasa').value;
         const urlParams = new URLSearchParams(window.location.search);
         urlParams.set('dewasa', dw);
@@ -1187,7 +1203,7 @@
         }
     }
     
-    // Initialize guests from URL params
+    // Initialize guests via URL params
     const dVal = paramDewasa ? parseInt(paramDewasa) : 2;
     
     document.getElementById('filterGuestsDewasa').value = dVal;
@@ -1352,6 +1368,73 @@
         if (e.key !== 'Escape') return;
         window.closePriceInfoModal();
         window.closeRealtimeSlotModal();
+    });
+
+    const akoPicker = document.getElementById('akomodasiPickerContainer');
+    if (akoPicker) akoPicker.addEventListener('click', function(e) { window.toggleAkoDropdown(e); });
+    const akoDropdown = document.getElementById('akomodasiPickerDropdown');
+    if (akoDropdown) akoDropdown.addEventListener('click', function(e) { e.stopPropagation(); });
+    const guestPicker = document.getElementById('guestPickerContainer');
+    if (guestPicker) guestPicker.addEventListener('click', function(e) { window.toggleGuestDropdown(e); });
+    const guestDropdown = document.getElementById('guestPickerDropdown');
+    if (guestDropdown) guestDropdown.addEventListener('click', function(e) { e.stopPropagation(); });
+    const btnMinDewasa = document.getElementById('ako-btn-min-dewasa');
+    if (btnMinDewasa) btnMinDewasa.addEventListener('click', function() { window.changeGuest('dewasa', -1); });
+    const btnPlusDewasa = document.getElementById('ako-btn-plus-dewasa');
+    if (btnPlusDewasa) btnPlusDewasa.addEventListener('click', function() { window.changeGuest('dewasa', 1); });
+    const btnDoneDewasa = document.getElementById('ako-btn-done-dewasa');
+    if (btnDoneDewasa) btnDoneDewasa.addEventListener('click', function(e) { window.closeGuestDropdownAndFilter(e); });
+
+    const lbOverlay = document.getElementById('lightbox');
+    if (lbOverlay) lbOverlay.addEventListener('click', function(e) { window.closeLightbox(e); });
+    const lbCloseBtn = document.getElementById('lbCloseBtn');
+    if (lbCloseBtn) lbCloseBtn.addEventListener('click', function() { window.closeLightbox(); });
+    const lbPrevBtn = document.getElementById('lbBtnPrev');
+    if (lbPrevBtn) lbPrevBtn.addEventListener('click', function() { window.lbPrev(); });
+    const lbNextBtn = document.getElementById('lbBtnNext');
+    if (lbNextBtn) lbNextBtn.addEventListener('click', function() { window.lbNext(); });
+
+    const priceOverlay = document.getElementById('priceInfoModalOverlay');
+    if (priceOverlay) priceOverlay.addEventListener('click', function(e) { window.closePriceInfoModal(e); });
+    const priceCard = document.getElementById('priceInfoModalCard');
+    if (priceCard) priceCard.addEventListener('click', function(e) { e.stopPropagation(); });
+    const priceClose = document.getElementById('priceInfoCloseBtn');
+    if (priceClose) priceClose.addEventListener('click', function() { window.closePriceInfoModal(); });
+
+    const rtOverlay = document.getElementById('realtimeSlotModalOverlay');
+    if (rtOverlay) rtOverlay.addEventListener('click', function(e) { window.closeRealtimeSlotModal(e); });
+    const rtCard = document.getElementById('realtimeSlotModalCard');
+    if (rtCard) rtCard.addEventListener('click', function(e) { e.stopPropagation(); });
+    const rtClose = document.getElementById('realtimeSlotCloseBtn');
+    if (rtClose) rtClose.addEventListener('click', function() { window.closeRealtimeSlotModal(); });
+    const rtOk = document.getElementById('realtimeSlotOkBtn');
+    if (rtOk) rtOk.addEventListener('click', function() { window.closeRealtimeSlotModal(); });
+
+    document.addEventListener('click', function(e) {
+        const lbTarget = e.target.closest('[data-ako-lightbox]');
+        if (lbTarget) {
+            window.openLightbox(Number(lbTarget.getAttribute('data-ako-lightbox')));
+            return;
+        }
+        const collapseBtn = e.target.closest('[data-ako-collapse]');
+        if (collapseBtn) {
+            window.toggleCollapse(Number(collapseBtn.getAttribute('data-ako-collapse')));
+            return;
+        }
+        const priceInfoBtn = e.target.closest('[data-ako-price-info]');
+        if (priceInfoBtn) {
+            window.openPriceInfoModal(Number(priceInfoBtn.getAttribute('data-ako-price-info')));
+            return;
+        }
+        const chooseBtn = e.target.closest('[data-ako-choose]');
+        if (chooseBtn) {
+            window.handlePilihKamar(Number(chooseBtn.getAttribute('data-ako-choose')));
+            return;
+        }
+        const navBtn = e.target.closest('[data-ako-nav]');
+        if (navBtn && !navBtn.disabled) {
+            window.akomodasiNav(Number(navBtn.getAttribute('data-ako-nav')));
+        }
     });
 })();
 </script>

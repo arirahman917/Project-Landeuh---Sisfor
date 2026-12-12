@@ -6,10 +6,9 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Reset Password - Landeuh Village Riverside</title>
     @vite('resources/css/app.css', str_contains(public_path(), 'public_html') ? '' : 'build')
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <style>
+    <style nonce="{{ $cspNonce ?? '' }}">
         body {
-            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-family: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
             background-color: #F8EDD8;
         }
     </style>
@@ -30,7 +29,7 @@
             <p class="text-sm text-gray-600 mt-2">Masukkan password baru untuk akun Anda.</p>
         </div>
 
-        <form id="formResetPassword" onsubmit="handleResetPasswordSubmit(event)" class="space-y-4">
+        <form id="formResetPassword" class="space-y-4">
             <input type="hidden" id="resetToken" value="{{ $token }}">
             <input type="hidden" id="resetEmail" value="{{ $email }}">
 
@@ -43,7 +42,7 @@
                 <label class="block text-xs font-bold text-gray-800 mb-1">Password Baru</label>
                 <div class="relative">
                     <input type="password" id="resetPassword" required minlength="6" class="w-full px-4 py-2.5 rounded-lg border border-gray-300 focus:outline-none focus:border-[#3a523a] focus:ring-1 focus:ring-[#3a523a] text-sm pr-10" placeholder="Minimal 6 karakter">
-                    <button type="button" onclick="toggleVisibility('resetPassword')" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-500 hover:text-gray-700">
+                    <button type="button" data-toggle-visibility="resetPassword" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-500 hover:text-gray-700">
                         <svg id="resetPassword-eye" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
@@ -59,7 +58,7 @@
                 <label class="block text-xs font-bold text-gray-800 mb-1">Konfirmasi Password Baru</label>
                 <div class="relative">
                     <input type="password" id="resetPasswordConfirmation" required minlength="6" class="w-full px-4 py-2.5 rounded-lg border border-gray-300 focus:outline-none focus:border-[#3a523a] focus:ring-1 focus:ring-[#3a523a] text-sm pr-10" placeholder="Ulangi password baru">
-                    <button type="button" onclick="toggleVisibility('resetPasswordConfirmation')" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-500 hover:text-gray-700">
+                    <button type="button" data-toggle-visibility="resetPasswordConfirmation" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-500 hover:text-gray-700">
                         <svg id="resetPasswordConfirmation-eye" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
@@ -85,7 +84,7 @@
         </form>
     </div>
 
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         function toggleVisibility(inputId) {
             const input = document.getElementById(inputId);
             const eyeIcon = document.getElementById(inputId + '-eye');
@@ -170,6 +169,13 @@
                 }
             }
         }
+
+        document.querySelectorAll('[data-toggle-visibility]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                toggleVisibility(btn.dataset.toggleVisibility);
+            });
+        });
+        document.getElementById('formResetPassword')?.addEventListener('submit', handleResetPasswordSubmit);
     </script>
 </body>
 </html>

@@ -12,14 +12,14 @@
     aria-labelledby="modalTglTitle"
 >
     <div class="relative w-full max-w-xl bg-[#fdf6e3] rounded-2xl sm:rounded-3xl shadow-2xl border border-amber-200/60
-                animate-[modalIn_0.25s_ease-out_forwards] max-h-[92dvh] flex flex-col overflow-hidden" style="font-family:'Georgia',serif;">
+                animate-[modalIn_0.25s_ease-out_forwards] max-h-[92dvh] flex flex-col overflow-hidden tgl-modal-serif">
         <div class="h-1 w-full shrink-0 rounded-t-3xl bg-gradient-to-r from-amber-400 via-yellow-500 to-amber-600"></div>
         <div class="shrink-0 flex items-start sm:items-center justify-between gap-3 px-5 sm:px-8 pt-5 sm:pt-7 pb-3.5 border-b border-amber-200/50">
             <div>
                 <h2 class="text-lg sm:text-xl font-bold text-stone-900 tracking-tight" id="modalTglTitle">Edit Tanggal</h2>
                 <p class="text-xs text-stone-600 mt-0.5 font-sans" id="modalTglSubtitle">Perbarui daftar tanggal</p>
             </div>
-            <button type="button" onclick="closeModalTanggal()" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-stone-600 hover:bg-stone-200/70 hover:text-stone-900 transition shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2d4a2d]" aria-label="Tutup Modal">
+            <button type="button" id="btnCloseTglTop" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-stone-600 hover:bg-stone-200/70 hover:text-stone-900 transition shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2d4a2d]" aria-label="Tutup Modal">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
@@ -34,8 +34,7 @@
             </div>
             
             <label for="editTgl_nonDates" class="block text-xs font-semibold text-stone-700 mb-1.5 tracking-wider uppercase">Teks Manual (Opsional)</label>
-            <div class="mb-4 flex items-center gap-2.5 w-full px-4 sm:px-5 py-3.5 rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50/50 hover:bg-amber-100/50 focus-within:bg-amber-50/90 focus-within:border-amber-400 focus-within:ring-2 focus-within:ring-amber-300/60 transition shadow-sm cursor-text"
-                 onclick="document.getElementById('editTgl_nonDates').focus()">
+            <div id="editTgl_nonDatesWrap" class="mb-4 flex items-center gap-2.5 w-full px-4 sm:px-5 py-3.5 rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50/50 hover:bg-amber-100/50 focus-within:bg-amber-50/90 focus-within:border-amber-400 focus-within:ring-2 focus-within:ring-amber-300/60 transition shadow-sm cursor-text">
                 <iconify-icon icon="lucide:pencil" class="text-lg sm:text-xl text-amber-800 shrink-0 pointer-events-none" aria-hidden="true"></iconify-icon>
                 <input type="text" id="editTgl_nonDates"
                     class="w-full bg-transparent text-amber-900 placeholder:text-amber-800/70 text-xs sm:text-base font-bold placeholder:font-normal leading-6 focus:outline-none"
@@ -58,9 +57,9 @@
             </div>
         </div>
         <div class="shrink-0 flex flex-wrap items-center justify-end gap-3 px-5 sm:px-8 pb-5 sm:pb-6 pt-3.5 border-t border-amber-200/60 bg-[#fdf6e3] font-sans">
-            <button type="button" onclick="closeModalTanggal()"
+            <button type="button" id="btnCancelModalTanggal"
                 class="min-h-[44px] px-5 sm:px-6 py-2.5 rounded-full text-sm font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-600">Batal</button>
-            <button type="button" onclick="saveModalTanggal()"
+            <button type="button" id="btnSaveModalTanggal"
                 class="min-h-[44px] px-6 sm:px-8 py-2.5 rounded-full text-sm font-bold text-white bg-gradient-to-r from-amber-700 to-amber-800
                        hover:from-amber-800 hover:to-amber-900 shadow-lg shadow-amber-900/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800">
                 <iconify-icon icon="lucide:check" class="text-base" aria-hidden="true"></iconify-icon> Selesai
@@ -77,14 +76,14 @@
     aria-labelledby="modalKonflikTanggalTitle"
 >
     <div class="relative w-full max-w-2xl bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-stone-200
-                animate-[modalIn_0.25s_ease-out_forwards] max-h-[92dvh] flex flex-col overflow-hidden" style="font-family:'Georgia',serif;">
+                animate-[modalIn_0.25s_ease-out_forwards] max-h-[92dvh] flex flex-col overflow-hidden tgl-modal-serif">
         <div class="h-1.5 w-full shrink-0 rounded-t-3xl bg-red-500"></div>
         <div class="shrink-0 flex items-start sm:items-center justify-between gap-3 px-5 sm:px-8 pt-5 pb-3.5 border-b border-stone-100">
             <div>
                 <h2 id="modalKonflikTanggalTitle" class="text-lg sm:text-xl font-bold text-stone-900 tracking-tight">Tabrakan Pesanan Ditemukan</h2>
                 <p class="text-xs text-stone-600 mt-0.5 font-sans">Selesaikan konflik pesanan di bawah ini sebelum melanjutkan.</p>
             </div>
-            <button type="button" onclick="closeConflictModal()" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-stone-600 hover:bg-stone-100 hover:text-stone-900 transition shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-700" aria-label="Tutup Modal">
+            <button type="button" id="btnCloseConflictTop" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-stone-600 hover:bg-stone-100 hover:text-stone-900 transition shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-700" aria-label="Tutup Modal">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
@@ -102,9 +101,9 @@
         <div class="shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 px-5 sm:px-8 pb-5 sm:pb-6 pt-4 border-t border-stone-100 bg-stone-50 rounded-b-3xl font-sans">
             <span class="text-xs text-stone-600 font-medium text-center sm:text-left" id="conflictCountLabel">Tersisa 0 bentrokan</span>
             <div class="flex flex-wrap items-center justify-end gap-3">
-                <button type="button" onclick="closeConflictModal()"
+                <button type="button" id="btnCancelConflictModal"
                     class="min-h-[44px] px-5 sm:px-6 py-2.5 rounded-full text-sm font-semibold text-stone-700 bg-white border border-stone-200 hover:bg-stone-50 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-600">Batal</button>
-                <button type="button" id="btnForceProceedConflict" disabled onclick="saveAfterConflictsCleared()"
+                <button type="button" id="btnForceProceedConflict" disabled
                     class="min-h-[44px] px-6 sm:px-8 py-2.5 rounded-full text-sm font-bold text-white bg-stone-400 cursor-not-allowed transition-all shadow-sm">
                     Simpan & Terapkan
                 </button>
@@ -122,7 +121,7 @@
             <span class="inline-flex items-center px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-bold text-white bg-[#3a523a] shadow-sm whitespace-nowrap">
                 Weekday
             </span>
-            <button onclick="openEditTanggal('weekday')"
+            <button type="button" id="btnEditWeekday"
                 class="w-9 h-9 rounded-lg bg-amber-400 hover:bg-amber-500 text-white flex items-center justify-center transition shadow-sm active:scale-95 shrink-0"
                 title="Edit Weekday"
                 aria-label="Edit Weekday">
@@ -140,7 +139,7 @@
             <span class="inline-flex items-center px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-bold text-white bg-amber-500 shadow-sm whitespace-nowrap">
                 Weekend
             </span>
-            <button onclick="openEditTanggal('weekend')"
+            <button type="button" id="btnEditWeekend"
                 class="w-9 h-9 rounded-lg bg-amber-400 hover:bg-amber-500 text-white flex items-center justify-center transition shadow-sm active:scale-95 shrink-0"
                 title="Edit Weekend"
                 aria-label="Edit Weekend">
@@ -158,7 +157,7 @@
             <span class="inline-flex items-center px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-bold text-white bg-red-500 shadow-sm whitespace-nowrap">
                 Highseason
             </span>
-            <button onclick="addHighseason()"
+            <button type="button" id="btnAddHighseason"
                 class="inline-flex items-center gap-1.5 px-3.5 py-2 sm:px-4 sm:py-2 rounded-lg text-xs font-bold text-[#fdf6e3]
                        bg-gradient-to-r from-[#2d4a2d] to-[#3d6b3d] hover:from-[#3d6b3d] hover:to-[#4a824a]
                        shadow-md transition-all active:scale-[0.98] whitespace-nowrap shrink-0">
@@ -175,7 +174,7 @@
             <span class="inline-flex items-center px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-bold text-white bg-stone-600 shadow-sm whitespace-nowrap">
                 Libur Global
             </span>
-            <button onclick="addLiburLandeuh()"
+            <button type="button" id="btnAddLiburLandeuh"
                 class="inline-flex items-center gap-1.5 px-3.5 py-2 sm:px-4 sm:py-2 rounded-lg text-xs font-bold text-[#fdf6e3]
                        bg-gradient-to-r from-[#2d4a2d] to-[#3d6b3d] hover:from-[#3d6b3d] hover:to-[#4a824a]
                        shadow-md transition-all active:scale-[0.98] whitespace-nowrap shrink-0">
@@ -187,7 +186,8 @@
     </div>
 </div>
 
-<style>
+<style nonce="{{ $cspNonce ?? '' }}">
+.tgl-modal-serif { font-family: 'Georgia', serif; }
 @keyframes modalIn {
     from { opacity: 0; transform: scale(0.95) translateY(8px); }
     to   { opacity: 1; transform: scale(1) translateY(0); }
@@ -201,7 +201,7 @@
 </style>
 
 @push('scripts')
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 (function(){
     // ── Data (dari backend) ───────────────────────────────────
     const TANGGAL_DATA = {
@@ -334,12 +334,12 @@
                         ${i+1}. ${h.name}
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
-                        <button onclick="openEditTanggal('highseason', ${i})"
+                        <button type="button" data-tgl-edit-hs="${i}"
                             class="w-9 h-9 rounded-lg bg-amber-400 hover:bg-amber-500 text-white flex items-center justify-center transition shadow-sm active:scale-95"
                             title="Edit" aria-label="Edit">
                             <iconify-icon icon="lucide:pencil" class="text-base"></iconify-icon>
                         </button>
-                        <button onclick="deleteHighseason(${i})"
+                        <button type="button" data-tgl-del-hs="${i}"
                             class="w-9 h-9 rounded-lg bg-red-500 hover:bg-red-600 text-white flex items-center justify-center transition shadow-sm active:scale-95"
                             title="Hapus" aria-label="Hapus">
                             <iconify-icon icon="lucide:trash-2" class="text-base"></iconify-icon>
@@ -363,12 +363,12 @@
                         ${i+1}. ${ll.name}
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
-                        <button onclick="openEditTanggal('libur_landeuh', ${i})"
+                        <button type="button" data-tgl-edit-ll="${i}"
                             class="w-9 h-9 rounded-lg bg-amber-400 hover:bg-amber-500 text-white flex items-center justify-center transition shadow-sm active:scale-95"
                             title="Edit" aria-label="Edit">
                             <iconify-icon icon="lucide:pencil" class="text-base"></iconify-icon>
                         </button>
-                        <button onclick="deleteLiburLandeuh(${i})"
+                        <button type="button" data-tgl-del-ll="${i}"
                             class="w-9 h-9 rounded-lg bg-red-500 hover:bg-red-600 text-white flex items-center justify-center transition shadow-sm active:scale-95"
                             title="Hapus" aria-label="Hapus">
                             <iconify-icon icon="lucide:trash-2" class="text-base"></iconify-icon>
@@ -749,6 +749,44 @@
             closeModalTanggal();
         }
     }, true);
+
+    document.getElementById('btnCloseTglTop')?.addEventListener('click', closeModalTanggal);
+    document.getElementById('editTgl_nonDatesWrap')?.addEventListener('click', function() {
+        document.getElementById('editTgl_nonDates')?.focus();
+    });
+    document.getElementById('btnCancelModalTanggal')?.addEventListener('click', closeModalTanggal);
+    document.getElementById('btnSaveModalTanggal')?.addEventListener('click', saveModalTanggal);
+    document.getElementById('btnCloseConflictTop')?.addEventListener('click', closeConflictModal);
+    document.getElementById('btnCancelConflictModal')?.addEventListener('click', closeConflictModal);
+    document.getElementById('btnForceProceedConflict')?.addEventListener('click', saveAfterConflictsCleared);
+    document.getElementById('btnEditWeekday')?.addEventListener('click', function() { openEditTanggal('weekday'); });
+    document.getElementById('btnEditWeekend')?.addEventListener('click', function() { openEditTanggal('weekend'); });
+    document.getElementById('btnAddHighseason')?.addEventListener('click', addHighseason);
+    document.getElementById('btnAddLiburLandeuh')?.addEventListener('click', addLiburLandeuh);
+
+    document.getElementById('highseasonList')?.addEventListener('click', function(e) {
+        const editBtn = e.target.closest('[data-tgl-edit-hs]');
+        if (editBtn) {
+            openEditTanggal('highseason', Number(editBtn.getAttribute('data-tgl-edit-hs')));
+            return;
+        }
+        const delBtn = e.target.closest('[data-tgl-del-hs]');
+        if (delBtn) {
+            deleteHighseason(Number(delBtn.getAttribute('data-tgl-del-hs')));
+        }
+    });
+
+    document.getElementById('liburLandeuhList')?.addEventListener('click', function(e) {
+        const editBtn = e.target.closest('[data-tgl-edit-ll]');
+        if (editBtn) {
+            openEditTanggal('libur_landeuh', Number(editBtn.getAttribute('data-tgl-edit-ll')));
+            return;
+        }
+        const delBtn = e.target.closest('[data-tgl-del-ll]');
+        if (delBtn) {
+            deleteLiburLandeuh(Number(delBtn.getAttribute('data-tgl-del-ll')));
+        }
+    });
 })();
 </script>
 @endpush

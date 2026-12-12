@@ -26,21 +26,21 @@
 
 <!-- Reschedule Datepicker Modal -->
 <div class="modal-overlay" id="modalReschedule">
-    <div class="modal-box" style="max-width:480px;text-align:left">
-        <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:1.2rem">
-            <div style="width:48px;height:48px;border-radius:50%;background:#fff7ed;display:flex;align-items:center;justify-content:center">
+    <div class="modal-box pesanan-modal-box">
+        <div class="pesanan-modal-head">
+            <div class="pesanan-modal-icon-circle">
                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="#e6a645" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                 </svg>
             </div>
             <div>
-                <h4 class="modal-title" style="margin-bottom:0">Ajukan Re-schedule</h4>
-                <p style="font-size:.75rem;color:#999;margin-top:.15rem">Pilih satu per satu tanggal baru sesuai kategori hari</p>
+                <h4 class="modal-title pesanan-modal-title">Ajukan Re-schedule</h4>
+                <p class="pesanan-modal-subtitle">Pilih satu per satu tanggal baru sesuai kategori hari</p>
             </div>
         </div>
 
-        <div style="background:#fff7ed;border:1px solid #fde68a;border-radius:.6rem;padding:.75rem 1rem;margin-bottom:.85rem;font-size:.78rem;color:#92400e;display:flex;align-items:flex-start;gap:.5rem">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" style="flex-shrink:0;margin-top:1px">
+        <div class="pesanan-info-box">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="pesanan-info-icon">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
             </svg>
             <div>
@@ -55,13 +55,12 @@
 
         <div id="reschedQuotaBar"></div>
 
-        <div style="margin-bottom:.75rem; position:relative;">
-            <label style="font-size:.82rem;font-weight:700;color:#444;display:block;margin-bottom:.4rem">Pilih Tanggal Baru <span style="color:#e53e3e">*</span></label>
+        <div class="pesanan-date-wrap">
+            <label for="reschedDatepickerPesanan" class="pesanan-date-label">Pilih Tanggal Baru <span class="pesanan-required">*</span></label>
             <div class="resched-colored-cal-wrap">
-                <input type="text" id="reschedDatepickerPesanan" placeholder="Pilih tanggal…"
-                       style="width:100%;padding:.7rem .9rem;border:2px solid #ddd;border-radius:.6rem;font-size:.9rem;background:#fff;cursor:pointer" readonly>
+                <input type="text" id="reschedDatepickerPesanan" placeholder="Pilih tanggal…" class="pesanan-date-input" readonly>
             </div>
-            <div id="reschedLoading" style="display:none; position:absolute; bottom: 0.7rem; right: 1rem;">
+            <div id="reschedLoading" class="pesanan-loading-spinner">
                 <svg class="animate-spin h-5 w-5 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
@@ -69,27 +68,23 @@
             </div>
         </div>
 
-        <div id="reschedPreview" style="display:none;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:.6rem;padding:.75rem 1rem;margin-bottom:1rem">
-            <div style="font-size:.78rem;font-weight:700;color:#166534;margin-bottom:.3rem">Preview Jadwal Baru:</div>
-            <div style="font-size:.85rem;color:#333">
+        <div id="reschedPreview" class="pesanan-preview-box">
+            <div class="pesanan-preview-title">Preview Jadwal Baru:</div>
+            <div class="pesanan-preview-text">
                 Check-in: <strong id="reschedNewCI">-</strong><br>
                 Check-out: <strong id="reschedNewCO">-</strong> (<span id="reschedNewMalam">1</span> malam)
             </div>
         </div>
 
-        <div style="display:flex;gap:1rem;margin-bottom:1rem;font-size:0.75rem;justify-content:center;">
-            <div style="display:flex;align-items:center;gap:0.3rem;"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#10b981;"></span> Weekday</div>
-            <div style="display:flex;align-items:center;gap:0.3rem;"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#f59e0b;"></span> Weekend</div>
-            <div style="display:flex;align-items:center;gap:0.3rem;"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#ef4444;"></span> Highseason</div>
+        <div class="pesanan-legend-row">
+            <div class="pesanan-legend-item"><span class="pesanan-legend-dot pesanan-dot-weekday"></span> Weekday</div>
+            <div class="pesanan-legend-item"><span class="pesanan-legend-dot pesanan-dot-weekend"></span> Weekend</div>
+            <div class="pesanan-legend-item"><span class="pesanan-legend-dot pesanan-dot-highseason"></span> Highseason</div>
         </div>
 
-        <div style="display:flex;gap:.75rem;justify-content:flex-end;margin-top:1.2rem">
-            <button style="background:#e2e8f0;color:#475569;font-weight:bold;padding:.6rem 1.5rem;border-radius:.5rem;border:none;cursor:pointer;transition:.2s;font-size:.88rem"
-                    onmouseover="this.style.background='#cbd5e1'" onmouseout="this.style.background='#e2e8f0'"
-                    onclick="closeModalReschedule()">Batal</button>
-            <button id="btnSubmitReschedule" disabled
-                    style="background:#e6a645;color:#fff;font-weight:bold;padding:.6rem 1.5rem;border-radius:.5rem;border:none;cursor:not-allowed;opacity:.5;transition:.2s;font-size:.88rem"
-                    onclick="submitReschedule()">Kirim Pengajuan</button>
+        <div class="pesanan-modal-actions">
+            <button type="button" id="btnCancelReschedule" class="pesanan-btn-cancel">Batal</button>
+            <button type="button" id="btnSubmitReschedule" disabled class="pesanan-btn-submit">Kirim Pengajuan</button>
         </div>
     </div>
 </div>
@@ -107,11 +102,11 @@
             Permintaan reschedule Anda telah dikirim ke admin Landeuh Village Riverside.<br>
             Silakan hubungi admin melalui WhatsApp untuk konfirmasi lebih lanjut.
         </p>
-        <button class="modal-btn-wa" id="btnContactWa">
+        <button type="button" class="modal-btn-wa" id="btnContactWa">
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
             Hubungi Admin via WhatsApp
         </button>
-        <button class="modal-btn-close" onclick="closeModalRescheduleSuccess()">Tutup</button>
+        <button type="button" id="btnCloseRescheduleSuccess" class="modal-btn-close">Tutup</button>
     </div>
 </div>
 
@@ -120,8 +115,8 @@
 @endsection
 @push('scripts')
 <x-reschedule-picker-assets />
-<script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
-<script>
+<script src="{{ asset('vendor/iconify/iconify-icon.min.js') }}"></script>
+<script nonce="{{ $cspNonce ?? '' }}">
 document.addEventListener('DOMContentLoaded', () => {
     const isLoggedIn = {{ Auth::check() ? 'true' : 'false' }};
     const container = document.getElementById('pesananContent');
@@ -192,7 +187,7 @@ function renderNotLoggedIn(container) {
             </div>
             <h3 class="text-2xl font-bold text-gray-800 mb-3">Anda Belum Log In</h3>
             <p class="text-gray-600 mb-8">Silakan masuk ke akun Anda terlebih dahulu untuk melihat riwayat pesanan.</p>
-            <button onclick="if(typeof openLoginModal==='function'){openLoginModal();}else{alert('Silakan log in melalui tombol masuk di menu atas.');}" class="bg-[#3a523a] hover:bg-[#2c402c] text-white font-bold py-3 px-8 rounded-full transition shadow-md w-full sm:w-auto">
+            <button type="button" data-pesanan-action="open-login" class="bg-[#3a523a] hover:bg-[#2c402c] text-white font-bold py-3 px-8 rounded-full transition shadow-md w-full sm:w-auto cursor-pointer">
                 Masuk / Daftar Sekarang
             </button>
         </div>
@@ -371,7 +366,7 @@ function renderOrders(container, bookings) {
                 priceColor = 'text-stone-600';
             }
             
-            let actionHtml = `<button onclick="unduhPdf('${b.no_pesanan}', this)" class="bg-blue-50 text-blue-600 hover:bg-blue-100 font-bold py-2 px-5 rounded-lg transition text-sm shadow-sm border border-blue-100 text-center flex items-center justify-center min-w-[140px]">Cetak E-Invoice</button>`;
+            let actionHtml = `<button type="button" data-pesanan-action="pdf" data-booking-no="${b.no_pesanan}" class="bg-blue-50 text-blue-600 hover:bg-blue-100 font-bold py-2 px-5 rounded-lg transition text-sm shadow-sm border border-blue-100 text-center flex items-center justify-center min-w-[140px] cursor-pointer">Cetak E-Invoice</button>`;
             
             if (isReschedulePending) {
                 actionHtml += `<div class="text-xs text-amber-700 font-bold bg-amber-50 border border-amber-200 rounded-lg px-4 py-2 text-center leading-relaxed">Ajuan reschedule sedang ditinjau admin. Silakan konfirmasi via WA.</div>`;
@@ -385,7 +380,7 @@ function renderOrders(container, bookings) {
                 if (canReschedule) {
                     const targetId = isCorp ? b.corporate_package_id : b.accommodation_id;
                     const bookedDatesJson = JSON.stringify(Array.isArray(b.booked_dates) ? b.booked_dates : []).replace(/"/g, '&quot;');
-                    actionHtml += `<button data-reschedule-btn="${b.no_pesanan}" onclick="ajukanReschedule('${b.no_pesanan}', ${targetId}, ${b.id}, ${b.malam}, '${b.check_in_date}', ${isCorp}, '${b.check_out_date || ''}', ${bookedDatesJson})" class="bg-white text-amber-600 hover:bg-amber-50 border border-amber-300 font-bold py-2 px-5 rounded-lg transition text-sm text-center flex items-center justify-center gap-1.5"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg> Ajukan Re-schedule</button>`;
+                    actionHtml += `<button type="button" data-reschedule-btn="${b.no_pesanan}" data-pesanan-action="reschedule" data-booking-no="${b.no_pesanan}" data-target-id="${targetId}" data-booking-id="${b.id}" data-malam="${b.malam}" data-checkin="${b.check_in_date}" data-is-corp="${isCorp ? '1' : '0'}" data-checkout="${b.check_out_date || ''}" data-booked-dates="${bookedDatesJson}" class="bg-white text-amber-600 hover:bg-amber-50 border border-amber-300 font-bold py-2 px-5 rounded-lg transition text-sm text-center flex items-center justify-center gap-1.5 cursor-pointer"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg> Ajukan Re-schedule</button>`;
                 } else {
                     actionHtml += `<div class="text-xs text-stone-500 font-semibold bg-stone-50 border border-stone-200 rounded-lg px-4 py-2 text-center leading-relaxed">Reschedule sudah tidak tersedia (minimal H-3)</div>`;
                 }
@@ -758,8 +753,43 @@ function closeModalRescheduleSuccess() {
     }
 }
 
-// Close modal on overlay click
+document.getElementById('btnCancelReschedule')?.addEventListener('click', closeModalReschedule);
+document.getElementById('btnSubmitReschedule')?.addEventListener('click', submitReschedule);
+document.getElementById('btnCloseRescheduleSuccess')?.addEventListener('click', closeModalRescheduleSuccess);
+
 document.addEventListener('click', function(e) {
+    const actionBtn = e.target.closest('[data-pesanan-action]');
+    if (actionBtn) {
+        const act = actionBtn.dataset.pesananAction;
+        if (act === 'open-login') {
+            if (typeof openLoginModal === 'function') {
+                openLoginModal();
+            } else if (typeof showUserAlertModal === 'function') {
+                showUserAlertModal('Silakan log in melalui tombol masuk di menu atas.');
+            }
+            return;
+        }
+        if (act === 'pdf') {
+            unduhPdf(actionBtn.dataset.bookingNo, actionBtn);
+            return;
+        }
+        if (act === 'reschedule') {
+            let parsedDates = [];
+            try { parsedDates = JSON.parse(actionBtn.dataset.bookedDates || '[]'); } catch (err) {}
+            ajukanReschedule(
+                actionBtn.dataset.bookingNo,
+                Number(actionBtn.dataset.targetId || 0),
+                Number(actionBtn.dataset.bookingId || 0),
+                Number(actionBtn.dataset.malam || 1),
+                actionBtn.dataset.checkin || '',
+                actionBtn.dataset.isCorp === '1',
+                actionBtn.dataset.checkout || '',
+                parsedDates
+            );
+            return;
+        }
+    }
+
     const modal = document.getElementById('modalReschedule');
     if (modal && e.target === modal) {
         closeModalReschedule();
@@ -773,7 +803,7 @@ document.addEventListener('click', function(e) {
 @endpush
 
 @push('styles')
-<style>
+<style nonce="{{ $cspNonce ?? '' }}">
 .modal-overlay{
     position:fixed;inset:0;z-index:9999;
     background:rgba(0,0,0,.45);backdrop-filter:blur(6px);
@@ -828,5 +858,30 @@ document.addEventListener('click', function(e) {
     /* Modal Reschedule Fix */
     .modal-box { padding: 1.5rem 1rem 1.5rem !important; width: 96% !important; }
 }
+.pesanan-modal-box { max-width:480px; text-align:left; }
+.pesanan-modal-head { display:flex; align-items:center; gap:.75rem; margin-bottom:1.2rem; }
+.pesanan-modal-icon-circle { width:48px; height:48px; border-radius:50%; background:#fff7ed; display:flex; align-items:center; justify-content:center; }
+.pesanan-modal-title { margin-bottom:0; }
+.pesanan-modal-subtitle { font-size:.75rem; color:#999; margin-top:.15rem; }
+.pesanan-info-box { background:#fff7ed; border:1px solid #fde68a; border-radius:.6rem; padding:.75rem 1rem; margin-bottom:.85rem; font-size:.78rem; color:#92400e; display:flex; align-items:flex-start; gap:.5rem; }
+.pesanan-info-icon { flex-shrink:0; margin-top:1px; }
+.pesanan-date-wrap { margin-bottom:.75rem; position:relative; }
+.pesanan-date-label { font-size:.82rem; font-weight:700; color:#444; display:block; margin-bottom:.4rem; }
+.pesanan-required { color:#e53e3e; }
+.pesanan-date-input { width:100%; padding:.7rem .9rem; border:2px solid #ddd; border-radius:.6rem; font-size:.9rem; background:#fff; cursor:pointer; }
+.pesanan-loading-spinner { display:none; position:absolute; bottom:.7rem; right:1rem; }
+.pesanan-preview-box { display:none; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:.6rem; padding:.75rem 1rem; margin-bottom:1rem; }
+.pesanan-preview-title { font-size:.78rem; font-weight:700; color:#166534; margin-bottom:.3rem; }
+.pesanan-preview-text { font-size:.85rem; color:#333; }
+.pesanan-legend-row { display:flex; gap:1rem; margin-bottom:1rem; font-size:.75rem; justify-content:center; }
+.pesanan-legend-item { display:flex; align-items:center; gap:.3rem; }
+.pesanan-legend-dot { display:inline-block; width:12px; height:12px; border-radius:3px; }
+.pesanan-dot-weekday { background:#10b981; }
+.pesanan-dot-weekend { background:#f59e0b; }
+.pesanan-dot-highseason { background:#ef4444; }
+.pesanan-modal-actions { display:flex; gap:.75rem; justify-content:flex-end; margin-top:1.2rem; }
+.pesanan-btn-cancel { background:#e2e8f0; color:#475569; font-weight:bold; padding:.6rem 1.5rem; border-radius:.5rem; border:none; cursor:pointer; transition:.2s; font-size:.88rem; }
+.pesanan-btn-cancel:hover { background:#cbd5e1; }
+.pesanan-btn-submit { background:#e6a645; color:#fff; font-weight:bold; padding:.6rem 1.5rem; border-radius:.5rem; border:none; cursor:not-allowed; opacity:.5; transition:.2s; font-size:.88rem; }
 </style>
 @endpush

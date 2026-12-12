@@ -5,12 +5,11 @@
     aria-modal="true"
     aria-labelledby="userAlertTitle"
     aria-describedby="userAlertDesc"
-    onclick="if (event.target === this) closeUserAlertModal()"
 >
-    <div class="relative w-full max-w-md bg-[#fdf6e3] rounded-3xl shadow-2xl border border-amber-200/80 overflow-hidden" style="animation:modalUserAlertIn .2s cubic-bezier(.16,1,.3,1) forwards">
+    <div class="user-alert-card relative w-full max-w-md bg-[#fdf6e3] rounded-3xl shadow-2xl border border-amber-200/80 overflow-hidden">
         <div id="userAlertAccent" class="h-1.5 w-full bg-amber-600"></div>
         <button type="button"
-            onclick="closeUserAlertModal()"
+            data-close-user-alert="1"
             aria-label="Tutup peringatan"
             class="absolute top-3.5 right-3.5 p-2 rounded-xl text-stone-600 hover:bg-stone-200/70 hover:text-stone-900 transition cursor-pointer">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -26,7 +25,7 @@
             <div class="mt-6">
                 <button type="button"
                     id="userAlertConfirmBtn"
-                    onclick="closeUserAlertModal()"
+                    data-close-user-alert="1"
                     class="w-full min-h-[44px] py-2.5 px-6 rounded-xl text-sm font-bold text-[#fdf6e3] bg-[#2d4a2d] hover:bg-[#3d6b3d] transition shadow-md cursor-pointer">
                     Mengerti
                 </button>
@@ -34,13 +33,16 @@
         </div>
     </div>
 </div>
-<style>
+<style nonce="{{ $cspNonce ?? '' }}">
 @keyframes modalUserAlertIn {
     from { opacity: 0; transform: scale(.96) translateY(6px); }
     to { opacity: 1; transform: scale(1) translateY(0); }
 }
+.user-alert-card {
+    animation: modalUserAlertIn .2s cubic-bezier(.16,1,.3,1) forwards;
+}
 </style>
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 window.showUserAlertModal = function (opts) {
     const o = typeof opts === 'string' ? { message: opts } : (opts || {});
     const modal = document.getElementById('modalUserAlert');
@@ -62,4 +64,9 @@ window.showUserAlertModal = function (opts) {
 window.closeUserAlertModal = function () {
     document.getElementById('modalUserAlert')?.classList.add('hidden');
 };
+document.getElementById('modalUserAlert')?.addEventListener('click', function (e) {
+    if (e.target === this || e.target.closest('[data-close-user-alert]')) {
+        window.closeUserAlertModal();
+    }
+});
 </script>

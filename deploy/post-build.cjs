@@ -31,6 +31,12 @@ fs.copyFileSync(
     path.join(buildDir, '.htaccess')
 );
 
+// Copy .user.ini untuk menonaktifkan X-Powered-By di Hostinger PHP
+const userIniSrc = path.join(root, 'public', '.user.ini');
+if (fs.existsSync(userIniSrc)) {
+    fs.copyFileSync(userIniSrc, path.join(buildDir, '.user.ini'));
+}
+
 // ── Copy folder public/images ke public/build/images ──
 // Agar logo pembayaran, favicon, dll ikut tersalin ke public_html
 function copyDirRecursive(src, dest) {
@@ -84,10 +90,10 @@ if (fs.existsSync(faviconSrc)) {
     fs.copyFileSync(faviconSrc, path.join(buildDir, 'favicon.ico'));
 }
 
-// Copy clear-cache.php jika ada
-const clearCacheSrc = path.join(root, 'public', 'clear-cache.php');
-if (fs.existsSync(clearCacheSrc)) {
-    fs.copyFileSync(clearCacheSrc, path.join(buildDir, 'clear-cache.php'));
+// Hapus sisa clear-cache.php dari buildDir jika sebelumnya sempat tercopy
+const oldClearCacheBuild = path.join(buildDir, 'clear-cache.php');
+if (fs.existsSync(oldClearCacheBuild)) {
+    fs.unlinkSync(oldClearCacheBuild);
 }
 
 // Copy Service Worker & Admin PWA Manifest ke root build (untuk Hostinger public_html)

@@ -344,6 +344,15 @@ function initTentangTimeline() {
             window.scrollTo({ top: targetScrollY, behavior: 'smooth' });
         },
     };
+
+    container.querySelectorAll('[data-segment]').forEach((seg) => {
+        seg.addEventListener('click', () => {
+            const idx = Number.parseInt(seg.dataset.segment || '0', 10);
+            if (Number.isFinite(idx)) {
+                window._tentangTimeline?.jumpTo(idx);
+            }
+        });
+    });
 }
 
 function initJelajahiSlider() {

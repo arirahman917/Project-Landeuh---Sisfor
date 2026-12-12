@@ -31,7 +31,7 @@
         $backToOverviewUrl = route('reservasi.overview', ['id' => $bookingAkoId]);
     }
 @endphp
-<style>
+<style nonce="{{ $cspNonce ?? '' }}">
 .pay-page{background:#F8EDD8;min-height:100vh;position:relative;overflow-x:clip;width:100%;max-width:100vw}
 .pay-header{background:rgba(248,237,216,0.97);border-bottom:1px solid rgba(0,0,0,0.08);padding:0.75rem 1rem;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;transform:translateZ(0);will-change:transform}
 @media(min-width:768px){.pay-header{padding:1rem 1.5rem}}
@@ -72,6 +72,7 @@
 .pay-method-header input[type="radio"]{accent-color:#3a523a;width:16px;height:16px;cursor:pointer;flex-shrink:0}
 .pay-method-header .logos{display:flex;gap:0.5rem;align-items:center;justify-content:flex-end;flex-shrink:0;width:clamp(84px, 25vw, 114px)}
 .pay-method-header .logos img{height:var(--logo-h, clamp(17px, 4vw, 22px));width:auto;max-width:100%;object-fit:contain;object-position:right center;display:block}
+.pay-method-header .logos img.pay-logo-direct-17-21{height:clamp(17px, 4vw, 21px)}
 .pay-method-content{display:none;padding:0 1rem 1rem 1rem}
 .pay-method-row.open .accordion-content{display:block}
 .pay-method-row.selected .direct-content{display:block}
@@ -80,6 +81,10 @@
 .pay-radio input[type=radio]{accent-color:#3a523a;margin-right:0.2rem;flex-shrink:0}
 .pay-radio .logo-wrapper{display:flex;justify-content:flex-end;align-items:center;flex-shrink:0;width:clamp(84px, 25vw, 114px);overflow:hidden}
 .pay-radio img{height:var(--logo-h, clamp(18px, 4.2vw, 22px));width:auto;max-width:100%;object-fit:contain;object-position:right center;display:block}
+.pay-radio img.pay-logo-19-24{height:clamp(19px, 4.2vw, 24px)}
+.pay-radio img.pay-logo-17-21{height:clamp(17px, 4.2vw, 21px)}
+.pay-radio img.pay-logo-16-20{height:clamp(16px, 4.2vw, 20px)}
+.pay-radio img.pay-logo-18-22{height:clamp(18px, 4.2vw, 22px)}
 .method-label-col{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:0.55rem;row-gap:0.15rem;flex:1;min-width:0}
 .method-label-col label{display:block;font-size:clamp(0.84rem, 2.5vw, 0.92rem);font-weight:600;color:#1f2937;cursor:pointer;line-height:1.28;white-space:normal;word-break:break-word;max-width:100%}
 .method-subtitle{flex-basis:100%;font-size:clamp(0.7rem, 2.2vw, 0.76rem);font-weight:400;color:#554f44;line-height:1.3}
@@ -144,6 +149,11 @@
     .pay-grid{flex-direction:column!important;align-items:stretch!important;width:100%!important;gap:0!important}
     .pay-grid-left, .pay-sidebar{width:100%!important;min-width:0!important;max-width:100%!important;position:static!important}
 }
+.pay-step-item{display:flex;align-items:center;gap:0.35rem}
+.pay-grid-flex{display:flex;gap:1.5rem;align-items:flex-start;width:100%}
+.pay-sidebar-right{text-align:right}
+.pay-sidebar-row{justify-content:flex-end;align-items:center;gap:0.4rem}
+.pay-loader-ico{font-size:3rem;margin-bottom:1rem}
 </style>
 
 <div class="pay-page">
@@ -157,9 +167,9 @@
             <div class="pay-header-title-desk" id="dynJudulDesk">{{ $bookingJudul }}</div>
         </div>
         <div class="pay-steps shrink-0">
-            <div style="display:flex;align-items:center;gap:0.35rem"><div class="num done">1</div> Review</div>
+            <div class="pay-step-item"><div class="num done">1</div> Review</div>
             <div class="line"></div>
-            <div style="display:flex;align-items:center;gap:0.35rem"><div class="num active">2</div> Bayar</div>
+            <div class="pay-step-item"><div class="num active">2</div> Bayar</div>
         </div>
     </div>
 
@@ -171,7 +181,7 @@
     <div class="max-w-7xl mx-auto px-4 py-1 relative z-10">
         <a href="{{ $backToOverviewUrl }}" id="btnBackToOverview" class="pay-back">← Kembali</a>
 
-        <div class="pay-grid" style="display:flex;gap:1.5rem;align-items:flex-start;width:100%">
+        <div class="pay-grid pay-grid-flex">
             {{-- LEFT --}}
             <div class="pay-grid-left">
                 @php
@@ -203,7 +213,7 @@
                     @foreach($methods as $m)
                     @if($m['type'] === 'accordion')
                     <div class="pay-method-row {{ !empty($m['open']) ? 'open' : '' }}" id="row-{{$m['key']}}">
-                        <div class="pay-method-header" onclick="toggleAccordion('{{$m['key']}}')">
+                        <div class="pay-method-header" data-accordion-key="{{$m['key']}}">
                             <span>{{$m['title']}}</span>
                             <svg class="chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
                         </div>
@@ -213,6 +223,7 @@
                                 @php
                                     $elig = $methodEligibility[$item['val']] ?? ['eligible' => true, 'min_amount' => 1, 'max_amount' => null, 'soft_max_amount' => null, 'reason' => null, 'helper_note' => null];
                                     $isDisabled = empty($elig['eligible']);
+                                    $logoCls = 'pay-logo-' . $item['minH'] . '-' . $item['maxH'];
                                 @endphp
                                 <div class="pay-radio {{ $isDisabled ? 'is-disabled' : '' }}"
                                      data-method-row="{{ $item['val'] }}"
@@ -220,20 +231,19 @@
                                      data-max-amount="{{ $elig['max_amount'] ?? '' }}"
                                      data-soft-max-amount="{{ $elig['soft_max_amount'] ?? '' }}"
                                      aria-disabled="{{ $isDisabled ? 'true' : 'false' }}"
-                                     onclick="selectPaymentOption(this)">
+                                     data-pay-option="1">
                                     <input type="radio"
                                            name="paymentMethod"
                                            value="{{$item['val']}}"
                                            id="radio-{{Str::slug($item['val'])}}"
-                                           {{ $isDisabled ? 'disabled' : '' }}
-                                           onchange="handlePaymentChange(this)">
+                                           {{ $isDisabled ? 'disabled' : '' }}>
                                     <div class="method-label-col">
-                                        <label for="radio-{{Str::slug($item['val'])}}" onclick="event.stopPropagation()">{{$item['val']}}</label>
+                                        <label for="radio-{{Str::slug($item['val'])}}">{{$item['val']}}</label>
                                         <div class="method-limit-status">@if($isDisabled && !empty($elig['reason']))<span class="method-limit-badge">{{ $elig['reason'] }}</span>@elseif(!empty($elig['helper_note']))<span class="method-soft-note">{{ $elig['helper_note'] }}</span>@endif</div>
                                     </div>
                                     <div class="logo-wrapper">
                                         @php $logoPath = 'images/partner-pembayaran/'.$item['logo']; @endphp
-                                        <img src="{{ asset($logoPath) }}?v={{ @filemtime(public_path($logoPath)) ?: '20261207' }}" onerror="this.style.display='none'" alt="{{$item['val']}}" style="--logo-h: clamp({{$item['minH']}}px, 4.2vw, {{$item['maxH']}}px);">
+                                        <img src="{{ asset($logoPath) }}?v={{ @filemtime(public_path($logoPath)) ?: '20261207' }}" class="{{ $logoCls }} pay-logo-img" alt="{{$item['val']}}">
                                     </div>
                                 </div>
                                 @endforeach
@@ -252,16 +262,15 @@
                          data-max-amount="{{ $elig['max_amount'] ?? '' }}"
                          data-soft-max-amount="{{ $elig['soft_max_amount'] ?? '' }}"
                          aria-disabled="{{ $isDisabled ? 'true' : 'false' }}">
-                        <div class="pay-method-header" onclick="selectPaymentOption(this)">
+                        <div class="pay-method-header" data-pay-option="1">
                             <div class="radio-left">
                                 <input type="radio"
                                        name="paymentMethod"
                                        value="{{$m['title']}}"
                                        id="radio-{{$m['key']}}"
-                                       {{ $isDisabled ? 'disabled' : '' }}
-                                       onchange="handlePaymentChange(this)">
+                                       {{ $isDisabled ? 'disabled' : '' }}>
                                 <div class="method-label-col">
-                                    <label for="radio-{{$m['key']}}" onclick="event.stopPropagation()">{{$m['title']}}</label>
+                                    <label for="radio-{{$m['key']}}">{{$m['title']}}</label>
                                     <div class="method-limit-status">@if($isDisabled && !empty($elig['reason']))<span class="method-limit-badge">{{ $elig['reason'] }}</span>@elseif(!empty($elig['helper_note']))<span class="method-soft-note">{{ $elig['helper_note'] }}</span>@endif</div>
                                     @if(!($isDisabled && !empty($elig['reason'])) && !empty($m['subtitle']))
                                         <span class="method-subtitle">{{ $m['subtitle'] }}</span>
@@ -271,8 +280,11 @@
                             <div class="logos" id="logos-{{$m['key']}}">
                                 @if(!empty($m['logos']))
                                     @foreach($m['logos'] as $logo)
-                                        @php $logoPath = 'images/partner-pembayaran/'.$logo['file']; @endphp
-                                        <img src="{{ asset($logoPath) }}?v={{ @filemtime(public_path($logoPath)) ?: '20261207' }}" onerror="this.style.display='none'" alt="{{$m['title']}}" style="--logo-h: clamp({{$logo['minH']}}px, 4vw, {{$logo['maxH']}}px);">
+                                        @php
+                                            $logoPath = 'images/partner-pembayaran/'.$logo['file'];
+                                            $directCls = 'pay-logo-direct-' . $logo['minH'] . '-' . $logo['maxH'];
+                                        @endphp
+                                        <img src="{{ asset($logoPath) }}?v={{ @filemtime(public_path($logoPath)) ?: '20261207' }}" class="{{ $directCls }} pay-logo-img" alt="{{$m['title']}}">
                                     @endforeach
                                 @endif
                             </div>
@@ -349,9 +361,9 @@
                                 </div>
                             </div>
                         </div>
-                        <div style="text-align:right">
+                        <div class="pay-sidebar-right">
                             <div class="title">Nama Tamu:</div>
-                            <div class="row" style="justify-content:flex-end;align-items:center;gap:0.4rem">
+                            <div class="row pay-sidebar-row">
                                 <div class="details">
                                     <div id="dynTamu">M. Akbar R.</div>
                                 </div>
@@ -366,7 +378,7 @@
                         <div class="pay-with">Bayar dengan <strong id="selectedMethod">metode?</strong></div>
                         <div class="pay-amount" id="dynTotalHarga">IDR 1.475.000</div>
                     </div>
-                    <button class="pay-btn" onclick="processPayment()">Bayar</button>
+                    <button type="button" id="btnProcessPayment" class="pay-btn">Bayar</button>
                 </div>
             </div>
         </div>
@@ -374,13 +386,13 @@
 </div>
 
 @push('scripts')
-<script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+<script src="{{ asset('vendor/iconify/iconify-icon.min.js') }}"></script>
 <script src="{{ asset('js/akomodasi-data.js') }}"></script>
-<script type="text/javascript" src="{{ $snapScriptUrl }}" data-client-key="{{ $midtransClientKey }}"></script>
+<script type="text/javascript" src="{{ $snapScriptUrl }}" data-client-key="{{ $midtransClientKey }}" nonce="{{ $cspNonce ?? '' }}"></script>
 @if($midtransIsProd && !empty($midtransClientKey))
-<script id="midtrans-script" type="text/javascript" src="{{ $threeDsScriptUrl }}" data-environment="production" data-client-key="{{ $midtransClientKey }}"></script>
+<script id="midtrans-script" type="text/javascript" src="{{ $threeDsScriptUrl }}" data-environment="production" data-client-key="{{ $midtransClientKey }}" nonce="{{ $cspNonce ?? '' }}"></script>
 @endif
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 function toggleAccordion(key) {
     const row = document.getElementById('row-' + key);
     row.classList.toggle('open');
@@ -399,7 +411,7 @@ function handlePaymentChange(radio) {
         return;
     }
 
-    // Update teks kanan
+    // Sync teks kanan
     document.getElementById('selectedMethod').textContent = radio.value;
 
     // Hapus status selected dari semua row direct
@@ -556,6 +568,7 @@ function processPayment() {
 
         const newScript = document.createElement('script');
         newScript.src = targetScriptSrc;
+        newScript.nonce = @json($cspNonce ?? '');
         if (clientKey) newScript.setAttribute('data-client-key', clientKey);
         newScript.onload = launchModal;
         newScript.onerror = function() {
@@ -704,7 +717,7 @@ function processPayment() {
     submitMidtransCharge(null);
 }
 
-// Fungsi untuk update status ke backend ketika Midtrans selesai
+// Kirim pembaruan status ke backend ketika Midtrans selesai
 function updateBookingStatus(bookingNo, status, method, result) {
     // Tampilkan loading overlay
     let overlay = document.createElement('div');
@@ -721,7 +734,7 @@ function updateBookingStatus(bookingNo, status, method, result) {
     overlay.style.justifyContent = 'center';
     overlay.style.alignItems = 'center';
     overlay.innerHTML = `
-        <iconify-icon icon="lucide:loader-2" class="animate-spin text-green-700" style="font-size: 3rem; margin-bottom: 1rem;"></iconify-icon>
+        <iconify-icon icon="lucide:loader-2" class="animate-spin text-green-700 pay-loader-ico"></iconify-icon>
         <h2 class="text-xl font-bold text-gray-800">Memverifikasi Pembayaran...</h2>
         <p class="text-gray-500 mt-2 text-center px-4">Mohon tunggu sebentar, kami sedang memproses pesanan Anda dan mengirimkan E-Invoice.</p>
     `;
@@ -856,7 +869,7 @@ function updateBookingStatus(bookingNo, status, method, result) {
         }
     }
     
-    // Load dynamic user data from sessionStorage
+    // Muat data sesi pemesan dari sessionStorage
     const dJudul = sessionStorage.getItem('res_judul');
     const dNama = sessionStorage.getItem('res_nama');
     const dHp = sessionStorage.getItem('res_hp');
@@ -936,6 +949,40 @@ function updateBookingStatus(bookingNo, status, method, result) {
                 }
             });
         }
+    }
+
+    document.querySelectorAll('.pay-logo-img').forEach(function(img) {
+        if (img.complete && img.naturalWidth === 0) {
+            img.style.display = 'none';
+        } else {
+            img.addEventListener('error', function() {
+                img.style.display = 'none';
+            });
+        }
+    });
+
+    document.querySelectorAll('[data-accordion-key]').forEach(function(header) {
+        header.addEventListener('click', function() {
+            toggleAccordion(header.getAttribute('data-accordion-key'));
+        });
+    });
+
+    document.querySelectorAll('[data-pay-option]').forEach(function(container) {
+        container.addEventListener('click', function(e) {
+            if (e.target.closest('label, input[type="radio"]')) return;
+            selectPaymentOption(container);
+        });
+    });
+
+    document.querySelectorAll('input[name="paymentMethod"]').forEach(function(radio) {
+        radio.addEventListener('change', function() {
+            handlePaymentChange(radio);
+        });
+    });
+
+    const btnProcess = document.getElementById('btnProcessPayment');
+    if (btnProcess) {
+        btnProcess.addEventListener('click', processPayment);
     }
 
 })();

@@ -126,7 +126,7 @@
     <div class="hidden lg:block lg:flex-1"></div>
 
     {{-- Cetak Laporan PDF (full width di mobile sejajar Search) --}}
-    <button onclick="openModalCetakPdfPesanan()"
+    <button type="button" id="btnOpenCetakPdfPesanan"
         class="w-full lg:w-auto flex items-center justify-center gap-2 px-5 py-2.5 min-h-[42px] rounded-xl font-bold text-sm text-[#fdf6e3]
                bg-gradient-to-r from-[#2d4a2d] to-[#3d6b3d] hover:from-[#3d6b3d] hover:to-[#4a824a]
                shadow-lg shadow-green-900/20 transition-all active:scale-[0.98] whitespace-nowrap cursor-pointer">
@@ -150,7 +150,9 @@
                     <th class="px-3 py-3.5 text-left font-bold text-stone-700 text-xs uppercase tracking-wider min-w-[180px]">Check-in dan Check-out</th>
                     <th class="px-3 py-3.5 text-left font-bold text-stone-700 text-xs uppercase tracking-wider">
                         <div class="flex items-center gap-1">
-                            <iconify-icon icon="lucide:info" class="text-stone-400 hover:text-amber-500 cursor-pointer text-sm transition-colors" onclick="showModalInfoTambahan()"></iconify-icon>
+                            <button type="button" id="btnShowInfoTambahan" aria-label="Info Tambahan Orang" class="inline-flex items-center justify-center p-0.5 rounded text-stone-400 hover:text-amber-500 transition-colors cursor-pointer">
+                                <iconify-icon icon="lucide:info" class="text-sm"></iconify-icon>
+                            </button>
                             Tambahan Orang
                         </div>
                     </th>
@@ -189,13 +191,13 @@
             • <strong>Dewasa:</strong> Dewasa (di atas 17 tahun)
         </p>
         <div class="flex justify-end">
-            <button onclick="closeModalInfoTambahan()" class="px-4 py-2 rounded-lg text-sm font-bold bg-stone-100 text-stone-600 hover:bg-stone-200 transition">Mengerti</button>
+            <button type="button" id="btnCloseInfoTambahan" class="px-4 py-2 rounded-lg text-sm font-bold bg-stone-100 text-stone-600 hover:bg-stone-200 transition">Mengerti</button>
         </div>
     </div>
 </div>
 
 {{-- ── MODAL CETAK PDF PESANAN ─────────────────────────────────── --}}
-<div id="modalCetakPdfPesanan" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm hidden" onclick="if(event.target===this) closeModalCetakPdfPesanan()">
+<div id="modalCetakPdfPesanan" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm hidden">
     <div class="bg-[#fdf6e3] rounded-3xl shadow-2xl border border-amber-200/60 overflow-hidden w-full max-w-sm animate-[modalIn_0.25s_ease-out_forwards]">
         <div class="h-1.5 w-full bg-gradient-to-r from-amber-400 via-yellow-500 to-amber-600"></div>
         <div class="p-5 sm:p-6">
@@ -206,7 +208,7 @@
                     </div>
                     <h3 class="text-lg font-bold text-stone-800">Cetak Laporan PDF</h3>
                 </div>
-                <button type="button" onclick="closeModalCetakPdfPesanan()" aria-label="Tutup modal cetak PDF"
+                <button type="button" id="btnCloseCetakPdfPesananTop" aria-label="Tutup modal cetak PDF"
                     class="p-1.5 rounded-xl text-stone-500 hover:bg-stone-200/60 hover:text-stone-800 transition cursor-pointer">
                     <iconify-icon icon="lucide:x" class="text-lg"></iconify-icon>
                 </button>
@@ -258,8 +260,8 @@
                 </div>
             </div>
             <div class="flex justify-end gap-2.5 pt-3 border-t border-amber-200/50">
-                <button type="button" onclick="closeModalCetakPdfPesanan()" class="min-h-[42px] px-5 py-2 rounded-xl text-sm font-semibold text-stone-700 bg-stone-200/80 hover:bg-stone-300/80 transition cursor-pointer">Batal</button>
-                <button type="button" onclick="prosesCetakPdfPesanan()" class="min-h-[42px] px-5 py-2 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-[#2d4a2d] to-[#3d6b3d] hover:from-[#3d6b3d] hover:to-[#4a824a] shadow transition flex items-center gap-2 cursor-pointer">
+                <button type="button" id="btnCancelCetakPdfPesanan" class="min-h-[42px] px-5 py-2 rounded-xl text-sm font-semibold text-stone-700 bg-stone-200/80 hover:bg-stone-300/80 transition cursor-pointer">Batal</button>
+                <button type="button" id="btnSubmitCetakPdfPesanan" class="min-h-[42px] px-5 py-2 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-[#2d4a2d] to-[#3d6b3d] hover:from-[#3d6b3d] hover:to-[#4a824a] shadow transition flex items-center gap-2 cursor-pointer">
                     <iconify-icon icon="lucide:printer" class="text-sm"></iconify-icon> Cetak
                 </button>
             </div>
@@ -268,7 +270,7 @@
 </div>
 
 @push('scripts')
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 (function(){
     // ── Data dari Database ─────────────────────────────────────
     const PESANAN_DATA = @json($formattedBookings);
@@ -392,7 +394,7 @@
                 </td>
                 <td class="px-3 py-3 text-center">${statusBadge(p.status)}</td>
                 <td class="px-3 py-3 text-center">
-                    <button onclick="hapusPesanan(${p.id}, '${p.noPesanan}')"
+                    <button type="button" data-psn-delete="${p.id}" data-psn-no="${p.noPesanan}"
                         class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-red-500 hover:text-white hover:bg-red-500 bg-red-50 transition border border-red-200 shadow-2xs cursor-pointer"
                         title="Hapus Pesanan">
                         <iconify-icon icon="lucide:trash-2" class="text-sm"></iconify-icon>
@@ -417,23 +419,23 @@
         if (totalPages <= 1) { el.innerHTML = ''; kWrap.innerHTML = ''; nWrap.innerHTML = ''; return; }
 
         kWrap.innerHTML = currentPage === 1
-            ? '<div style="width:90px"></div>'
-            : `<button onclick="psnNav(${currentPage-1})" class="bg-[#3a523a] hover:bg-[#2c402c] text-white text-xs font-semibold px-4 py-2 rounded-full transition shadow">Kembali</button>`;
+            ? '<div class="w-[90px]"></div>'
+            : `<button type="button" data-psn-nav="${currentPage - 1}" class="bg-[#3a523a] hover:bg-[#2c402c] text-white text-xs font-semibold px-4 py-2 rounded-full transition shadow">Kembali</button>`;
 
-        let nums = `<button onclick="psnNav(${currentPage-1})" class="px-2 py-1 text-stone-500 hover:text-stone-800 transition text-lg" ${currentPage===1?'disabled style="opacity:0.3"':''}>‹</button>`;
+        let nums = `<button type="button" data-psn-nav="${currentPage - 1}" class="px-2 py-1 text-stone-500 hover:text-stone-800 transition text-lg ${currentPage===1?'opacity-30':''}" ${currentPage===1?'disabled':''}>‹</button>`;
         for (let i = 1; i <= totalPages; i++) {
             if (totalPages > 7 && i > 3 && i < totalPages - 1 && Math.abs(i - currentPage) > 1) {
                 if (i === 4) nums += '<span class="px-1 text-stone-400">…</span>';
                 continue;
             }
-            nums += `<button onclick="psnNav(${i})" class="w-8 h-8 rounded-lg text-sm font-bold transition ${i===currentPage?'bg-[#3a523a] text-white shadow':'text-stone-700 hover:bg-amber-100'}">${i}</button>`;
+            nums += `<button type="button" data-psn-nav="${i}" class="w-8 h-8 rounded-lg text-sm font-bold transition ${i===currentPage?'bg-[#3a523a] text-white shadow':'text-stone-700 hover:bg-amber-100'}">${i}</button>`;
         }
-        nums += `<button onclick="psnNav(${currentPage+1})" class="px-2 py-1 text-stone-500 hover:text-stone-800 transition text-lg" ${currentPage===totalPages?'disabled style="opacity:0.3"':''}>›</button>`;
+        nums += `<button type="button" data-psn-nav="${currentPage + 1}" class="px-2 py-1 text-stone-500 hover:text-stone-800 transition text-lg ${currentPage===totalPages?'opacity-30':''}" ${currentPage===totalPages?'disabled':''}>›</button>`;
         el.innerHTML = nums;
 
         nWrap.innerHTML = currentPage === totalPages
-            ? '<div style="width:100px"></div>'
-            : `<button onclick="psnNav(${currentPage+1})" class="bg-[#3a523a] hover:bg-[#2c402c] text-white text-xs font-semibold px-4 py-2 rounded-full transition shadow">Selanjutnya</button>`;
+            ? '<div class="w-[100px]"></div>'
+            : `<button type="button" data-psn-nav="${currentPage + 1}" class="bg-[#3a523a] hover:bg-[#2c402c] text-white text-xs font-semibold px-4 py-2 rounded-full transition shadow">Selanjutnya</button>`;
     }
 
     window.psnNav = function(page) {
@@ -607,7 +609,7 @@
                 <td>${p.namaTamu}</td><td>${p.akomodasi}</td>
                 <td>${p.malam} mlm</td><td>${scheduleTxt}</td>
                 <td>${p.tanggalDipesan}</td>
-                <td style="text-align:right">${fmt(p.total)}</td><td>${p.metode}</td>
+                <td class="num-col">${fmt(p.total)}</td><td>${p.metode}</td>
                 <td>${displayStatus}</td>
             </tr>`;
         }).join('');
@@ -616,23 +618,10 @@
         const totalOmset = dataToPrint.reduce((sum, p) => sum + Number(p.total), 0);
 
         const w = window.open('','_blank');
-        w.document.write(`<html><head><title>Laporan Pesanan</title>
-        <style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:Arial,sans-serif;padding:1.5rem}
-        .header-container{display:flex;align-items:center;margin-bottom:1.5rem;border-bottom:2px solid #3a523a;padding-bottom:1rem}
-        .logo{width:80px;height:auto;margin-right:1.5rem}
-        .header-text h2{font-size:1.3rem;color:#1a1a1a;margin-bottom:0.25rem;text-transform:uppercase;letter-spacing:0.5px}
-        .header-text h3{font-size:1.1rem;color:#3a523a;margin-bottom:0.75rem;font-weight:600}
-        .header-text p{font-size:0.85rem;color:#444;margin-bottom:0.15rem}
-        table{width:100%;border-collapse:collapse;font-size:0.7rem}
-        th,td{border:1px solid #ccc;padding:4px 6px;text-align:left}
-        th{background:#3a523a;color:#fff}tr:nth-child(even){background:#f9f3e8}
-        .omset-box{margin-top:1rem;padding:10px 14px;border:2px solid #3a523a;border-radius:8px;display:flex;justify-content:space-between;align-items:center;font-size:0.85rem}
-        .omset-label{font-weight:bold;color:#3a523a}
-        .omset-value{font-weight:bold;font-size:1rem;color:#1a1a1a}
-        @media print{body{padding:0.5rem}}</style></head>
+        w.document.write(`<!DOCTYPE html><html><head><title>Laporan Pesanan</title></head>
         <body>
         <div class="header-container">
-            <img src="${window.location.origin}/images/logo-landeuh.png" class="logo" alt="Logo" onload="window.print()" onerror="window.print()">
+            <img id="printLogoImg" src="${window.location.origin}/images/logo-landeuh.png" class="logo" alt="Logo">
             <div class="header-text">
                 <h2>LAPORAN DATA PESANAN</h2>
                 <h3>Landeuh Riverside Camp</h3>
@@ -648,6 +637,31 @@
         </div>
         </body></html>`);
         w.document.close();
+        const printStyle = w.document.createElement('style');
+        const activeNonce = @json($cspNonce ?? '');
+        if (activeNonce) printStyle.setAttribute('nonce', activeNonce);
+        printStyle.textContent = `*{margin:0;padding:0;box-sizing:border-box}body{font-family:Arial,sans-serif;padding:1.5rem}
+        .header-container{display:flex;align-items:center;margin-bottom:1.5rem;border-bottom:2px solid #3a523a;padding-bottom:1rem}
+        .logo{width:80px;height:auto;margin-right:1.5rem}
+        .header-text h2{font-size:1.3rem;color:#1a1a1a;margin-bottom:0.25rem;text-transform:uppercase;letter-spacing:0.5px}
+        .header-text h3{font-size:1.1rem;color:#3a523a;margin-bottom:0.75rem;font-weight:600}
+        .header-text p{font-size:0.85rem;color:#444;margin-bottom:0.15rem}
+        table{width:100%;border-collapse:collapse;font-size:0.7rem}
+        th,td{border:1px solid #ccc;padding:4px 6px;text-align:left}
+        td.num-col{text-align:right}
+        th{background:#3a523a;color:#fff}tr:nth-child(even){background:#f9f3e8}
+        .omset-box{margin-top:1rem;padding:10px 14px;border:2px solid #3a523a;border-radius:8px;display:flex;justify-content:space-between;align-items:center;font-size:0.85rem}
+        .omset-label{font-weight:bold;color:#3a523a}
+        .omset-value{font-weight:bold;font-size:1rem;color:#1a1a1a}
+        @media print{body{padding:0.5rem}}`;
+        w.document.head.appendChild(printStyle);
+        const logoImg = w.document.getElementById('printLogoImg');
+        if (logoImg && !logoImg.complete) {
+            logoImg.addEventListener('load', () => w.print(), { once: true });
+            logoImg.addEventListener('error', () => w.print(), { once: true });
+        } else {
+            w.print();
+        }
         
         // Log activity cetak PDF
         fetch('/admin/pesanan/log-cetak', {
@@ -698,6 +712,35 @@
             alert('Terjadi kesalahan jaringan.');
         }
     };
+
+    document.getElementById('btnOpenCetakPdfPesanan')?.addEventListener('click', openModalCetakPdfPesanan);
+    document.getElementById('btnShowInfoTambahan')?.addEventListener('click', showModalInfoTambahan);
+    document.getElementById('btnCloseInfoTambahan')?.addEventListener('click', closeModalInfoTambahan);
+    document.getElementById('modalCetakPdfPesanan')?.addEventListener('click', function(e) {
+        if (e.target === this) closeModalCetakPdfPesanan();
+    });
+    document.getElementById('btnCloseCetakPdfPesananTop')?.addEventListener('click', closeModalCetakPdfPesanan);
+    document.getElementById('btnCancelCetakPdfPesanan')?.addEventListener('click', closeModalCetakPdfPesanan);
+    document.getElementById('btnSubmitCetakPdfPesanan')?.addEventListener('click', prosesCetakPdfPesanan);
+
+    document.getElementById('pesananBody')?.addEventListener('click', function(e) {
+        const delBtn = e.target.closest('[data-psn-delete]');
+        if (delBtn) {
+            hapusPesanan(
+                Number(delBtn.getAttribute('data-psn-delete')),
+                delBtn.getAttribute('data-psn-no') || ''
+            );
+        }
+    });
+
+    ['btnKembaliPsn', 'pesananPagination', 'btnNextPsn'].forEach(containerId => {
+        document.getElementById(containerId)?.addEventListener('click', function(e) {
+            const navBtn = e.target.closest('[data-psn-nav]');
+            if (navBtn && !navBtn.disabled) {
+                psnNav(Number(navBtn.getAttribute('data-psn-nav')));
+            }
+        });
+    });
 
     render();
 })();

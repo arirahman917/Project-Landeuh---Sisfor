@@ -6,14 +6,14 @@
     aria-labelledby="modalLiburkanPaketTitle"
 >
     <div class="relative w-full max-w-2xl bg-[#fdf6e3] rounded-2xl sm:rounded-3xl shadow-2xl border border-amber-200/60 overflow-hidden
-                animate-[modalIn_0.25s_ease-out_forwards] max-h-[92dvh] flex flex-col" style="font-family:'Georgia',serif;">
+                animate-[modalIn_0.25s_ease-out_forwards] max-h-[92dvh] flex flex-col corp-modal-serif">
         <div class="h-1 w-full shrink-0 bg-red-500"></div>
         <div class="shrink-0 flex items-start sm:items-center justify-between gap-3 px-5 sm:px-8 pt-5 sm:pt-7 pb-3.5 border-b border-amber-200/50">
             <div>
                 <h2 id="modalLiburkanPaketTitle" class="text-lg sm:text-xl font-bold text-stone-900 tracking-tight">Liburkan Paket (Blokir Tanggal)</h2>
                 <p class="text-xs text-stone-600 mt-0.5 font-sans">Tentukan paket corporate dan tanggal yang ingin diliburkan</p>
             </div>
-            <button type="button" onclick="closeLiburPaketModal()"
+            <button type="button" id="btnCloseLiburPaketTop"
                 aria-label="Tutup modal liburkan paket"
                 class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-stone-600 hover:bg-stone-200/70 hover:text-stone-900 transition shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2d4a2d]">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -72,16 +72,16 @@
 
         {{-- Footer Actions --}}
         <div class="shrink-0 flex flex-wrap items-center justify-end gap-3 px-5 sm:px-8 pb-5 sm:pb-6 pt-3.5 border-t border-amber-200/60 bg-[#fdf6e3] font-sans">
-            <button type="button" onclick="closeLiburPaketModal()"
+            <button type="button" id="btnCancelLiburPaket"
                 class="min-h-[44px] px-5 sm:px-6 py-2.5 rounded-full text-sm font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-600">Batal</button>
             
-            <button type="button" id="btnSaveLiburPaket" onclick="submitLiburPaket()"
+            <button type="button" id="btnSaveLiburPaket"
                 class="min-h-[44px] px-6 sm:px-8 py-2.5 rounded-full text-sm font-bold text-white bg-gradient-to-r from-red-600 to-red-700
                        hover:from-red-700 hover:to-red-800 shadow-lg shadow-red-900/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700">
                 <iconify-icon icon="lucide:check" class="text-base" aria-hidden="true"></iconify-icon> Terapkan Libur
             </button>
 
-            <button type="button" id="btnSaveAfterLiburPaketConflictsCleared" onclick="submitLiburPaket()" class="hidden min-h-[44px] px-6 sm:px-8 py-2.5 rounded-full text-sm font-bold text-white bg-green-700 hover:bg-green-800 transition-all shadow-md active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-800">
+            <button type="button" id="btnSaveAfterLiburPaketConflictsCleared" class="hidden min-h-[44px] px-6 sm:px-8 py-2.5 rounded-full text-sm font-bold text-white bg-green-700 hover:bg-green-800 transition-all shadow-md active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-800">
                 Konflik Bersih, Simpan Libur
             </button>
         </div>
@@ -95,12 +95,10 @@
     aria-modal="true"
     aria-labelledby="liburPaketAlertTitle"
     aria-describedby="liburPaketAlertMsg"
-    onclick="if(event.target===this) closeLiburPaketAlert()"
 >
     <div id="liburPaketAlertBox"
          class="relative w-full max-w-sm mx-4 bg-[#fdf6e3] rounded-3xl shadow-2xl border border-amber-200/70 overflow-hidden
-                animate-[modalIn_0.22s_ease-out_forwards]"
-         style="font-family:'Georgia',serif;">
+                animate-[modalIn_0.22s_ease-out_forwards] corp-modal-serif">
         {{-- Top gradient accent bar --}}
         <div id="liburPaketAlertBar" class="h-1.5 w-full bg-gradient-to-r from-amber-400 via-orange-500 to-red-500"></div>
 
@@ -117,7 +115,7 @@
                 Mohon lengkapi semua data yang diperlukan sebelum menerapkan libur.
             </p>
 
-            <button type="button" id="btnCloseLiburPaketAlert" onclick="closeLiburPaketAlert()"
+            <button type="button" id="btnCloseLiburPaketAlert"
                 class="w-full px-6 py-2.5 rounded-full text-sm font-bold text-[#fdf6e3]
                        bg-gradient-to-r from-[#2d4a2d] to-[#3d6b3d] hover:from-[#3d6b3d] hover:to-[#4a824a]
                        shadow-lg shadow-green-900/20 transition-all active:scale-[0.98]
@@ -129,7 +127,7 @@
     </div>
 </div>
 
-<style>
+<style nonce="{{ $cspNonce ?? '' }}">
 @keyframes modalIn {
     from { opacity: 0; transform: scale(0.94) translateY(8px); }
     to   { opacity: 1; transform: scale(1) translateY(0); }

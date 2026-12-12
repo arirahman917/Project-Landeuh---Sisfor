@@ -8,8 +8,7 @@
     class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm hidden"
 >
     <div class="relative w-full max-w-sm mx-4 bg-[#fdf6e3] rounded-3xl shadow-2xl border border-red-200/60 overflow-hidden
-                animate-[modalIn_0.25s_ease-out_forwards]"
-         style="font-family:'Georgia',serif;"
+                animate-[modalIn_0.25s_ease-out_forwards] unit-modal-serif"
     >
         {{-- Accent bar --}}
         <div class="h-1 w-full bg-gradient-to-r from-red-500 via-rose-500 to-red-600"></div>
@@ -28,11 +27,11 @@
             <input type="hidden" id="deleteKamarId">
 
             <div class="flex items-center justify-center gap-3">
-                <button onclick="closeDeleteModal()"
+                <button type="button" id="btnCancelDeleteKamar"
                     class="px-5 py-2.5 rounded-xl text-sm font-semibold text-stone-600 bg-stone-100 hover:bg-stone-200 transition">
                     Batal
                 </button>
-                <button onclick="submitDeleteKamar()"
+                <button type="button" id="btnConfirmDeleteKamar"
                     class="px-5 py-2.5 rounded-xl text-sm font-bold text-white
                            bg-gradient-to-r from-red-500 to-red-600
                            hover:from-red-600 hover:to-red-700
@@ -45,7 +44,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
     window.openDeleteModal = function(id, nama) {
         document.getElementById('deleteKamarId').value = id;
         document.getElementById('deleteKamarName').innerText = nama || 'kamar ini';
@@ -63,4 +62,7 @@
         closeDeleteModal();
         performDelete(id);
     };
+
+    document.getElementById('btnCancelDeleteKamar')?.addEventListener('click', window.closeDeleteModal);
+    document.getElementById('btnConfirmDeleteKamar')?.addEventListener('click', window.submitDeleteKamar);
 </script>

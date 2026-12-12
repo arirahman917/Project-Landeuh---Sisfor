@@ -9,12 +9,49 @@ use Illuminate\Support\Facades\Hash;
 use Laravel\Socialite\Facades\Socialite;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Support\Str;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\ResetPasswordMail;
 
 class AuthController extends Controller
 {
+    /**
+     * Validate redirect targets so OAuth callbacks only return to safe relative paths.
+     */
+    private function sanitizeRedirectPath(?string $target): string
+    {
+        if (!is_string($target)) {
+            return '/';
+        }
+
+        $trimmed = trim($target);
+        if ($trimmed === '' || preg_match('/[\r\n\x00-\x1f\x7f\\\\]/', $trimmed)) {
+            return '/';
+        }
+
+        // Convert same-origin absolute URL into a relative path before validation.
+        if (preg_match('#^https?://#i', $trimmed)) {
+            $parsed = parse_url($trimmed);
+            $appHost = parse_url((string) config('app.url'), PHP_URL_HOST);
+            $requestHost = request()?->getHost();
+            $host = $parsed['host'] ?? '';
+
+            if ($host === '' || (!hash_equals((string) $appHost, $host) && !hash_equals((string) $requestHost, $host))) {
+                return '/';
+            }
+
+            $path = $parsed['path'] ?? '/';
+            $query = isset($parsed['query']) ? '?' . $parsed['query'] : '';
+            $trimmed = $path . $query;
+        }
+
+        if (!str_starts_with($trimmed, '/') || str_starts_with($trimmed, '//')) {
+            return '/';
+        }
+
+        return $trimmed;
+    }
     public function register(Request $request)
     {
         $request->validate([
@@ -36,6 +73,7 @@ class AuthController extends Controller
         $user->save();
 
         Auth::login($user);
+        $request->session()->regenerate();
 
         return response()->json(['message' => 'Registration successful', 'user' => $user], 201);
     }
@@ -48,6 +86,7 @@ class AuthController extends Controller
         ]);
 
         if (Auth::attempt($credentials)) {
+            $request->session()->regenerate();
             return response()->json(['message' => 'Login successful', 'user' => Auth::user()], 200);
         }
 
@@ -101,6 +140,7 @@ class AuthController extends Controller
                 }
 
                 // Update last login & log activity
+                $request->session()->regenerate();
                 $user->update(['last_login_at' => now()]);
                 \App\Models\ActivityLog::log("Login ke Dashboard", $user->id);
 
@@ -172,19 +212,19 @@ class AuthController extends Controller
     public function redirectToGoogle(Request $request)
     {
         if ($request->filled('redirect')) {
-            session()->put('url.intended', $request->query('redirect'));
+            session()->put('url.intended', $this->sanitizeRedirectPath($request->query('redirect')));
         } else {
-            $previous = url()->previous();
-            if ($previous && !str_contains($previous, '/auth/') && !str_contains($previous, '/login')) {
+            $previous = $this->sanitizeRedirectPath(url()->previous());
+            if ($previous !== '/' && !str_contains($previous, '/auth/') && !str_contains($previous, '/login')) {
                 session()->put('url.intended', $previous);
             } else {
-                session()->put('url.intended', url('/'));
+                session()->put('url.intended', '/');
             }
         }
         return Socialite::driver('google')->redirect();
     }
 
-    public function handleGoogleCallback()
+    public function handleGoogleCallback(Request $request)
     {
         try {
             $googleUser = Socialite::driver('google')->user();
@@ -195,7 +235,7 @@ class AuthController extends Controller
                 $user = User::create([
                     'name' => $googleUser->getName(),
                     'email' => $googleUser->getEmail(),
-                    'password' => Hash::make(uniqid()),
+                    'password' => Hash::make(Str::random(32)),
                     'google_id' => $googleUser->getId(),
                     'email_verified_at' => now(), // Auto verify if from google
                     'role' => 'user'
@@ -212,12 +252,13 @@ class AuthController extends Controller
             }
 
             Auth::login($user);
+            $request->session()->regenerate();
 
-            $intended = session()->pull('url.intended', '/');
+            $intended = $this->sanitizeRedirectPath(session()->pull('url.intended', '/'));
             return redirect()->to($intended);
         } catch (\Exception $e) {
             \Log::error('Google OAuth error: ' . $e->getMessage() . ' | Trace: ' . $e->getTraceAsString());
-            return redirect('/')->with('error', 'Google login failed: ' . $e->getMessage());
+            return redirect('/')->with('error', 'Login Google gagal. Silakan coba lagi.');
         }
     }
 
@@ -253,7 +294,14 @@ class AuthController extends Controller
 
         $record = DB::table('password_reset_tokens')->where('email', $request->email)->first();
 
-        if (!$record || !Hash::check($request->token, $record->token)) {
+        $isExpired = !$record
+            || empty($record->created_at)
+            || Carbon::parse($record->created_at)->addMinutes(60)->isPast();
+
+        if ($isExpired || !Hash::check($request->token, $record->token)) {
+            if ($record) {
+                DB::table('password_reset_tokens')->where('email', $request->email)->delete();
+            }
             return response()->json(['message' => 'Token reset password tidak valid atau sudah kedaluwarsa.'], 400);
         }
 

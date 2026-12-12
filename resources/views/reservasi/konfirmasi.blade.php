@@ -12,7 +12,7 @@
     $isSandbox = !(app(\App\Services\MidtransService::class)->resolveConfig()['is_production'] ?? false);
 @endphp
 
-<style>
+<style nonce="{{ $cspNonce ?? '' }}">
 /* ── Reset & Base ───────────────────────────────────────── */
 *,*::before,*::after{box-sizing:border-box}
 
@@ -371,6 +371,48 @@
 .modal-btn-close{display:block;width:100%;margin:0;background:transparent;border:none;color:#a8a29e;font-size:.82rem;font-weight:600;cursor:pointer;padding:.35rem;text-align:center;transition:color .2s}
 .modal-btn-close:hover{color:#57534e}
 @media(max-width:480px){.modal-box{padding:1.5rem 1.1rem 1.25rem;width:96%}}
+#btnUnduhPdf,#dynPendingActions,#dynFailedCard,#dynMetaDot,#dynCheckin,#dynCheckout,#dynSelectedNightsNote,#dynPendingReschedNote,#reschedLoading,#reschedPreview{display:none}
+.kf-date-col-right{text-align:right}
+.kf-nights-note{margin-top:.55rem;padding:.55rem .75rem;border-radius:.55rem;background:#faf5e8;border:1px solid #e5d8bc;font-size:.78rem;color:#44403c;line-height:1.45}
+.kf-pending-resched-note{margin-top:.55rem;padding:.6rem .8rem;border-radius:.55rem;background:#fffbeb;border:1px solid #fde68a;font-size:.78rem;color:#92400e;line-height:1.45}
+.kf-split-notice{font-weight:700}
+.kf-split-card{margin:.75rem 0 1.4rem;padding:.9rem 1rem;border-radius:.75rem;background:#faf5e8;border:1px solid #dfd4be}
+.kf-split-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;margin-bottom:.6rem}
+.kf-split-title{font-size:.82rem;font-weight:800;color:#2e5a2e}
+.kf-split-all-link{font-size:.75rem;font-weight:700;color:#2e5a2e;text-decoration:underline}
+.kf-split-list{display:flex;flex-direction:column;gap:.5rem}
+.kf-split-item{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;padding:.55rem .7rem;border-radius:.55rem;background:#fff;border:1px solid #e5d8bc}
+.kf-split-item--active{border-color:#2e5a2e}
+.kf-split-item-info{font-size:.78rem;line-height:1.4;color:#292524}
+.kf-split-item-no{font-weight:800;color:#1c1917}
+.kf-split-active-badge{display:inline-block;margin-left:.3rem;padding:1px 6px;border-radius:9999px;font-size:.66rem;background:#e8f3e8;color:#2e5a2e}
+.kf-split-actions{display:flex;align-items:center;gap:.4rem}
+.kf-split-btn-detail{padding:.32rem .65rem;border-radius:.4rem;border:1px solid #d6cbb3;background:#faf5e8;color:#292524;font-size:.72rem;font-weight:700;text-decoration:none}
+.kf-split-btn-invoice{padding:.32rem .65rem;border-radius:.4rem;border:1px solid #2e5a2e;background:#fff;color:#2e5a2e;font-size:.72rem;font-weight:700;text-decoration:none}
+.modal-box--resched{max-width:480px;text-align:left;padding:1.6rem 1.5rem 1.45rem}
+.kf-resched-head{display:flex;align-items:center;gap:.75rem;margin-bottom:.9rem}
+.kf-resched-icon-wrap{width:44px;height:44px;border-radius:50%;background:#fff7ed;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.modal-title--left{text-align:left;margin-bottom:0}
+.kf-resched-sub{font-size:.72rem;color:#78716c;margin-top:.1rem}
+.kf-resched-rules{background:#fff7ed;border:1px solid #fde68a;border-radius:.55rem;padding:.6rem .85rem;margin-bottom:.75rem;font-size:.77rem;color:#92400e;display:flex;align-items:flex-start;gap:.45rem}
+.kf-resched-rules-ico{flex-shrink:0;margin-top:1px}
+.kf-resched-field{margin-bottom:.75rem}
+.kf-resched-label{font-size:.8rem;font-weight:700;color:#444;display:block;margin-bottom:.4rem}
+.kf-req{color:#e53e3e}
+.kf-resched-cal-wrap{position:relative}
+.kf-resched-input{width:100%;padding:.65rem .85rem;border:1.5px solid #ddd;border-radius:.5rem;font-size:.88rem;background:#fff;cursor:pointer}
+.kf-resched-loading{position:absolute;top:50%;right:.85rem;transform:translateY(-50%)}
+.kf-resched-preview{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:.5rem;padding:.7rem .9rem;margin-bottom:1rem}
+.kf-resched-preview-title{font-size:.75rem;font-weight:700;color:#166534;margin-bottom:.25rem}
+.kf-resched-preview-body{font-size:.82rem;color:#333}
+.kf-resched-legend{display:flex;gap:.85rem;margin-bottom:.9rem;font-size:.72rem;justify-content:center}
+.kf-resched-legend-item{display:flex;align-items:center;gap:.3rem}
+.kf-dot{width:10px;height:10px;border-radius:2px;display:inline-block}
+.kf-dot--weekday{background:#10b981}
+.kf-dot--weekend{background:#f59e0b}
+.kf-dot--highseason{background:#ef4444}
+.modal-icon-warn{background:#e6a645;animation:kfBounce .5s cubic-bezier(.4,0,.2,1) both}
+.modal-btn-close--pill{background:#e8e8e8;color:#555;font-weight:700;padding:.58rem 1.3rem;border-radius:.45rem;border:none;cursor:pointer;font-size:.85rem;display:inline-block;width:auto}
 </style>
 
 <div class="kf-page">
@@ -406,26 +448,26 @@
                 <p class="kf-invoice-note" id="dynInvoiceNote">
                     E-Invoice telah dikirim ke <strong id="dynEmailInNote">—</strong> dan WhatsApp Anda.
                 </p>
-                <button class="kf-btn-invoice" id="btnUnduhPdf" style="display:none" onclick="unduhPdf()">
+                <button type="button" class="kf-btn-invoice" id="btnUnduhPdf">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" width="15" height="15">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/>
                     </svg>
                     Unduh E-Invoice (PDF)
                 </button>
 
-                <div class="kf-pending-actions" id="dynPendingActions" style="display:none">
+                <div class="kf-pending-actions" id="dynPendingActions">
                     @if(!empty($resumePaymentUrl))
                     <a href="{{ $resumePaymentUrl }}" class="kf-btn-pay-now" id="btnLanjutkanBayar">
                         Lanjutkan Pembayaran
                     </a>
                     @endif
-                    <button type="button" class="kf-btn-check-status" id="btnCekStatusKonfirmasi" onclick="cekStatusPembayaranKonfirmasi()">
+                    <button type="button" class="kf-btn-check-status" id="btnCekStatusKonfirmasi">
                         Cek Status Pembayaran
                     </button>
                 </div>
 
                 {{-- Failed Alert Card --}}
-                <div class="kf-failed-card" id="dynFailedCard" style="display:none">
+                <div class="kf-failed-card" id="dynFailedCard">
                     <div class="kf-failed-title">Pembayaran tidak berhasil diproses</div>
                     <div class="kf-failed-desc">Pemesanan Anda belum dikonfirmasi. Silakan periksa kembali metode pembayaran Anda atau hubungi admin jika dana telah terpotong.</div>
                 </div>
@@ -441,7 +483,7 @@
                 <div class="kf-room-name" id="dynRoomName">—</div>
                 <div class="kf-room-meta" id="dynRoomMeta">
                     <span id="dynBed"></span>
-                    <span class="dot" id="dynMetaDot" style="display:none"></span>
+                    <span class="dot" id="dynMetaDot"></span>
                     <span id="dynGuestCount"></span>
                 </div>
 
@@ -458,51 +500,49 @@
                             <path d="M0 6H32M32 6L26.5 1.5M32 6L26.5 10.5" stroke="#4a6b4a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
                     </div>
-                    <div style="text-align:right">
+                    <div class="kf-date-col-right">
                         <div class="kf-date-label out">CHECK-OUT</div>
                         <div class="kf-date-val" id="dynCheckoutDate">—</div>
                         <div class="kf-date-sub" id="dynCheckoutSub">—</div>
                     </div>
                 </div>
-                <div id="dynSelectedNightsNote" style="display:none;margin-top:.55rem;padding:.55rem .75rem;border-radius:.55rem;background:#faf5e8;border:1px solid #e5d8bc;font-size:.78rem;color:#44403c;line-height:1.45"></div>
-                <div id="dynPendingReschedNote" style="display:none;margin-top:.55rem;padding:.6rem .8rem;border-radius:.55rem;background:#fffbeb;border:1px solid #fde68a;font-size:.78rem;color:#92400e;line-height:1.45"></div>
+                <div id="dynSelectedNightsNote" class="kf-nights-note"></div>
+                <div id="dynPendingReschedNote" class="kf-pending-resched-note"></div>
 
                 @if(isset($booking, $splitSiblings) && $splitSiblings->count() > 1)
-                <div id="dynSplitOrdersCard" style="margin:.75rem 0 1.4rem;padding:.9rem 1rem;border-radius:.75rem;background:#faf5e8;border:1px solid #dfd4be">
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;margin-bottom:.6rem">
-                        <div style="font-size:.82rem;font-weight:800;color:#2e5a2e">
+                <div id="dynSplitOrdersCard" class="kf-split-card">
+                    <div class="kf-split-head">
+                        <div class="kf-split-title">
                             Jadwal Terpecah Menjadi {{ $splitSiblings->count() }} Pesanan
                         </div>
-                        <a href="{{ url('/pesanan') }}" style="font-size:.75rem;font-weight:700;color:#2e5a2e;text-decoration:underline">
+                        <a href="{{ url('/pesanan') }}" class="kf-split-all-link">
                             Lihat Semua di Pesanan Saya
                         </a>
                     </div>
-                    <div style="display:flex;flex-direction:column;gap:.5rem">
+                    <div class="kf-split-list">
                         @foreach($splitSiblings as $sib)
                         @php
                             $isCurrentSib = (int) $sib->id === (int) $booking->id;
                             $sibCi = \Carbon\Carbon::parse($sib->check_in_date)->locale('id')->isoFormat('D MMM YYYY');
                             $sibCo = \Carbon\Carbon::parse($sib->check_out_date)->locale('id')->isoFormat('D MMM YYYY');
                         @endphp
-                        <div style="display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;padding:.55rem .7rem;border-radius:.55rem;background:#fff;border:1px solid {{ $isCurrentSib ? '#2e5a2e' : '#e5d8bc' }}">
-                            <div style="font-size:.78rem;line-height:1.4;color:#292524">
-                                <div style="font-weight:800;color:#1c1917">
+                        <div class="kf-split-item {{ $isCurrentSib ? 'kf-split-item--active' : '' }}">
+                            <div class="kf-split-item-info">
+                                <div class="kf-split-item-no">
                                     {{ $sib->no_pesanan }}
                                     @if($isCurrentSib)
-                                        <span style="display:inline-block;margin-left:.3rem;padding:1px 6px;border-radius:9999px;font-size:.66rem;background:#e8f3e8;color:#2e5a2e">Sedang dibuka</span>
+                                        <span class="kf-split-active-badge">Sedang dibuka</span>
                                     @endif
                                 </div>
                                 <div>{{ $sibCi }} &ndash; {{ $sibCo }} ({{ $sib->malam }} malam) &bull; <strong>IDR {{ number_format($sib->total, 0, ',', '.') }}</strong></div>
                             </div>
-                            <div style="display:flex;align-items:center;gap:.4rem">
+                            <div class="kf-split-actions">
                                 @if(!$isCurrentSib)
-                                <a href="{{ url('/reservasi/konfirmasi?booking_no=' . urlencode($sib->no_pesanan)) }}"
-                                   style="padding:.32rem .65rem;border-radius:.4rem;border:1px solid #d6cbb3;background:#faf5e8;color:#292524;font-size:.72rem;font-weight:700;text-decoration:none">
+                                <a href="{{ url('/reservasi/konfirmasi?booking_no=' . urlencode($sib->no_pesanan)) }}" class="kf-split-btn-detail">
                                     Detail
                                 </a>
                                 @endif
-                                <a href="{{ url('/invoice/' . urlencode($sib->no_pesanan) . '/download') }}" target="_blank"
-                                   style="padding:.32rem .65rem;border-radius:.4rem;border:1px solid #2e5a2e;background:#fff;color:#2e5a2e;font-size:.72rem;font-weight:700;text-decoration:none">
+                                <a href="{{ url('/invoice/' . urlencode($sib->no_pesanan) . '/download') }}" target="_blank" class="kf-split-btn-invoice">
                                     E-Invoice
                                 </a>
                             </div>
@@ -513,8 +553,8 @@
                 @endif
 
                 {{-- Hidden anchors for fallback compatibility --}}
-                <span id="dynCheckin" style="display:none"></span>
-                <span id="dynCheckout" style="display:none"></span>
+                <span id="dynCheckin"></span>
+                <span id="dynCheckout"></span>
 
                 {{-- Fasilitas: 3 Kolom di Desktop, 2 Kolom Kamar + Makanan di Bawah pada Mobile --}}
                 <div class="kf-fac-section" id="dynFasilitasBlock">
@@ -586,10 +626,10 @@
 
             {{-- Action Buttons --}}
             <div class="kf-actions">
-                <button class="kf-btn-home" onclick="window.location.href='/'">
+                <a href="{{ url('/') }}" class="kf-btn-home text-center no-underline flex items-center justify-center">
                     Kembali ke Beranda
-                </button>
-                <button class="kf-btn-reschedule" id="btnAjukanReschedule" onclick="ajukanReschedule()">
+                </a>
+                <button type="button" class="kf-btn-reschedule" id="btnAjukanReschedule">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" width="15" height="15">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                     </svg>
@@ -605,21 +645,21 @@
 
 {{-- ── Modal Reschedule (Datepicker) ── --}}
 <div class="modal-overlay" id="modalReschedule">
-    <div class="modal-box" style="max-width:480px;text-align:left;padding:1.6rem 1.5rem 1.45rem">
-        <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:.9rem">
-            <div style="width:44px;height:44px;border-radius:50%;background:#fff7ed;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+    <div class="modal-box modal-box--resched">
+        <div class="kf-resched-head">
+            <div class="kf-resched-icon-wrap">
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="#e6a645" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                 </svg>
             </div>
             <div>
-                <h4 class="modal-title" style="text-align:left;margin-bottom:0">Ajukan Re-schedule</h4>
-                <p style="font-size:.72rem;color:#78716c;margin-top:.1rem">Pilih satu per satu tanggal baru sesuai kategori hari</p>
+                <h4 class="modal-title modal-title--left">Ajukan Re-schedule</h4>
+                <p class="kf-resched-sub">Pilih satu per satu tanggal baru sesuai kategori hari</p>
             </div>
         </div>
 
-        <div style="background:#fff7ed;border:1px solid #fde68a;border-radius:.55rem;padding:.6rem .85rem;margin-bottom:.75rem;font-size:.77rem;color:#92400e;display:flex;align-items:flex-start;gap:.45rem">
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" style="flex-shrink:0;margin-top:1px">
+        <div class="kf-resched-rules">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="kf-resched-rules-ico">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
             </svg>
             <div>
@@ -634,12 +674,11 @@
 
         <div id="reschedQuotaBar"></div>
 
-        <div style="margin-bottom:.75rem">
-            <label style="font-size:.8rem;font-weight:700;color:#444;display:block;margin-bottom:.4rem">Pilih Tanggal Baru <span style="color:#e53e3e">*</span></label>
-            <div class="resched-colored-cal-wrap" style="position:relative">
-                <input type="text" id="reschedDatepicker" placeholder="Pilih tanggal…"
-                       style="width:100%;padding:.65rem .85rem;border:1.5px solid #ddd;border-radius:.5rem;font-size:.88rem;background:#fff;cursor:pointer" readonly>
-                <div id="reschedLoading" style="display:none;position:absolute;top:50%;right:.85rem;transform:translateY(-50%)">
+        <div class="kf-resched-field">
+            <label for="reschedDatepicker" class="kf-resched-label">Pilih Tanggal Baru <span class="kf-req">*</span></label>
+            <div class="resched-colored-cal-wrap kf-resched-cal-wrap">
+                <input type="text" id="reschedDatepicker" placeholder="Pilih tanggal…" class="kf-resched-input" readonly>
+                <div id="reschedLoading" class="kf-resched-loading">
                     <svg class="animate-spin h-5 w-5 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                         <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                         <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
@@ -648,23 +687,23 @@
             </div>
         </div>
 
-        <div id="reschedPreview" style="display:none;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:.5rem;padding:.7rem .9rem;margin-bottom:1rem">
-            <div style="font-size:.75rem;font-weight:700;color:#166534;margin-bottom:.25rem">Preview Jadwal Baru:</div>
-            <div style="font-size:.82rem;color:#333">
+        <div id="reschedPreview" class="kf-resched-preview">
+            <div class="kf-resched-preview-title">Preview Jadwal Baru:</div>
+            <div class="kf-resched-preview-body">
                 Check-in: <strong id="reschedNewCI">-</strong><br>
                 Check-out: <strong id="reschedNewCO">-</strong> (<span id="reschedNewMalam">1</span> malam)
             </div>
         </div>
 
-        <div style="display:flex;gap:.85rem;margin-bottom:.9rem;font-size:.72rem;justify-content:center">
-            <div style="display:flex;align-items:center;gap:.3rem"><span style="width:10px;height:10px;border-radius:2px;background:#10b981;display:inline-block"></span> Weekday</div>
-            <div style="display:flex;align-items:center;gap:.3rem"><span style="width:10px;height:10px;border-radius:2px;background:#f59e0b;display:inline-block"></span> Weekend</div>
-            <div style="display:flex;align-items:center;gap:.3rem"><span style="width:10px;height:10px;border-radius:2px;background:#ef4444;display:inline-block"></span> Highseason</div>
+        <div class="kf-resched-legend">
+            <div class="kf-resched-legend-item"><span class="kf-dot kf-dot--weekday"></span> Weekday</div>
+            <div class="kf-resched-legend-item"><span class="kf-dot kf-dot--weekend"></span> Weekend</div>
+            <div class="kf-resched-legend-item"><span class="kf-dot kf-dot--highseason"></span> Highseason</div>
         </div>
 
         <div class="resched-modal-actions">
-            <button type="button" class="resched-btn-cancel" onclick="closeModalReschedule()">Batal</button>
-            <button type="button" id="btnSubmitReschedule" class="resched-btn-submit" disabled onclick="submitReschedule()">Kirim Pengajuan</button>
+            <button type="button" id="btnCancelReschedule" class="resched-btn-cancel">Batal</button>
+            <button type="button" id="btnSubmitReschedule" class="resched-btn-submit" disabled>Kirim Pengajuan</button>
         </div>
     </div>
 </div>
@@ -679,18 +718,18 @@
         </div>
         <h3 class="modal-title">Pengajuan Reschedule Terkirim</h3>
         <p class="modal-desc">Permintaan reschedule Anda telah dikirim ke admin Landeuh Village Riverside. Silakan hubungi admin untuk konfirmasi lebih lanjut.</p>
-        <button class="modal-btn-wa" onclick="window.open('https://wa.me/{{ $adminWaNumber }}?text=Halo%20Admin%2C%20saya%20ingin%20mengonfirmasi%20pengajuan%20reschedule.%20No.%20Pesanan%3A%20' + encodeURIComponent(document.getElementById('dynBookingNo').textContent), '_blank')">
+        <button type="button" id="btnWaRescheduleSuccess" class="modal-btn-wa">
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
             Hubungi Admin via WhatsApp
         </button>
-        <button class="modal-btn-close" onclick="closeModalRescheduleSuccess()">Tutup</button>
+        <button type="button" id="btnCloseRescheduleSuccess" class="modal-btn-close">Tutup</button>
     </div>
 </div>
 
 {{-- Modal Reschedule Error (H-3) --}}
 <div class="modal-overlay" id="modalRescheduleError">
     <div class="modal-box">
-        <div class="modal-icon" style="background:#e6a645;animation:kfBounce .5s cubic-bezier(.4,0,.2,1) both">
+        <div class="modal-icon modal-icon-warn">
             <svg width="34" height="34" viewBox="0 0 44 44" fill="none">
                 <path d="M22 12V24" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
                 <circle cx="22" cy="33" r="3.5" fill="#fff"/>
@@ -698,19 +737,19 @@
         </div>
         <h3 class="modal-title">Reschedule Tidak Tersedia</h3>
         <p class="modal-desc">Pengajuan reschedule hanya dapat dilakukan minimal <strong>H-3</strong> sebelum tanggal check-in awal pesanan Anda.</p>
-        <button class="modal-btn-close" onclick="closeModalRescheduleError()" style="background:#e8e8e8;color:#555;font-weight:700;padding:.58rem 1.3rem;border-radius:.45rem;border:none;cursor:pointer;font-size:.85rem;display:inline-block;width:auto">Tutup</button>
+        <button type="button" id="btnCloseRescheduleError" class="modal-btn-close modal-btn-close--pill">Tutup</button>
     </div>
 </div>
 
 <x-user-alert-modal />
 
 @push('scripts')
-<script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+<script src="{{ asset('vendor/iconify/iconify-icon.min.js') }}"></script>
 <script src="{{ asset('js/akomodasi-data.js') }}"></script>
 <script src="{{ asset('vendor/flatpickr/flatpickr.min.js') }}"></script>
 <script src="{{ asset('vendor/flatpickr/id.js') }}"></script>
 <x-reschedule-picker-assets />
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 (function () {
     function escapeHtml(value) {
         return String(value ?? '').replace(/[&<>"']/g, function (ch) {
@@ -787,7 +826,7 @@
         @endif
     @endif
 
-    // ── Resolve status (DB locked status takes priority over stale URL params) ─
+    // ── Resolve status (locked server status takes priority over URL params) ─
     const dbStatus = @json(isset($booking) ? $booking->status : null);
     const lockedStatuses = ['reschedule_pending', 'rescheduled', 'reschedule_rejected', 'refund_pending', 'refunded', 'refund_rejected', 'failed'];
 
@@ -831,7 +870,7 @@
     const isSandboxMode = @json($isSandbox);
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 
-    // ── Update DB status / Verify Midtrans Production ────────────────────────
+    // ── Sync status / Verify Midtrans Production ────────────────────────
     const doUpdateStatus = (dBooking && dBooking !== 'XXXXXXXXXX');
     if (doUpdateStatus && !fromPesanan && !fromMidtrans && !urlStatus && isSandboxMode) {
         fetch('/reservasi/update-status', {
@@ -950,7 +989,7 @@
         if (btnResched) btnResched.style.display = 'none';
     }
 
-    // ── Room / Package Data (Prefer live DB attributes, fallback to AKOMODASI_DATA) ──
+    // ── Room / Package Data (Prefer live server attributes, fallback to AKOMODASI_DATA) ──
     const isCorporate = dbUnitData ? dbUnitData.isCorporate : (sessionStorage.getItem('res_is_corporate') === '1');
 
     function renderUnitDetails(judul, kasur, maxOrangText, fasilitas, makanan, gambarUrl) {
@@ -1103,7 +1142,7 @@ function renderPendingReschedNote(selectedDates) {
     });
     const blockCount = window.LandeuhReschedulePicker.countContiguousBlocks(sorted);
     const splitNotice = blockCount > 1
-        ? ` <span style="font-weight:700">(akan dipecah menjadi ${blockCount} pesanan terpisah setelah disetujui admin)</span>`
+        ? ` <span class="kf-split-notice">(akan dipecah menjadi ${blockCount} pesanan terpisah setelah disetujui admin)</span>`
         : '';
     pendingEl.innerHTML = `<strong>Ajuan Jadwal Baru:</strong> ${labels.join(', ')}${splitNotice}`;
     pendingEl.style.display = 'block';
@@ -1303,6 +1342,18 @@ function closeModalRescheduleError(){document.getElementById('modalRescheduleErr
 document.getElementById('modalReschedule')?.addEventListener('click',function(e){if(e.target===this)closeModalReschedule()});
 document.getElementById('modalRescheduleSuccess')?.addEventListener('click',function(e){if(e.target===this)closeModalRescheduleSuccess()});
 document.getElementById('modalRescheduleError')?.addEventListener('click',function(e){if(e.target===this)closeModalRescheduleError()});
+document.getElementById('btnUnduhPdf')?.addEventListener('click', unduhPdf);
+document.getElementById('btnCekStatusKonfirmasi')?.addEventListener('click', cekStatusPembayaranKonfirmasi);
+document.getElementById('btnAjukanReschedule')?.addEventListener('click', ajukanReschedule);
+document.getElementById('btnCancelReschedule')?.addEventListener('click', closeModalReschedule);
+document.getElementById('btnSubmitReschedule')?.addEventListener('click', submitReschedule);
+document.getElementById('btnCloseRescheduleSuccess')?.addEventListener('click', closeModalRescheduleSuccess);
+document.getElementById('btnCloseRescheduleError')?.addEventListener('click', closeModalRescheduleError);
+document.getElementById('btnWaRescheduleSuccess')?.addEventListener('click', function() {
+    const noPesanan = document.getElementById('dynBookingNo')?.textContent || '';
+    const waUrl = 'https://wa.me/{{ $adminWaNumber }}?text=Halo%20Admin%2C%20saya%20ingin%20mengonfirmasi%20pengajuan%20reschedule.%20No.%20Pesanan%3A%20' + encodeURIComponent(noPesanan);
+    window.open(waUrl, '_blank', 'noopener,noreferrer');
+});
 </script>
 @endpush
 @endsection

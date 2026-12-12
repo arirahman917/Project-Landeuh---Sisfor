@@ -16,6 +16,6 @@
 @if(!empty($paymentError))
     <div class="pay-error-bar">
         <strong>Gagal membuat tagihan Midtrans:</strong> {{ $paymentError }}
-        <div style="margin-top:0.4rem;">Silakan kembali untuk memilih metode pembayaran lain atau cek konfigurasi Midtrans di <code>.env</code>.</div>
+        <div class="pay-error-hint">Silakan kembali untuk memilih metode pembayaran lain atau cek konfigurasi Midtrans di <code>.env</code>.</div>
     </div>
 @endif

@@ -5,7 +5,7 @@
      class="fixed inset-0 z-[100] hidden flex items-center justify-center bg-black/50 opacity-0 invisible transition-opacity duration-300 px-4">
 
     <div id="modalLoginMain" class="relative w-full max-w-md bg-[#F8EDD8] rounded-[1.5rem] shadow-2xl p-6 md:p-8 transform scale-95 transition-transform duration-300 hidden">
-        <button type="button" onclick="closeLoginModal()" aria-label="Tutup modal login" class="absolute top-4 right-4 text-gray-500 hover:text-gray-800 z-10 cursor-pointer">
+        <button type="button" data-auth-action="close-login" aria-label="Tutup modal login" class="absolute top-4 right-4 text-gray-500 hover:text-gray-800 z-10 cursor-pointer">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -24,12 +24,12 @@
                 Google
             </a>
             <div class="text-center mt-6">
-                <button type="button" onclick="showLoginManualForm()" class="text-blue-500 font-semibold hover:text-blue-700 cursor-pointer">Metode lain</button>
+                <button type="button" data-auth-action="show-login-manual" class="text-blue-500 font-semibold hover:text-blue-700 cursor-pointer">Metode lain</button>
             </div>
         </div>
 
         <div class="text-center mt-4 relative z-10">
-            <p class="text-sm text-gray-600">Belum punya akun? <button type="button" onclick="closeLoginModal(true); setTimeout(() => openRegisterModal('preserve'), 300)" class="text-blue-500 font-bold hover:text-blue-700 cursor-pointer">Klik Daftar</button></p>
+            <p class="text-sm text-gray-600">Belum punya akun? <button type="button" data-auth-action="switch-to-register" class="text-blue-500 font-bold hover:text-blue-700 cursor-pointer">Klik Daftar</button></p>
         </div>
 
         <p class="text-center text-xs text-gray-500 mt-4 relative z-10">
@@ -38,7 +38,7 @@
     </div>
 
     <div id="modalLoginManual" class="relative w-full max-w-lg bg-[#F8EDD8] rounded-[1.5rem] shadow-2xl p-6 md:p-8 transform scale-95 transition-transform duration-300 hidden">
-        <button type="button" onclick="closeLoginModal()" aria-label="Tutup modal login manual" class="absolute top-4 right-4 text-gray-500 hover:text-gray-800 z-10 cursor-pointer">
+        <button type="button" data-auth-action="close-login" aria-label="Tutup modal login manual" class="absolute top-4 right-4 text-gray-500 hover:text-gray-800 z-10 cursor-pointer">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -46,7 +46,7 @@
 
         <h2 class="text-2xl font-bold text-center text-gray-800 mb-6 relative z-10">Log In</h2>
 
-        <form id="formLoginManual" onsubmit="handleLoginSubmit(event)" class="space-y-4 relative z-10">
+        <form id="formLoginManual" class="space-y-4 relative z-10">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                     <label for="logEmail" class="block text-xs font-bold text-gray-800 mb-1">Email</label>
@@ -56,7 +56,7 @@
                     <label for="logPassword" class="block text-xs font-bold text-gray-800 mb-1">Password</label>
                     <div class="relative">
                         <input type="password" id="logPassword" required class="w-full px-4 py-2.5 rounded-lg border border-gray-300 focus:outline-none focus:border-[#3a523a] focus:ring-1 focus:ring-[#3a523a] text-sm pr-10" placeholder="Masukkan Password">
-                        <button type="button" onclick="togglePasswordVisibility('logPassword')" aria-label="Tampilkan password" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-500 hover:text-gray-700 cursor-pointer">
+                        <button type="button" data-auth-action="toggle-pass" data-target-input="logPassword" aria-label="Tampilkan password" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-500 hover:text-gray-700 cursor-pointer">
                             <svg id="logPassword-eye" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
@@ -75,12 +75,12 @@
                 </button>
             </div>
             <div class="text-center mt-2">
-                <button type="button" onclick="showMainLogin()" class="text-blue-500 font-semibold hover:text-blue-700 cursor-pointer">Kembali</button>
+                <button type="button" data-auth-action="show-login-main" class="text-blue-500 font-semibold hover:text-blue-700 cursor-pointer">Kembali</button>
             </div>
         </form>
 
         <div class="text-center mt-3 relative z-10">
-            <p class="text-sm text-gray-600">Belum punya akun? <button type="button" onclick="closeLoginModal(true); setTimeout(() => openRegisterModal('preserve'), 300)" class="text-blue-500 font-bold hover:text-blue-700 cursor-pointer">Klik Daftar</button></p>
+            <p class="text-sm text-gray-600">Belum punya akun? <button type="button" data-auth-action="switch-to-register" class="text-blue-500 font-bold hover:text-blue-700 cursor-pointer">Klik Daftar</button></p>
         </div>
 
         <p class="text-center text-xs text-gray-500 mt-4 relative z-10">
@@ -108,7 +108,7 @@
             </div>
         </div>
         <h2 class="text-xl font-bold text-gray-800 mb-4">Log In Gagal</h2>
-        <button type="button" onclick="showLoginManualForm()" class="text-blue-500 font-bold hover:text-blue-700 text-sm cursor-pointer">Coba Lagi</button>
+        <button type="button" data-auth-action="show-login-manual" class="text-blue-500 font-bold hover:text-blue-700 text-sm cursor-pointer">Coba Lagi</button>
     </div>
 
     <div id="modalForgotPassword" class="relative w-full max-w-lg bg-[#F8EDD8] rounded-[1.5rem] shadow-2xl p-6 md:p-8 transform scale-95 transition-transform duration-300 hidden">
@@ -117,7 +117,7 @@
             <p class="text-sm text-gray-600 mt-2">Masukkan email Anda untuk menerima tautan reset password.</p>
         </div>
 
-        <form id="formForgotPassword" onsubmit="handleForgotPasswordSubmit(event)" class="space-y-4">
+        <form id="formForgotPassword" class="space-y-4">
             <div>
                 <label for="forgotEmail" class="block text-xs font-bold text-gray-800 mb-1">Email</label>
                 <input type="email" id="forgotEmail" required class="w-full px-4 py-2.5 rounded-lg border border-gray-300 focus:outline-none focus:border-[#3a523a] focus:ring-1 focus:ring-[#3a523a] text-sm" placeholder="Masukkan Email Anda">
@@ -135,7 +135,7 @@
                 </button>
             </div>
             <div class="text-center mt-2">
-                <button type="button" onclick="showLoginManualForm()" class="text-blue-500 font-semibold hover:text-blue-700 cursor-pointer">Kembali ke Log In</button>
+                <button type="button" data-auth-action="show-login-manual" class="text-blue-500 font-semibold hover:text-blue-700 cursor-pointer">Kembali ke Log In</button>
             </div>
         </form>
     </div>
