@@ -19,9 +19,6 @@
 
     $fasilitasList = $unitSidebar && is_array($unitSidebar->fasilitas) ? $unitSidebar->fasilitas : [];
     $makananList = $unitSidebar && is_array($unitSidebar->makanan) ? $unitSidebar->makanan : [];
-    $fasSplit = (int) ceil(count($fasilitasList) / 2);
-    $fasCol1 = array_slice($fasilitasList, 0, $fasSplit);
-    $fasCol2 = array_slice($fasilitasList, $fasSplit);
 
     if (isset($booking)) {
         if ($isCorpSidebar) {
@@ -44,25 +41,27 @@
 <div class="pay-side-col">
     <div class="sidebar-card-cream">
         <h3>
-            <iconify-icon icon="lucide:clipboard-list" class="text-xl"></iconify-icon> Rincian Reservasi
+            <iconify-icon icon="lucide:clipboard-list" class="text-lg shrink-0"></iconify-icon> <span class="whitespace-nowrap">Rincian Reservasi</span>
         </h3>
 
         <div class="sb-accom-title" id="dynSidebarJudul">{{ $unitSidebar->judul ?? '-' }}</div>
 
-        <div class="sb-checkin">
-            <div>
-                <div class="label green">Check-in</div>
-                <div class="date" id="dynCheckin">{{ $ciFormatted }}</div>
-                <div class="time">Dari 14.00</div>
-            </div>
-            <div style="text-align:center;color:#888">
-                <div id="dynMalam" style="font-size:0.75rem;font-weight:600">{{ $malamLabel }}</div>
-                <div style="font-size:1.2rem;margin-top:-4px">→</div>
-            </div>
-            <div style="text-align:right">
-                <div class="label red">Check-out</div>
-                <div class="date" id="dynCheckout">{{ $coFormatted }}</div>
-                <div class="time">Hingga 12.00</div>
+        <div class="ov-checkin-highlight">
+            <div class="ov-checkin-row">
+                <div class="flex-1 min-w-0">
+                    <div class="ci-label">Check-in</div>
+                    <div class="ci-date" id="dynCheckin">{{ $ciFormatted }}</div>
+                    <div class="ci-time">Dari 14.00</div>
+                </div>
+                <div class="ci-mid shrink-0 px-2 sm:px-3 text-center">
+                    <div id="dynMalam" class="whitespace-nowrap font-semibold text-[11px] sm:text-xs text-gray-600">{{ $malamLabel }}</div>
+                    <div class="arrow">→</div>
+                </div>
+                <div class="flex-1 min-w-0 text-right">
+                    <div class="ci-label">Check-out</div>
+                    <div class="ci-date" id="dynCheckout">{{ $coFormatted }}</div>
+                    <div class="ci-time">Hingga 12.00</div>
+                </div>
             </div>
         </div>
 
@@ -81,14 +80,7 @@
             <div>
                 <div class="col-title">Fasilitas {{ $isCorpSidebar ? 'Paket' : 'Kamar' }}:</div>
                 <ul id="dynFasilitas1">
-                    @foreach($fasCol1 as $f)
-                        <li>{{ $f }}</li>
-                    @endforeach
-                </ul>
-            </div>
-            <div style="padding-top:1.4rem">
-                <ul id="dynFasilitas2">
-                    @foreach($fasCol2 as $f)
+                    @foreach($fasilitasList as $f)
                         <li>{{ $f }}</li>
                     @endforeach
                 </ul>
@@ -122,11 +114,11 @@
             </div>
             <div style="text-align:right">
                 <div class="title">Nama Tamu:</div>
-                <div class="row" style="justify-content:flex-end">
-                    <iconify-icon icon="lucide:book-user" class="text-base mt-0.5"></iconify-icon>
+                <div class="row" style="justify-content:flex-end;align-items:center;gap:0.4rem">
                     <div class="details">
                         <div id="dynTamu">{{ $booking->nama_tamu ?? '-' }}</div>
                     </div>
+                    <iconify-icon icon="lucide:book-user" class="text-base shrink-0 text-gray-700"></iconify-icon>
                 </div>
             </div>
         </div>

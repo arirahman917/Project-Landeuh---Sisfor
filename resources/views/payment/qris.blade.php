@@ -12,7 +12,7 @@
 <div class="va-page">
     @include('payment.partials.header')
 
-    <div class="max-w-7xl mx-auto px-4 py-2 relative z-10">
+    <div class="max-w-7xl mx-auto px-4 py-1 relative z-10">
         <a href="{{ $backUrl }}" class="pay-back">← Kembali</a>
 
         <div class="pay-grid">

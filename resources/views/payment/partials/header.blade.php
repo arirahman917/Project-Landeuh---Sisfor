@@ -22,12 +22,16 @@
         <a href="/" class="flex items-center shrink-0">
             <img src="{{ asset('images/logo-landeuh.png') }}" alt="Logo">
         </a>
-        <div class="divider"></div>
-        <h2 id="headerAkoJudul">{{ $headerJudul }}</h2>
+        <div class="pay-header-title-desk" id="headerAkoJudul">{{ $headerJudul }}</div>
     </div>
-    <div class="pay-steps">
+    <div class="pay-steps shrink-0">
         <div style="display:flex;align-items:center;gap:0.35rem"><div class="num done">1</div> Review</div>
         <div class="line"></div>
         <div style="display:flex;align-items:center;gap:0.35rem"><div class="num active">2</div> Bayar</div>
     </div>
+</div>
+
+{{-- Nama Layanan Terpilih (Centered below top bar on mobile) --}}
+<div class="pay-service-title relative z-10 max-w-7xl mx-auto px-4">
+    <h1>{{ $headerJudul }}</h1>
 </div>
