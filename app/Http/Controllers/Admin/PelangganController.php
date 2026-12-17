@@ -9,14 +9,22 @@ use Illuminate\Http\Request;
 class PelangganController extends Controller
 {
     /**
+     * Query builder scoped strictly to customer accounts (excluding admin and superadmin).
+     */
+    private function customerQuery()
+    {
+        return User::where(function ($query) {
+            $query->where('role', 'user')
+                ->orWhereNull('role');
+        });
+    }
+
+    /**
      * Tampilkan daftar pelanggan.
      */
     public function index()
     {
-        $users = User::where(function($query) {
-            $query->where('role', '!=', 'admin')
-                  ->orWhereNull('role');
-        })->orderBy('name', 'asc')->get();
+        $users = $this->customerQuery()->orderBy('name', 'asc')->get();
 
         $pelanggans = $users->map(function ($user) {
             return [
@@ -37,7 +45,7 @@ class PelangganController extends Controller
      */
     public function update(Request $request, $id)
     {
-        $user = User::findOrFail($id);
+        $user = $this->customerQuery()->findOrFail($id);
 
         $validated = $request->validate([
             'nama' => 'required|string|max:255',
@@ -69,7 +77,7 @@ class PelangganController extends Controller
      */
     public function destroy($id)
     {
-        $user = User::findOrFail($id);
+        $user = $this->customerQuery()->findOrFail($id);
         $name = $user->name;
         $email = $user->email;
         $user->delete();
