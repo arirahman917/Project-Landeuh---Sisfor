@@ -64,4 +64,8 @@ return [
         'admin' => env('WA_ADMIN_NUMBER', '085779012797'),
     ],
 
+    'cloudinary' => [
+        'url' => env('CLOUDINARY_URL'),
+    ],
+
 ];

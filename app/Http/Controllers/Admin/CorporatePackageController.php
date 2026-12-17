@@ -5,13 +5,16 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\CorporatePackage;
 use App\Models\Accommodation;
+use App\Services\CloudinaryMediaService;
 use App\Support\ReservationAvailability;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Cloudinary\Cloudinary;
 
 class CorporatePackageController extends Controller
 {
+    public function __construct(private CloudinaryMediaService $cloudinaryMedia)
+    {
+    }
     public function index()
     {
         ReservationAvailability::expireStalePendingBookings();
@@ -140,23 +143,12 @@ class CorporatePackageController extends Controller
         $gambarArray = [];
         if ($request->hasFile('gambar')) {
             $files = is_array($request->file('gambar')) ? $request->file('gambar') : [$request->file('gambar')];
-            foreach ($files as $file) {
-                try {
-                    $cloudinary = new Cloudinary(env('CLOUDINARY_URL'));
-                    $result = $cloudinary->uploadApi()->upload($file->getRealPath(), [
-                        'folder' => 'landeuh-corporate',
-                        'format' => 'webp',
-                        'quality' => 'auto',
-                        'width' => 1200,
-                        'crop' => 'limit'
-                    ]);
-                    $gambarArray[] = $result['secure_url'];
-                } catch (\Throwable $e) {
-                    \Log::error('Cloudinary upload failed: ' . $e->getMessage());
-                    $path = $file->store('images/corporate', 'public');
-                    $gambarArray[] = 'storage/' . $path;
-                }
-            }
+            $gambarArray = $this->cloudinaryMedia->uploadUploadedFiles(
+                $files,
+                CloudinaryMediaService::ROOT_CORPORATE,
+                $validated['judul'],
+                'images/corporate'
+            );
         }
 
         $validated['gambar'] = $gambarArray;
@@ -181,6 +173,9 @@ class CorporatePackageController extends Controller
     {
         $package = CorporatePackage::findOrFail($id);
 
+        $oldTitle = (string) $package->judul;
+        $oldImages = (array) ($package->gambar ?? []);
+
         $validated = $request->validate([
             'judul'             => 'required|string|max:255',
             'jenis'             => 'required|string|max:100',
@@ -200,6 +195,15 @@ class CorporatePackageController extends Controller
 
         $validated['slot'] = \App\Models\Accommodation::whereIn('id', $validated['accommodation_ids'])->sum('slot');
 
+        if ($oldTitle !== $validated['judul']) {
+            $this->cloudinaryMedia->syncFolderOnRename(
+                CloudinaryMediaService::ROOT_CORPORATE,
+                $oldTitle,
+                $validated['judul'],
+                $oldImages
+            );
+        }
+
         $gambarArray = [];
         $existing = [];
         if ($request->has('existing_gambar')) {
@@ -212,23 +216,12 @@ class CorporatePackageController extends Controller
         $newUploads = [];
         if ($request->hasFile('gambar')) {
             $files = is_array($request->file('gambar')) ? $request->file('gambar') : [$request->file('gambar')];
-            foreach ($files as $file) {
-                try {
-                    $cloudinary = new Cloudinary(env('CLOUDINARY_URL'));
-                    $result = $cloudinary->uploadApi()->upload($file->getRealPath(), [
-                        'folder' => 'landeuh-corporate',
-                        'format' => 'webp',
-                        'quality' => 'auto',
-                        'width' => 1200,
-                        'crop' => 'limit'
-                    ]);
-                    $newUploads[] = $result['secure_url'];
-                } catch (\Throwable $e) {
-                    \Log::error('Cloudinary upload failed: ' . $e->getMessage());
-                    $path = $file->store('images/corporate', 'public');
-                    $newUploads[] = 'storage/' . $path;
-                }
-            }
+            $newUploads = $this->cloudinaryMedia->uploadUploadedFiles(
+                $files,
+                CloudinaryMediaService::ROOT_CORPORATE,
+                $validated['judul'],
+                'images/corporate'
+            );
         }
 
         if ($request->has('images_order')) {
@@ -255,6 +248,16 @@ class CorporatePackageController extends Controller
 
         $package->update($validated);
 
+        $removedUrls = array_values(array_diff($oldImages, $gambarArray));
+        $folderIfEmpty = empty($gambarArray)
+            ? $this->cloudinaryMedia->folderPath(CloudinaryMediaService::ROOT_CORPORATE, $validated['judul'])
+            : null;
+        $this->cloudinaryMedia->deleteRemovedAssets(
+            $removedUrls,
+            $folderIfEmpty,
+            $this->cloudinaryMedia->referencedUrlsExcluding(excludeCorporatePackageId: (int) $package->id)
+        );
+
         \App\Models\ActivityLog::log("Mengubah detail paket corporate: " . $package->judul);
 
         return response()->json(['success' => true, 'message' => 'Paket corporate berhasil diperbarui.']);
@@ -263,8 +266,17 @@ class CorporatePackageController extends Controller
     public function destroy($id)
     {
         $package = CorporatePackage::findOrFail($id);
-        $judul = $package->judul;
+        $judul = (string) $package->judul;
+        $oldImages = (array) ($package->gambar ?? []);
+        $folder = $this->cloudinaryMedia->folderPath(CloudinaryMediaService::ROOT_CORPORATE, $judul);
+
         $package->delete();
+
+        $this->cloudinaryMedia->deleteRemovedAssets(
+            $oldImages,
+            $folder,
+            $this->cloudinaryMedia->referencedUrlsExcluding(excludeCorporatePackageId: (int) $id)
+        );
 
         \App\Models\ActivityLog::log("Menghapus paket corporate: " . $judul);
 

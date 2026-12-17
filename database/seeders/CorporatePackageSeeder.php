@@ -38,10 +38,10 @@ class CorporatePackageSeeder extends Seeder
                 'harga_weekend'     => 500000,
                 'harga_highseason'  => 500000,
                 'gambar'            => [
-                    'images/akomodasi/cabin7/a.webp',
-                    'images/akomodasi/cabin5/a.webp',
-                    'images/akomodasi/cabin4/a.webp',
-                    'images/akomodasi/kedai/a.webp',
+                    'https://res.cloudinary.com/alt2bswp/image/upload/v1797491323/uliod99arscqwuipwnmu.webp',
+                    'https://res.cloudinary.com/alt2bswp/image/upload/v1797491325/m4t21zlamruyxzcwbbht.webp',
+                    'https://res.cloudinary.com/alt2bswp/image/upload/v1797491328/ycsfmy0n2qwyvldtlmns.webp',
+                    'https://res.cloudinary.com/alt2bswp/image/upload/v1797491330/moqhlhfvwjh6bwrcxfnv.webp',
                 ],
             ],
             [
@@ -70,10 +70,10 @@ class CorporatePackageSeeder extends Seeder
                 'harga_weekend'     => 550000,
                 'harga_highseason'  => 550000,
                 'gambar'            => [
-                    'images/paket_corporate/trekking3.jpg',
-                    'images/paket_corporate/trekking4.jpg',
-                    'images/paket_corporate/trekking1.jpg',
-                    'images/akomodasi/cabin7/a.webp',
+                    'https://res.cloudinary.com/alt2bswp/image/upload/v1797491345/yxwmsrevb22bv0bbvybg.webp',
+                    'https://res.cloudinary.com/alt2bswp/image/upload/v1797491349/q5okfnjm4hjnmavqpdnp.webp',
+                    'https://res.cloudinary.com/alt2bswp/image/upload/v1797491355/tgnxizasorb0tgpo4u7u.webp',
+                    'https://res.cloudinary.com/alt2bswp/image/upload/v1797491358/butjzcfhij6kmyge6ycn.webp',
                 ],
             ],
             [
@@ -102,10 +102,10 @@ class CorporatePackageSeeder extends Seeder
                 'harga_weekend'     => 750000,
                 'harga_highseason'  => 750000,
                 'gambar'            => [
-                    'images/paket_corporate/offroad2.jpg',
-                    'images/paket_corporate/offroad3.jpg',
-                    'images/paket_corporate/offroad4.jpg',
-                    'images/akomodasi/cabin7/a.webp',
+                    'https://res.cloudinary.com/alt2bswp/image/upload/v1797491361/rdc6ndxoqvvu2pdxglvn.webp',
+                    'https://res.cloudinary.com/alt2bswp/image/upload/v1797491366/jrnaszewacylfnyeizva.webp',
+                    'https://res.cloudinary.com/alt2bswp/image/upload/v1797491372/awliy2wiqvhngsud0otx.webp',
+                    'https://res.cloudinary.com/alt2bswp/image/upload/v1797491374/epstcbec7h1ubjdb9oiv.webp',
                 ],
             ],
 
@@ -134,10 +134,10 @@ class CorporatePackageSeeder extends Seeder
                 'harga_weekend'     => 400000,
                 'harga_highseason'  => 400000,
                 'gambar'            => [
-                    'images/akomodasi/carousel/a.webp',
-                    'images/akomodasi/glamping_vip/c.webp',
-                    'images/akomodasi/glamping_reguler/a.webp',
-                    'images/akomodasi/kedai/a.webp',
+                    'https://res.cloudinary.com/alt2bswp/image/upload/v1797491332/gwyik8eqmrsjam98wvzg.webp',
+                    'https://res.cloudinary.com/alt2bswp/image/upload/v1797491334/yneb1c5rmyucfpwj97yz.webp',
+                    'https://res.cloudinary.com/alt2bswp/image/upload/v1797491337/bb2f2dxhuxdwfmshznmt.webp',
+                    'https://res.cloudinary.com/alt2bswp/image/upload/v1797491340/weiptcq9d9jrb5eorbca.webp',
                 ],
             ],
             [
@@ -166,10 +166,10 @@ class CorporatePackageSeeder extends Seeder
                 'harga_weekend'     => 450000,
                 'harga_highseason'  => 450000,
                 'gambar'            => [
-                    'images/paket_corporate/trekking4.jpg',
-                    'images/paket_corporate/trekking3.jpg',
-                    'images/paket_corporate/trekking1.jpg',
-                    'images/akomodasi/carousel/a.webp',
+                    'https://res.cloudinary.com/alt2bswp/image/upload/v1797491379/mzuop1edhcevk2svprvg.webp',
+                    'https://res.cloudinary.com/alt2bswp/image/upload/v1797491385/ow9acdiwuizbeeslek6j.webp',
+                    'https://res.cloudinary.com/alt2bswp/image/upload/v1797491391/zd7guioxaq5o21uk14a4.webp',
+                    'https://res.cloudinary.com/alt2bswp/image/upload/v1797491393/mrtbyluul85kiohbxu5b.webp',
                 ],
             ],
             [
@@ -198,10 +198,10 @@ class CorporatePackageSeeder extends Seeder
                 'harga_weekend'     => 650000,
                 'harga_highseason'  => 650000,
                 'gambar'            => [
-                    'images/paket_corporate/offroad3.jpg',
-                    'images/paket_corporate/offroad2.jpg',
-                    'images/paket_corporate/offroad4.jpg',
-                    'images/akomodasi/carousel/a.webp',
+                    'https://res.cloudinary.com/alt2bswp/image/upload/v1797491402/ntmbydliidbzmeryhrwz.webp',
+                    'https://res.cloudinary.com/alt2bswp/image/upload/v1797491405/hb5qgx79ps5fgxrqopwr.webp',
+                    'https://res.cloudinary.com/alt2bswp/image/upload/v1797491430/y1urluqlmbze9naxn4jr.webp',
+                    'https://res.cloudinary.com/alt2bswp/image/upload/v1797491432/klyftmv6uzrg7mvwygrq.webp',
                 ],
             ],
         ];

@@ -5,12 +5,15 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Accommodation;
 use App\Models\CorporatePackage;
+use App\Services\CloudinaryMediaService;
 use App\Support\ReservationAvailability;
 use Illuminate\Http\Request;
-use Cloudinary\Cloudinary;
 
 class UnitController extends Controller
 {
+    public function __construct(private CloudinaryMediaService $cloudinaryMedia)
+    {
+    }
     public function index()
     {
         ReservationAvailability::expireStalePendingBookings();
@@ -121,33 +124,20 @@ class UnitController extends Controller
         return array_values(array_filter(array_map('trim', explode(';', $raw)), fn ($item) => $item !== ''));
     }
 
-    private function uploadUnitImages(Request $request): array
+    private function uploadUnitImages(Request $request, string $judul): array
     {
-        $uploaded = [];
         if (!$request->hasFile('gambar')) {
-            return $uploaded;
+            return [];
         }
 
         $files = is_array($request->file('gambar')) ? $request->file('gambar') : [$request->file('gambar')];
-        foreach ($files as $file) {
-            try {
-                $cloudinary = new Cloudinary(env('CLOUDINARY_URL'));
-                $result = $cloudinary->uploadApi()->upload($file->getRealPath(), [
-                    'folder' => 'landeuh-akomodasi',
-                    'format' => 'webp',
-                    'quality' => 'auto',
-                    'width' => 1200,
-                    'crop' => 'limit'
-                ]);
-                $uploaded[] = $result['secure_url'];
-            } catch (\Throwable $e) {
-                \Log::error('Cloudinary upload failed: ' . $e->getMessage());
-                $path = $file->store('images/akomodasi', 'public');
-                $uploaded[] = 'storage/' . $path;
-            }
-        }
 
-        return $uploaded;
+        return $this->cloudinaryMedia->uploadUploadedFiles(
+            $files,
+            CloudinaryMediaService::ROOT_ACCOMMODATION,
+            $judul,
+            'images/akomodasi'
+        );
     }
 
     public function store(Request $request)
@@ -169,7 +159,7 @@ class UnitController extends Controller
             'harga_highseason' => (float) ($request->input('harga_highseason') ?: 0),
         ];
 
-        $gambarArray = $this->uploadUnitImages($request);
+        $gambarArray = $this->uploadUnitImages($request, $data['judul']);
         if (empty($gambarArray)) {
             $gambarArray[] = 'images/akomodasi/cabin1/a.webp'; // default fallback
         }
@@ -186,6 +176,9 @@ class UnitController extends Controller
     {
         $unit = Accommodation::findOrFail($id);
         $this->validateUnitRequest($request);
+
+        $oldTitle = (string) $unit->judul;
+        $oldImages = (array) ($unit->gambar ?? []);
 
         $data = [
             'judul' => trim((string) $request->input('judul')),
@@ -213,6 +206,15 @@ class UnitController extends Controller
         if ($request->has('harga_weekend')) $data['harga_weekend'] = (float) ($request->harga_weekend ?: 0);
         if ($request->has('harga_highseason')) $data['harga_highseason'] = (float) ($request->harga_highseason ?: 0);
 
+        if ($oldTitle !== $data['judul']) {
+            $this->cloudinaryMedia->syncFolderOnRename(
+                CloudinaryMediaService::ROOT_ACCOMMODATION,
+                $oldTitle,
+                $data['judul'],
+                $oldImages
+            );
+        }
+
         $gambarArray = [];
         if ($request->has('existing_gambar')) {
             $existing = is_array($request->existing_gambar) ? $request->existing_gambar : [$request->existing_gambar];
@@ -221,10 +223,20 @@ class UnitController extends Controller
             }, $existing);
         }
 
-        $gambarArray = array_merge($gambarArray, $this->uploadUnitImages($request));
+        $gambarArray = array_merge($gambarArray, $this->uploadUnitImages($request, $data['judul']));
         $data['gambar'] = $gambarArray;
 
         $unit->update($data);
+
+        $removedUrls = array_values(array_diff($oldImages, $gambarArray));
+        $folderIfEmpty = empty($gambarArray)
+            ? $this->cloudinaryMedia->folderPath(CloudinaryMediaService::ROOT_ACCOMMODATION, $data['judul'])
+            : null;
+        $this->cloudinaryMedia->deleteRemovedAssets(
+            $removedUrls,
+            $folderIfEmpty,
+            $this->cloudinaryMedia->referencedUrlsExcluding(excludeAccommodationId: (int) $unit->id)
+        );
 
         \App\Models\ActivityLog::log("Mengubah detail unit akomodasi: " . $unit->judul);
 
@@ -234,8 +246,17 @@ class UnitController extends Controller
     public function destroy($id)
     {
         $unit = Accommodation::findOrFail($id);
-        $judul = $unit->judul;
+        $judul = (string) $unit->judul;
+        $oldImages = (array) ($unit->gambar ?? []);
+        $folder = $this->cloudinaryMedia->folderPath(CloudinaryMediaService::ROOT_ACCOMMODATION, $judul);
+
         $unit->delete();
+
+        $this->cloudinaryMedia->deleteRemovedAssets(
+            $oldImages,
+            $folder,
+            $this->cloudinaryMedia->referencedUrlsExcluding(excludeAccommodationId: (int) $id)
+        );
 
         \App\Models\ActivityLog::log("Menghapus unit akomodasi: " . $judul);
 
