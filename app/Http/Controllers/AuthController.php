@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Support\HostingerEnv;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -209,8 +210,37 @@ class AuthController extends Controller
         return redirect()->route('admin.login')->with('info', 'Anda telah logout.');
     }
 
+    /**
+     * Refresh Google Socialite config from disk .env files to bypass stale LiteSpeed/FastCGI process env.
+     */
+    private function applyFreshGoogleConfig(): void
+    {
+        if (app()->runningUnitTests()) {
+            return;
+        }
+
+        $diskEnv = HostingerEnv::resolveFromDisk('GOOGLE_', true);
+        if ($diskEnv === []) {
+            return;
+        }
+
+        $current = (array) config('services.google', []);
+        $updated = [
+            'client_id' => trim((string) ($diskEnv['GOOGLE_CLIENT_ID'] ?? ($current['client_id'] ?? ''))),
+            'client_secret' => trim((string) ($diskEnv['GOOGLE_CLIENT_SECRET'] ?? ($current['client_secret'] ?? ''))),
+            'redirect' => trim((string) ($diskEnv['GOOGLE_REDIRECT_URI'] ?? ($current['redirect'] ?? ''))),
+        ];
+
+        if ($updated !== $current) {
+            config(['services.google' => $updated]);
+            Socialite::forgetDrivers();
+        }
+    }
+
     public function redirectToGoogle(Request $request)
     {
+        $this->applyFreshGoogleConfig();
+
         if ($request->filled('redirect')) {
             session()->put('url.intended', $this->sanitizeRedirectPath($request->query('redirect')));
         } else {
@@ -226,6 +256,8 @@ class AuthController extends Controller
 
     public function handleGoogleCallback(Request $request)
     {
+        $this->applyFreshGoogleConfig();
+
         try {
             $googleUser = Socialite::driver('google')->user();
 

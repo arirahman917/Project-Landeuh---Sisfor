@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Booking;
+use App\Support\HostingerEnv;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -21,13 +22,7 @@ class MidtransService
     {
         $diskEnv = [];
         if (!app()->runningUnitTests()) {
-            $hostingerEnv = dirname(base_path()) . DIRECTORY_SEPARATOR . 'hbuilds' . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . '.env';
-            $localEnv = base_path('.env');
-            // Merge local .env first, then let Hostinger hbuilds Variabel environment override if present
-            $diskEnv = array_merge(
-                $this->readMidtransKeysFromDotEnv($localEnv),
-                $this->readMidtransKeysFromDotEnv($hostingerEnv)
-            );
+            $diskEnv = HostingerEnv::resolveFromDisk('MIDTRANS_');
         }
 
         $rawIsProd = $diskEnv['MIDTRANS_IS_PRODUCTION']
@@ -1269,43 +1264,6 @@ class MidtransService
             || str_contains($msg, 'not activated')
             || str_contains($msg, 'not supported')
             || str_contains($msg, 'cannot be used');
-    }
-
-    /**
-     * Read MIDTRANS_* variables from an .env file without relying on potentially stale FastCGI process env.
-     */
-    private function readMidtransKeysFromDotEnv(string $path): array
-    {
-        if (!is_file($path) || !is_readable($path)) {
-            return [];
-        }
-
-        $result = [];
-        $lines = @file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-        if (!is_array($lines)) {
-            return [];
-        }
-
-        foreach ($lines as $line) {
-            $trimmed = trim($line);
-            if ($trimmed === '' || str_starts_with($trimmed, '#')) {
-                continue;
-            }
-            if (preg_match('/^(MIDTRANS_[A-Z0-9_]+)\s*=\s*(.*)$/', $trimmed, $m)) {
-                $val = trim($m[2]);
-                if (
-                    (str_starts_with($val, '"') && str_ends_with($val, '"')) ||
-                    (str_starts_with($val, "'") && str_ends_with($val, "'"))
-                ) {
-                    $val = substr($val, 1, -1);
-                }
-                if ($val !== '') {
-                    $result[$m[1]] = $val;
-                }
-            }
-        }
-
-        return $result;
     }
 
     private function midtransHttp(string $serverKey)
