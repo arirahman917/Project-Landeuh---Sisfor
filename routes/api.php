@@ -18,7 +18,17 @@ use App\Http\Controllers\WhatsAppWebhookController;
 // Webhook Fonnte API (Pesan Masuk + Anti-Spam Rate Limit 1 Jam)
 // URL: https://landeuhvillage.com/api/webhook/fonnte
 // ========================================================
-Route::post('/webhook/fonnte', [WhatsAppWebhookController::class, 'handleFonnte']);
+Route::get('/webhook/fonnte', function () {
+    return response()->json([
+        'success' => true,
+        'status' => 'active',
+        'supported_method' => 'POST',
+        'message' => 'Endpoint webhook Fonnte aktif dan siap menerima HTTP POST pesan masuk.',
+    ]);
+})->name('fonnte.webhook.status');
+
+Route::post('/webhook/fonnte', [WhatsAppWebhookController::class, 'handleFonnte'])
+    ->name('fonnte.webhook');
 
 // ========================================================
 // Webhook Midtrans Payment Notification

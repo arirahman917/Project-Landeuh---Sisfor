@@ -1772,7 +1772,7 @@ class ReservasiController extends Controller
         // 3. Kirim Konfirmasi WhatsApp via Fonnte (Template: booking_confirmation)
         try {
             WhatsAppService::sendBookingConfirmation($booking);
-        } catch (Exception $waEx) {
+        } catch (\Throwable $waEx) {
             Log::error('Gagal mengirim WhatsApp untuk pesanan ' . $booking->no_pesanan . ': ' . $waEx->getMessage());
         }
 

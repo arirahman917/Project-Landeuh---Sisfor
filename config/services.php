@@ -62,6 +62,8 @@ return [
         'provider' => env('WA_PROVIDER', 'fonnte'),
         'sender' => env('WA_SENDER_NUMBER', '6285692811221'),
         'admin' => env('WA_ADMIN_NUMBER', '085779012797'),
+        'autoreply_enabled' => env('WA_NOREPLY_AUTO_REPLY_ENABLED', true),
+        'autoreply_cooldown_minutes' => env('WA_AUTOREPLY_COOLDOWN_MINUTES', 60),
     ],
 
     'cloudinary' => [

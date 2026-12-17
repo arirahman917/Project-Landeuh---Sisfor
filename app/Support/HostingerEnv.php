@@ -5,6 +5,22 @@ namespace App\Support;
 class HostingerEnv
 {
     /**
+     * Default disk .env candidate paths checked on Hostinger shared hosting.
+     *
+     * @return array<int, string>
+     */
+    public static function defaultCandidates(): array
+    {
+        $parentDir = dirname(base_path());
+
+        return [
+            base_path('.env'),
+            $parentDir . DIRECTORY_SEPARATOR . 'hbuilds' . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . '.env',
+            $parentDir . DIRECTORY_SEPARATOR . '.builds' . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . '.env',
+        ];
+    }
+
+    /**
      * Resolve environment variables with a given prefix directly from disk .env files,
      * bypassing stale LiteSpeed/FastCGI process environments on shared hosting.
      *
@@ -15,16 +31,26 @@ class HostingerEnv
      */
     public static function resolveFromDisk(string $prefix, bool $preferNewestFile = false, ?array $candidates = null): array
     {
-        if ($candidates === null) {
-            $parentDir = dirname(base_path());
-            $candidates = [
-                base_path('.env'),
-                $parentDir . DIRECTORY_SEPARATOR . 'hbuilds' . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . '.env',
-                $parentDir . DIRECTORY_SEPARATOR . '.builds' . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . '.env',
-            ];
+        $existing = self::orderedExistingCandidates($preferNewestFile, $candidates);
+
+        $merged = [];
+        foreach ($existing as $path) {
+            $merged = array_merge($merged, self::readPrefixedKeys($path, $prefix));
         }
 
-        $existing = array_values(array_filter($candidates, fn (string $path): bool => is_file($path) && is_readable($path)));
+        return $merged;
+    }
+
+    /**
+     * Sort existing readable candidate files (oldest to newest when $preferNewestFile is true).
+     *
+     * @param  array<int, string>|null  $candidates
+     * @return array<int, string>
+     */
+    public static function orderedExistingCandidates(bool $preferNewestFile = true, ?array $candidates = null): array
+    {
+        $list = $candidates ?? self::defaultCandidates();
+        $existing = array_values(array_filter($list, fn (string $path): bool => is_file($path) && is_readable($path)));
 
         if ($preferNewestFile && count($existing) > 1) {
             usort($existing, static function (string $a, string $b): int {
@@ -33,12 +59,7 @@ class HostingerEnv
             });
         }
 
-        $merged = [];
-        foreach ($existing as $path) {
-            $merged = array_merge($merged, self::readPrefixedKeys($path, $prefix));
-        }
-
-        return $merged;
+        return $existing;
     }
 
     /**

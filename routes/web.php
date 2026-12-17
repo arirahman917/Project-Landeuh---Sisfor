@@ -405,7 +405,7 @@ Route::prefix('superadmin')->group(function () {
 });
 
 // ─── [NONAKTIF] WhatsApp Webhook (Meta Cloud API) - Diarsipkan ──────
-// Dinonaktifkan karena beralih ke provider Fonnte (autoreply dikelola di dashboard Fonnte)
+// Dinonaktifkan karena beralih ke provider Fonnte (webhook aktif di /api/webhook/fonnte)
 // Route::get('/api/webhook/whatsapp', [\App\Http\Controllers\WhatsAppWebhookController::class, 'verify']);
 // Route::post('/api/webhook/whatsapp', [\App\Http\Controllers\WhatsAppWebhookController::class, 'handle'])
 //     ->withoutMiddleware([

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Booking;
+use App\Support\HostingerEnv;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
@@ -10,6 +11,151 @@ use Illuminate\Support\Facades\Log;
 
 class WhatsAppService
 {
+    /**
+     * Resolve WhatsApp & Fonnte configuration directly from disk .env files when available
+     * to bypass stale LiteSpeed/FastCGI process environments and cached config on Hostinger.
+     *
+     * @param  array<int, string>|null  $candidates
+     * @return array{
+     *     provider: string,
+     *     fonnte_token: string,
+     *     sender: string,
+     *     admin: string,
+     *     autoreply_enabled: bool,
+     *     autoreply_cooldown_minutes: int
+     * }
+     */
+    public static function resolveConfig(?array $candidates = null): array
+    {
+        $useDiskEnv = $candidates !== null || (!app()->runningUnitTests() && !self::isIsolatedE2eRuntime());
+        $diskWa = [];
+        $diskFonnteToken = '';
+
+        if ($useDiskEnv) {
+            $diskWa = HostingerEnv::resolveFromDisk('WA_', true, $candidates);
+            $orderedFiles = HostingerEnv::orderedExistingCandidates(true, $candidates);
+            foreach ($orderedFiles as $file) {
+                $keys = HostingerEnv::readPrefixedKeys($file, 'FONNTE_');
+                $candidateToken = trim((string) ($keys['FONNTE_TOKEN'] ?? ''));
+                if (self::isUsableToken($candidateToken)) {
+                    $diskFonnteToken = $candidateToken;
+                }
+            }
+        }
+
+        $rawProvider = $diskWa['WA_PROVIDER']
+            ?? (config('services.whatsapp.provider')
+            ?: (env('WA_PROVIDER')
+            ?: ($_ENV['WA_PROVIDER'] ?? ($_SERVER['WA_PROVIDER'] ?? (getenv('WA_PROVIDER') ?: 'fonnte')))));
+        $provider = strtolower(trim((string) $rawProvider));
+        if ($provider === '') {
+            $provider = 'fonnte';
+        }
+
+        $token = $diskFonnteToken;
+        if ($token === '') {
+            $rawToken = app()->runningUnitTests()
+                ? config('services.fonnte.token')
+                : (config('services.fonnte.token')
+                    ?: (env('FONNTE_TOKEN')
+                    ?: ($_ENV['FONNTE_TOKEN'] ?? ($_SERVER['FONNTE_TOKEN'] ?? (getenv('FONNTE_TOKEN') ?: null)))));
+
+            $trimmedToken = trim((string) $rawToken);
+            if (self::isUsableToken($trimmedToken)) {
+                $token = $trimmedToken;
+            }
+        }
+
+        $sender = trim((string) (
+            $diskWa['WA_SENDER_NUMBER']
+            ?? (config('services.whatsapp.sender')
+            ?: (env('WA_SENDER_NUMBER')
+            ?: ($_ENV['WA_SENDER_NUMBER'] ?? ($_SERVER['WA_SENDER_NUMBER'] ?? (getenv('WA_SENDER_NUMBER') ?: '6285692811221')))))
+        )) ?: '6285692811221';
+
+        $admin = trim((string) (
+            $diskWa['WA_ADMIN_NUMBER']
+            ?? (config('services.whatsapp.admin')
+            ?: (env('WA_ADMIN_NUMBER')
+            ?: ($_ENV['WA_ADMIN_NUMBER'] ?? ($_SERVER['WA_ADMIN_NUMBER'] ?? (getenv('WA_ADMIN_NUMBER') ?: '085779012797')))))
+        )) ?: '085779012797';
+
+        $rawAutoReply = $diskWa['WA_NOREPLY_AUTO_REPLY_ENABLED']
+            ?? config('services.whatsapp.autoreply_enabled')
+            ?? env('WA_NOREPLY_AUTO_REPLY_ENABLED')
+            ?? $_ENV['WA_NOREPLY_AUTO_REPLY_ENABLED']
+            ?? $_SERVER['WA_NOREPLY_AUTO_REPLY_ENABLED']
+            ?? (getenv('WA_NOREPLY_AUTO_REPLY_ENABLED') !== false ? getenv('WA_NOREPLY_AUTO_REPLY_ENABLED') : true);
+        $autoreplyEnabled = filter_var($rawAutoReply, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+        if ($autoreplyEnabled === null) {
+            $autoreplyEnabled = true;
+        }
+
+        $rawCooldown = $diskWa['WA_AUTOREPLY_COOLDOWN_MINUTES']
+            ?? config('services.whatsapp.autoreply_cooldown_minutes')
+            ?? env('WA_AUTOREPLY_COOLDOWN_MINUTES')
+            ?? $_ENV['WA_AUTOREPLY_COOLDOWN_MINUTES']
+            ?? $_SERVER['WA_AUTOREPLY_COOLDOWN_MINUTES']
+            ?? (getenv('WA_AUTOREPLY_COOLDOWN_MINUTES') !== false ? getenv('WA_AUTOREPLY_COOLDOWN_MINUTES') : 60);
+        $cooldownMinutes = max(1, (int) $rawCooldown);
+
+        return [
+            'provider' => $provider,
+            'fonnte_token' => $token,
+            'sender' => $sender,
+            'admin' => $admin,
+            'autoreply_enabled' => $autoreplyEnabled,
+            'autoreply_cooldown_minutes' => $cooldownMinutes,
+        ];
+    }
+
+    /**
+     * Normalize phone numbers into international 628... digits format without '+'.
+     */
+    public static function normalizePhoneNumber(?string $phone): string
+    {
+        $digits = preg_replace('/[^0-9]/', '', (string) $phone);
+        if ($digits === '' || $digits === null) {
+            return '';
+        }
+        if (str_starts_with($digits, '0')) {
+            return '62' . substr($digits, 1);
+        }
+        if (str_starts_with($digits, '8')) {
+            return '62' . $digits;
+        }
+
+        return $digits;
+    }
+
+    /**
+     * Ensure token is non-empty and not an unconfigured .env.example placeholder.
+     */
+    private static function isUsableToken(?string $token): bool
+    {
+        $trimmed = trim((string) $token);
+        if ($trimmed === '') {
+            return false;
+        }
+
+        $lower = strtolower($trimmed);
+
+        return !str_starts_with($lower, 'your_')
+            && !str_contains($lower, 'isi_dengan_token')
+            && !str_contains($lower, 'placeholder')
+            && $lower !== 'example';
+    }
+
+    /**
+     * Keep Playwright isolated E2E server from reading local developer .env credentials.
+     */
+    private static function isIsolatedE2eRuntime(): bool
+    {
+        return config('database.default') === 'sqlite'
+            && config('mail.default') === 'array'
+            && config('cache.default') === 'array';
+    }
+
     /**
      * Kirim pesan WhatsApp menggunakan provider aktif (Default: Fonnte).
      *
@@ -19,9 +165,9 @@ class WhatsAppService
      */
     public static function sendMessage(string $target, string $message): bool
     {
-        $provider = config('services.whatsapp.provider') ?: env('WA_PROVIDER', 'fonnte');
+        $config = self::resolveConfig();
 
-        if ($provider === 'meta') {
+        if ($config['provider'] === 'meta') {
             return self::sendViaMeta($target, $message);
         }
 
@@ -38,19 +184,18 @@ class WhatsAppService
      */
     public static function sendViaFonnte(string $target, string $message): bool
     {
-        $token = config('services.fonnte.token') 
-            ?: (env('FONNTE_TOKEN') 
-            ?: ($_ENV['FONNTE_TOKEN'] ?? ($_SERVER['FONNTE_TOKEN'] ?? (getenv('FONNTE_TOKEN') ?: ''))));
+        $token = self::resolveConfig()['fonnte_token'];
 
-        if (empty($token)) {
-            Log::warning("[Fonnte] API Token belum diset di .env (FONNTE_TOKEN). Pesan tidak dapat dikirim ke {$target}");
+        if ($token === '') {
+            Log::warning("[Fonnte] API Token belum diset atau masih placeholder di .env (FONNTE_TOKEN). Pesan tidak dapat dikirim ke {$target}");
             return false;
         }
 
         // Normalisasi format nomor tujuan
-        $cleanTarget = preg_replace('/[^0-9]/', '', $target);
-        if (str_starts_with($cleanTarget, '0')) {
-            $cleanTarget = '62' . substr($cleanTarget, 1);
+        $cleanTarget = self::normalizePhoneNumber($target);
+        if ($cleanTarget === '') {
+            Log::warning("[Fonnte] Nomor tujuan tidak valid atau kosong: {$target}");
+            return false;
         }
 
         try {
@@ -71,7 +216,7 @@ class WhatsAppService
 
             if ($response->successful()) {
                 $body = $response->json();
-                if (isset($body['status']) && $body['status'] === false) {
+                if (is_array($body) && array_key_exists('status', $body) && !$body['status']) {
                     Log::error("[Fonnte] Error response: " . ($body['reason'] ?? $response->body()));
                     return false;
                 }
@@ -85,6 +230,19 @@ class WhatsAppService
             Log::error("[Fonnte] HTTP Request Exception ke {$cleanTarget}: " . $e->getMessage());
             return false;
         }
+    }
+
+    /**
+     * Build clickable wa.me URL for Admin Customer Service from resolved config.
+     */
+    public static function adminWhatsAppUrl(): string
+    {
+        $adminNormalized = self::normalizePhoneNumber(self::resolveConfig()['admin']);
+        if ($adminNormalized === '') {
+            $adminNormalized = '6285779012797';
+        }
+
+        return 'https://wa.me/' . $adminNormalized;
     }
 
     /**
@@ -103,9 +261,8 @@ class WhatsAppService
         $totalStr = number_format($booking->total, 0, ',', '.');
         $invoiceUrl = url('/invoice/' . $booking->no_pesanan . '/download');
         $akomodasiJudul = $booking->accommodation ? $booking->accommodation->judul : ($booking->corporatePackage ? $booking->corporatePackage->judul : 'Akomodasi');
-        
-        $adminNumber = config('services.whatsapp.admin') ?: env('WA_ADMIN_NUMBER', '085779012797');
-        $adminWaLink = 'https://wa.me/' . (str_starts_with($adminNumber, '0') ? '62' . substr($adminNumber, 1) : $adminNumber);
+
+        $adminWaLink = self::adminWhatsAppUrl();
         $timestampStr = Carbon::now('Asia/Jakarta')->locale('id')->isoFormat('D MMM Y, HH:mm') . ' WIB';
 
         $message = "🔔 *[NOTIFIKASI OTOMATIS — NO-REPLY]*\n\n"
@@ -151,8 +308,7 @@ class WhatsAppService
         $booking->loadMissing(['accommodation', 'corporatePackage']);
 
         $akomodasiJudul = $booking->accommodation ? $booking->accommodation->judul : ($booking->corporatePackage ? $booking->corporatePackage->judul : 'Akomodasi');
-        $adminNumber = config('services.whatsapp.admin') ?: env('WA_ADMIN_NUMBER', '085779012797');
-        $adminWaLink = 'https://wa.me/' . (str_starts_with($adminNumber, '0') ? '62' . substr($adminNumber, 1) : $adminNumber);
+        $adminWaLink = self::adminWhatsAppUrl();
         $timestampStr = Carbon::now('Asia/Jakarta')->locale('id')->isoFormat('D MMM Y, HH:mm') . ' WIB';
 
         if ($splitBookings && $splitBookings->count() > 1) {
