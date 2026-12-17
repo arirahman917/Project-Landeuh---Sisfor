@@ -681,6 +681,8 @@
     </div>
 </div>
 
+<x-user-alert-modal />
+
 @push('scripts')
 <script src="{{ asset('vendor/iconify/iconify-icon.min.js') }}"></script>
 <script nonce="{{ $cspNonce ?? '' }}">
@@ -1081,8 +1083,16 @@
             var btnOk = document.getElementById('btnCustomConfirmOk');
 
             if (!modal) {
-                alert(options.message || options.title || 'Pemberitahuan');
-                resolve(true);
+                if (window.showUserAlertModal) {
+                    window.showUserAlertModal({
+                        type: options.type || 'info',
+                        title: options.title || 'Pemberitahuan',
+                        message: options.message || '',
+                        onClose: function () { resolve(true); }
+                    });
+                } else {
+                    resolve(true);
+                }
                 return;
             }
 

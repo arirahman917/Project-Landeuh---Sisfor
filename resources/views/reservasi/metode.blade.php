@@ -389,6 +389,8 @@
     </div>
 </div>
 
+<x-user-alert-modal />
+
 @push('scripts')
 <script src="{{ asset('vendor/iconify/iconify-icon.min.js') }}"></script>
 <script src="{{ asset('js/akomodasi-data.js') }}"></script>
@@ -437,12 +439,20 @@ function processPayment() {
 
     const selected = document.querySelector('input[name="paymentMethod"]:checked');
     if(!selected) {
-        alert('Pilih metode pembayaran terlebih dahulu!');
+        window.showUserAlertModal?.({
+            type: 'warning',
+            title: 'Metode Pembayaran Belum Dipilih',
+            message: 'Pilih salah satu metode pembayaran terlebih dahulu sebelum melanjutkan.'
+        });
         return;
     }
     if (selected.disabled) {
         selected.checked = false;
-        alert('Metode pembayaran yang dipilih tidak tersedia untuk nominal pesanan ini. Silakan pilih metode lain.');
+        window.showUserAlertModal?.({
+            type: 'warning',
+            title: 'Metode Tidak Tersedia',
+            message: 'Metode pembayaran yang dipilih tidak tersedia untuk nominal pesanan ini. Silakan pilih metode lain.'
+        });
         return;
     }
     const method = selected.value;
@@ -456,8 +466,14 @@ function processPayment() {
     const urlBookingNo = new URLSearchParams(window.location.search).get('booking_no') || '';
     const bookingNo = serverBookingNo || urlBookingNo || sessionStorage.getItem('res_booking_no') || '';
     if (!bookingNo) {
-        alert('Nomor pesanan tidak ditemukan. Silakan ulangi proses reservasi.');
-        window.location.href = '/pesanan';
+        window.showUserAlertModal?.({
+            type: 'error',
+            title: 'Nomor Pesanan Tidak Ditemukan',
+            message: 'Nomor pesanan tidak ditemukan. Anda akan diarahkan ke daftar pesanan.',
+            onClose: function () {
+                window.location.href = '/pesanan';
+            }
+        });
         return;
     }
     sessionStorage.setItem('res_booking_no', bookingNo);
@@ -548,14 +564,26 @@ function processPayment() {
                     },
                     onClose: function() {
                         resetBtn();
-                        if (confirm('Anda menutup jendela pembayaran sebelum menyelesaikannya.\n\nPesanan Anda (No. ' + bookingNo + ') tetap tersimpan di tab "Belum Dibayar".\n\nApakah Anda ingin melihat pesanan Anda di menu "Pesanan Saya"?')) {
-                            window.location.href = '/pesanan';
-                        }
+                        window.showUserConfirmModal?.({
+                            type: 'info',
+                            title: 'Pembayaran Belum Selesai',
+                            message: `Anda menutup jendela pembayaran sebelum menyelesaikannya. Pesanan Anda (No. ${bookingNo}) tetap tersimpan di tab "Belum Dibayar".`,
+                            confirmText: 'Lihat Pesanan Saya',
+                            cancelText: 'Tetap di Sini'
+                        }).then(function (goToOrders) {
+                            if (goToOrders) {
+                                window.location.href = '/pesanan';
+                            }
+                        });
                     }
                 });
             } catch (snapErr) {
                 resetBtn();
-                alert('Gagal membuka jendela pembayaran Midtrans Snap: ' + (snapErr.message || 'Pastikan browser mengizinkan popup.'));
+                window.showUserAlertModal?.({
+                    type: 'error',
+                    title: 'Gagal Membuka Midtrans',
+                    message: 'Gagal membuka jendela pembayaran Midtrans Snap: ' + (snapErr.message || 'Pastikan browser mengizinkan popup.')
+                });
             }
         }
 
@@ -577,7 +605,11 @@ function processPayment() {
         newScript.onload = launchModal;
         newScript.onerror = function() {
             resetBtn();
-            alert('Gagal memuat script Midtrans Snap (' + targetScriptSrc + '). Periksa koneksi internet Anda.');
+            window.showUserAlertModal?.({
+                type: 'error',
+                title: 'Koneksi Pembayaran Gagal',
+                message: 'Gagal memuat script Midtrans Snap (' + targetScriptSrc + '). Periksa koneksi internet Anda.'
+            });
         };
         document.head.appendChild(newScript);
     }
@@ -643,7 +675,11 @@ function processPayment() {
                         },
                         onFailure: function(res3ds) {
                             resetBtn();
-                            alert((res3ds && res3ds.status_message) || 'Autentikasi 3D Secure gagal. Silakan coba lagi.');
+                            window.showUserAlertModal?.({
+                                type: 'error',
+                                title: 'Autentikasi 3D Secure Gagal',
+                                message: (res3ds && res3ds.status_message) || 'Autentikasi 3D Secure gagal. Silakan coba lagi.'
+                            });
                         }
                     });
                 } else {
@@ -663,11 +699,19 @@ function processPayment() {
             }
 
             resetBtn();
-            alert(data.message || 'Gagal menghubungkan metode pembayaran ke Midtrans.');
+            window.showUserAlertModal?.({
+                type: 'error',
+                title: 'Pembayaran Gagal Terhubung',
+                message: data.message || 'Gagal menghubungkan metode pembayaran ke Midtrans.'
+            });
         })
         .catch(err => {
             resetBtn();
-            alert('Terjadi kesalahan saat menghubungi server pembayaran: ' + (err.message || 'Silakan coba lagi.'));
+            window.showUserAlertModal?.({
+                type: 'error',
+                title: 'Kesalahan Server Pembayaran',
+                message: 'Terjadi kesalahan saat menghubungi server pembayaran: ' + (err.message || 'Silakan coba lagi.')
+            });
         });
     }
 
@@ -684,7 +728,11 @@ function processPayment() {
 
             if (rawNumber.length < 13 || expMonth.length !== 2 || expYear.length !== 4 || rawCvv.length < 3) {
                 resetBtn();
-                alert('Pastikan nomor kartu (minimal 13 digit), masa berlaku (MM/YY), dan CVV terisi dengan benar.');
+                window.showUserAlertModal?.({
+                    type: 'warning',
+                    title: 'Data Kartu Tidak Valid',
+                    message: 'Pastikan nomor kartu (minimal 13 digit), masa berlaku (MM/YY), dan CVV terisi dengan benar.'
+                });
                 return;
             }
 
@@ -705,13 +753,21 @@ function processPayment() {
                         submitMidtransCharge(response.token_id);
                     } else {
                         resetBtn();
-                        alert('Gagal memvalidasi token kartu dengan Midtrans.');
+                        window.showUserAlertModal?.({
+                            type: 'error',
+                            title: 'Validasi Kartu Gagal',
+                            message: 'Gagal memvalidasi token kartu dengan Midtrans.'
+                        });
                     }
                 },
                 onFailure: function(response) {
                     resetBtn();
                     const errMsg = (response && response.status_message) || 'Data kartu kredit/debit ditolak oleh Midtrans.';
-                    alert(errMsg);
+                    window.showUserAlertModal?.({
+                        type: 'error',
+                        title: 'Kartu Ditolak Midtrans',
+                        message: errMsg
+                    });
                 }
             });
             return;

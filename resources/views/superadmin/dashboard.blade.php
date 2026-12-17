@@ -522,10 +522,19 @@
         });
 
         document.querySelectorAll('.js-confirm-submit').forEach(function (form) {
-            form.addEventListener('submit', function (e) {
+            form.addEventListener('submit', async function (e) {
+                e.preventDefault();
                 const msg = form.dataset.confirmMessage || 'Yakin melanjutkan aksi ini?';
-                if (!window.confirm(msg)) {
-                    e.preventDefault();
+                const isDestructive = /hapus|tolak|reject|delete/i.test(msg);
+                const confirmed = await window.showAdminConfirmModal?.({
+                    type: isDestructive ? 'danger' : 'info',
+                    title: isDestructive ? 'Konfirmasi Tindakan' : 'Konfirmasi Persetujuan',
+                    message: msg,
+                    confirmText: isDestructive ? 'Ya, Lanjutkan' : 'Ya, Setujui',
+                    cancelText: 'Batal'
+                });
+                if (confirmed) {
+                    form.submit();
                 }
             });
         });
@@ -697,5 +706,7 @@
         });
     })();
 </script>
+
+@include('admin.components._modal-alert')
 
 @endsection

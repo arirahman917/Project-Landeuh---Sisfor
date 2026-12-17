@@ -583,15 +583,11 @@
         
         
         if (dataToPrint.length === 0) {
-            if (window.showAdminAlertModal) {
-                window.showAdminAlertModal({
-                    type: 'info',
-                    title: 'Data Tidak Ditemukan',
-                    message: 'Tidak ada data pesanan pada periode bulan dan tahun yang dipilih.'
-                });
-            } else {
-                alert('Tidak ada data pada periode tersebut.');
-            }
+            window.showAdminAlertModal?.({
+                type: 'info',
+                title: 'Data Tidak Ditemukan',
+                message: 'Tidak ada data pesanan pada periode bulan dan tahun yang dipilih.'
+            });
             return;
         }
 
@@ -682,7 +678,14 @@
 
     // ── Hapus Pesanan ──────────────────────────────────────────
     window.hapusPesanan = async function(id, noPesanan) {
-        if (!confirm(`Apakah Anda yakin ingin menghapus pesanan #${noPesanan}? Tindakan ini akan tercatat dalam log aktivitas admin.`)) {
+        const confirmed = await window.showAdminConfirmModal?.({
+            type: 'danger',
+            title: `Hapus Pesanan #${noPesanan}?`,
+            message: 'Pesanan ini akan dihapus permanen dan tindakan ini tercatat dalam log aktivitas admin.',
+            confirmText: 'Ya, Hapus Pesanan',
+            cancelText: 'Batal'
+        });
+        if (!confirmed) {
             return;
         }
 
@@ -703,13 +706,25 @@
                 const idxB = filteredData.findIndex(p => p.id === id);
                 if (idxB !== -1) filteredData.splice(idxB, 1);
                 render();
-                alert(data.message || 'Pesanan berhasil dihapus.');
+                window.showAdminAlertModal?.({
+                    type: 'success',
+                    title: 'Pesanan Dihapus',
+                    message: data.message || `Pesanan #${noPesanan} berhasil dihapus.`
+                });
             } else {
-                alert(data.message || 'Gagal menghapus pesanan.');
+                window.showAdminAlertModal?.({
+                    type: 'error',
+                    title: 'Gagal Menghapus Pesanan',
+                    message: data.message || 'Gagal menghapus pesanan.'
+                });
             }
         } catch (e) {
             console.error(e);
-            alert('Terjadi kesalahan jaringan.');
+            window.showAdminAlertModal?.({
+                type: 'error',
+                title: 'Kesalahan Jaringan',
+                message: 'Terjadi kesalahan jaringan saat menghapus pesanan.'
+            });
         }
     };
 

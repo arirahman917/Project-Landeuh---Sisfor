@@ -1159,15 +1159,11 @@ window.handleTambahCorpGambarChange = function(event) {
     
     files.forEach(file => {
         if (file.size > 2 * 1024 * 1024) {
-            if (window.showAdminAlertModal) {
-                window.showAdminAlertModal({
-                    type: 'warning',
-                    title: 'Ukuran Gambar Terlalu Besar',
-                    message: `Gambar "${file.name}" gagal ditambahkan karena ukurannya melebihi batas maksimal 2MB.`
-                });
-            } else {
-                alert(`Gambar "${file.name}" gagal diupload karena ukurannya melebihi 2MB.`);
-            }
+            window.showAdminAlertModal?.({
+                type: 'warning',
+                title: 'Ukuran Gambar Terlalu Besar',
+                message: `Gambar "${file.name}" gagal ditambahkan karena ukurannya melebihi batas maksimal 2MB.`
+            });
         } else {
             validFiles.push(file);
         }
@@ -1296,15 +1292,11 @@ window.handleEditCorpGambarChange = function(event) {
     
     files.forEach(file => {
         if (file.size > 2 * 1024 * 1024) {
-            if (window.showAdminAlertModal) {
-                window.showAdminAlertModal({
-                    type: 'warning',
-                    title: 'Ukuran Gambar Terlalu Besar',
-                    message: `Gambar "${file.name}" gagal ditambahkan karena ukurannya melebihi batas maksimal 2MB.`
-                });
-            } else {
-                alert(`Gambar "${file.name}" gagal diupload karena ukurannya melebihi 2MB.`);
-            }
+            window.showAdminAlertModal?.({
+                type: 'warning',
+                title: 'Ukuran Gambar Terlalu Besar',
+                message: `Gambar "${file.name}" gagal ditambahkan karena ukurannya melebihi batas maksimal 2MB.`
+            });
         } else {
             validFiles.push(file);
         }
@@ -2400,9 +2392,16 @@ window.submitDeleteCorp = async function() {
         });
     }
 
-    window.deleteBlockedPeriodCorp = function(corporatePackageId, blockId, category = '') {
+    window.deleteBlockedPeriodCorp = async function(corporatePackageId, blockId, category = '') {
         const targetLabel = category ? `seluruh paket corporate ${category}` : 'paket corporate';
-        if (!confirm(`Apakah Anda yakin ingin membuka kembali ${targetLabel} pada periode libur ini?`)) return;
+        const confirmed = await window.showAdminConfirmModal?.({
+            type: 'warning',
+            title: 'Buka Kembali Jadwal Paket?',
+            message: `Apakah Anda yakin ingin membuka kembali ${targetLabel} pada periode libur ini?`,
+            confirmText: 'Ya, Buka Kembali',
+            cancelText: 'Batal'
+        });
+        if (!confirmed) return;
 
         fetch('/admin/corporate/blocked-dates', {
             method: 'POST',

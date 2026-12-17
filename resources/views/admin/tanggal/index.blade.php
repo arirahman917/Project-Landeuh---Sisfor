@@ -675,8 +675,15 @@
         openEditTanggal('highseason', 'new');
     };
 
-    window.deleteHighseason = function(idx) {
-        if (!confirm('Yakin ingin menghapus periode ini?')) return;
+    window.deleteHighseason = async function(idx) {
+        const confirmed = await window.showAdminConfirmModal?.({
+            type: 'danger',
+            title: 'Hapus Periode High Season?',
+            message: 'Periode harga high season yang dipilih akan dihapus dari daftar.',
+            confirmText: 'Ya, Hapus',
+            cancelText: 'Batal'
+        });
+        if (!confirmed) return;
         TANGGAL_DATA.highseason.splice(idx, 1);
         
         // Save to backend
@@ -697,8 +704,15 @@
         openEditTanggal('libur_landeuh', 'new');
     };
 
-    window.deleteLiburLandeuh = function(idx) {
-        if (!confirm('Yakin ingin menghapus periode libur ini?')) return;
+    window.deleteLiburLandeuh = async function(idx) {
+        const confirmed = await window.showAdminConfirmModal?.({
+            type: 'danger',
+            title: 'Hapus Periode Libur?',
+            message: 'Periode libur Landeuh yang dipilih akan dihapus dari kalender.',
+            confirmText: 'Ya, Hapus',
+            cancelText: 'Batal'
+        });
+        if (!confirmed) return;
         TANGGAL_DATA.libur_landeuh.splice(idx, 1);
         
         // Save to backend

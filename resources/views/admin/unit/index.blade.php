@@ -1774,8 +1774,15 @@
         });
     }
 
-    window.deleteBlockedPeriod = function(accommodationId, blockId) {
-        if (!confirm('Apakah Anda yakin ingin membuka kembali kamar pada periode libur ini?')) return;
+    window.deleteBlockedPeriod = async function(accommodationId, blockId) {
+        const confirmed = await window.showAdminConfirmModal?.({
+            type: 'warning',
+            title: 'Buka Kembali Kamar?',
+            message: 'Kamar pada periode libur ini akan dibuka kembali agar bisa dipesan tamu.',
+            confirmText: 'Ya, Buka Kembali',
+            cancelText: 'Batal'
+        });
+        if (!confirmed) return;
 
         fetch('/admin/unit/blocked-dates', {
             method: 'POST',

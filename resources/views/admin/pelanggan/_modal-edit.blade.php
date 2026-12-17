@@ -99,7 +99,12 @@
         const telpInput = document.getElementById('editPlg_telp').value.trim();
 
         if (!nameInput || !emailInput) {
-            alert('Nama Lengkap dan Email wajib diisi.');
+            window.showAdminAlertModal?.({
+                type: 'warning',
+                title: 'Data Belum Lengkap',
+                message: 'Nama Lengkap dan Email wajib diisi sebelum menyimpan.',
+                focusTarget: !nameInput ? 'editPlg_nama' : 'editPlg_email'
+            });
             return;
         }
 
@@ -136,12 +141,20 @@
                     showToast('Data pelanggan berhasil diperbarui.');
                 }
             } else {
-                alert('Gagal memperbarui data: ' + (data.message || 'Terjadi kesalahan'));
+                window.showAdminAlertModal?.({
+                    type: 'error',
+                    title: 'Gagal Memperbarui Data',
+                    message: data.message || 'Terjadi kesalahan saat menyimpan perubahan pelanggan.'
+                });
             }
         })
         .catch(err => {
             console.error('Error:', err);
-            alert('Terjadi kesalahan koneksi saat memperbarui data pelanggan.');
+            window.showAdminAlertModal?.({
+                type: 'error',
+                title: 'Kesalahan Koneksi',
+                message: 'Terjadi kesalahan koneksi saat memperbarui data pelanggan.'
+            });
         });
     };
 

@@ -20,8 +20,8 @@
         <button type="button"
             id="adminAlertCloseBtn"
             data-close-admin-alert="1"
-            aria-label="Tutup peringatan"
-            class="absolute top-4 right-4 p-2 rounded-xl text-stone-600 hover:bg-stone-200/70 hover:text-stone-900 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2d4a2d]"
+            aria-label="Tutup dialog"
+            class="absolute top-3.5 right-3.5 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-stone-600 hover:bg-stone-200/70 hover:text-stone-900 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2d4a2d]"
         >
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
@@ -45,7 +45,7 @@
                 Informasi Belum Lengkap
             </h2>
 
-            <p id="adminAlertDesc" class="text-sm text-stone-700 leading-relaxed mt-2">
+            <p id="adminAlertDesc" class="text-sm text-stone-700 leading-relaxed mt-2 whitespace-pre-line">
                 Silakan lengkapi data yang diperlukan sebelum melanjutkan.
             </p>
 
@@ -57,11 +57,18 @@
                 <ul id="adminAlertList" class="space-y-1.5 text-sm text-stone-800 font-medium"></ul>
             </div>
 
-            {{-- Action button --}}
-            <div class="mt-6">
+            {{-- Action buttons --}}
+            <div id="adminAlertActions" class="mt-6 grid grid-cols-1 gap-2.5">
+                <button type="button"
+                    id="adminAlertCancelBtn"
+                    data-cancel-admin-alert="1"
+                    class="hidden w-full min-h-[46px] py-3 px-5 rounded-xl text-sm font-bold text-stone-800 bg-white hover:bg-stone-100 border border-stone-300 active:scale-[0.99] transition shadow-xs cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-700"
+                >
+                    Batal
+                </button>
                 <button type="button"
                     id="adminAlertConfirmBtn"
-                    data-close-admin-alert="1"
+                    data-confirm-admin-alert="1"
                     class="w-full min-h-[46px] py-3 px-6 rounded-xl text-sm font-bold text-[#fdf6e3] bg-[#2d4a2d] hover:bg-[#3d6b3d] active:scale-[0.99] transition shadow-md cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2d4a2d]"
                 >
                     Mengerti
@@ -97,8 +104,12 @@
 (function () {
     let activeFocusTarget = null;
     let activeOnClose = null;
+    let activeConfirmResolver = null;
     let previouslyFocused = null;
     let keydownHandler = null;
+
+    const PRIMARY_BTN_DEFAULT = 'w-full min-h-[46px] py-3 px-6 rounded-xl text-sm font-bold text-[#fdf6e3] bg-[#2d4a2d] hover:bg-[#3d6b3d] active:scale-[0.99] transition shadow-md cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2d4a2d]';
+    const PRIMARY_BTN_DANGER = 'w-full min-h-[46px] py-3 px-6 rounded-xl text-sm font-bold text-white bg-red-700 hover:bg-red-800 active:scale-[0.99] transition shadow-md cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700';
 
     const TYPE_CONFIG = {
         warning: {
@@ -106,6 +117,7 @@
             iconWrapClass: 'w-14 h-14 mx-auto mb-4 rounded-2xl bg-amber-100 text-amber-800 border border-amber-200 flex items-center justify-center shadow-inner',
             listWrapClass: 'mt-4 rounded-2xl bg-white border border-amber-200/90 px-4 py-3 text-left shadow-xs',
             markerColor: 'text-amber-700',
+            confirmBtnClass: PRIMARY_BTN_DEFAULT,
             iconPath: '<path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"/>'
         },
         error: {
@@ -113,14 +125,32 @@
             iconWrapClass: 'w-14 h-14 mx-auto mb-4 rounded-2xl bg-red-100 text-red-700 border border-red-200 flex items-center justify-center shadow-inner',
             listWrapClass: 'mt-4 rounded-2xl bg-white border border-red-200/90 px-4 py-3 text-left shadow-xs',
             markerColor: 'text-red-700',
+            confirmBtnClass: PRIMARY_BTN_DEFAULT,
             iconPath: '<path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"/>'
+        },
+        danger: {
+            accentClass: 'h-1.5 w-full bg-red-700 transition-colors',
+            iconWrapClass: 'w-14 h-14 mx-auto mb-4 rounded-2xl bg-red-100 text-red-700 border border-red-200 flex items-center justify-center shadow-inner',
+            listWrapClass: 'mt-4 rounded-2xl bg-white border border-red-200/90 px-4 py-3 text-left shadow-xs',
+            markerColor: 'text-red-700',
+            confirmBtnClass: PRIMARY_BTN_DANGER,
+            iconPath: '<path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"/>'
         },
         info: {
             accentClass: 'h-1.5 w-full bg-[#2d4a2d] transition-colors',
             iconWrapClass: 'w-14 h-14 mx-auto mb-4 rounded-2xl bg-emerald-100 text-[#2d4a2d] border border-emerald-200 flex items-center justify-center shadow-inner',
             listWrapClass: 'mt-4 rounded-2xl bg-white border border-emerald-200/90 px-4 py-3 text-left shadow-xs',
             markerColor: 'text-[#2d4a2d]',
+            confirmBtnClass: PRIMARY_BTN_DEFAULT,
             iconPath: '<path stroke-linecap="round" stroke-linejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z"/>'
+        },
+        success: {
+            accentClass: 'h-1.5 w-full bg-[#2d4a2d] transition-colors',
+            iconWrapClass: 'w-14 h-14 mx-auto mb-4 rounded-2xl bg-emerald-100 text-[#2d4a2d] border border-emerald-200 flex items-center justify-center shadow-inner',
+            listWrapClass: 'mt-4 rounded-2xl bg-white border border-emerald-200/90 px-4 py-3 text-left shadow-xs',
+            markerColor: 'text-[#2d4a2d]',
+            confirmBtnClass: PRIMARY_BTN_DEFAULT,
+            iconPath: '<path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>'
         }
     };
 
@@ -134,12 +164,14 @@
             if (e.key === 'Escape') {
                 e.preventDefault();
                 e.stopPropagation();
-                window.closeAdminAlertModal();
+                window.closeAdminAlertModal(false);
                 return;
             }
 
             if (e.key === 'Tab') {
-                const focusables = modal.querySelectorAll('button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])');
+                const focusables = Array.from(
+                    modal.querySelectorAll('button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])')
+                ).filter(el => !el.classList.contains('hidden') && el.offsetParent !== null);
                 if (!focusables.length) return;
                 const first = focusables[0];
                 const last = focusables[focusables.length - 1];
@@ -155,9 +187,8 @@
         document.addEventListener('keydown', keydownHandler, true);
     }
 
-    window.showAdminAlertModal = function (options) {
-        const opts = typeof options === 'string' ? { message: options } : (options || {});
-        const type = TYPE_CONFIG[opts.type] ? opts.type : 'warning';
+    function openDialog(opts, isConfirm) {
+        const type = TYPE_CONFIG[opts.type] ? opts.type : (isConfirm ? 'warning' : 'warning');
         const cfg = TYPE_CONFIG[type];
 
         const modal = document.getElementById('modalAdminAlert');
@@ -170,9 +201,18 @@
         const listWrap = document.getElementById('adminAlertListWrap');
         const listHeading = document.getElementById('adminAlertListHeading');
         const listEl = document.getElementById('adminAlertList');
+        const actionsEl = document.getElementById('adminAlertActions');
+        const cancelBtn = document.getElementById('adminAlertCancelBtn');
         const confirmBtn = document.getElementById('adminAlertConfirmBtn');
 
         if (!modal) return;
+
+        // Resolve any pending confirm cleanly before opening another dialog
+        if (activeConfirmResolver) {
+            const prevResolve = activeConfirmResolver;
+            activeConfirmResolver = null;
+            prevResolve(false);
+        }
 
         previouslyFocused = document.activeElement;
         activeFocusTarget = typeof opts.focusTarget === 'string'
@@ -184,7 +224,7 @@
         iconWrap.className = cfg.iconWrapClass;
         iconSvg.innerHTML = cfg.iconPath;
 
-        titleEl.textContent = opts.title || (type === 'error' ? 'Terjadi Kesalahan' : 'Perhatian');
+        titleEl.textContent = opts.title || (type === 'error' ? 'Terjadi Kesalahan' : (isConfirm ? 'Konfirmasi Tindakan' : 'Perhatian'));
         descEl.textContent = opts.message || 'Harap periksa kembali data Anda.';
 
         const items = Array.isArray(opts.items) ? opts.items.filter(Boolean) : [];
@@ -213,19 +253,42 @@
             listWrap.classList.add('hidden');
         }
 
-        confirmBtn.textContent = opts.buttonText || (activeFocusTarget ? 'Lengkapi Sekarang' : 'Mengerti');
+        confirmBtn.className = cfg.confirmBtnClass;
+        if (isConfirm) {
+            actionsEl.className = 'mt-6 grid grid-cols-1 sm:grid-cols-2 gap-2.5';
+            cancelBtn.classList.remove('hidden');
+            cancelBtn.textContent = opts.cancelText || 'Batal';
+            confirmBtn.textContent = opts.confirmText || 'Ya, Lanjutkan';
+        } else {
+            actionsEl.className = 'mt-6 grid grid-cols-1 gap-2.5';
+            cancelBtn.classList.add('hidden');
+            confirmBtn.textContent = opts.buttonText || (activeFocusTarget ? 'Lengkapi Sekarang' : 'Mengerti');
+        }
 
-        // Restart subtle entrance animation cleanly
+        // Restart entrance animation cleanly
         card.classList.remove('admin-alert-enter');
         void card.offsetWidth;
         card.classList.add('admin-alert-enter');
 
         modal.classList.remove('hidden');
         bindModalKeyboard(modal);
-        confirmBtn.focus();
+        (isConfirm && type === 'danger' ? cancelBtn : confirmBtn).focus();
+    }
+
+    window.showAdminAlertModal = function (options) {
+        const opts = typeof options === 'string' ? { message: options } : (options || {});
+        openDialog(opts, false);
     };
 
-    window.closeAdminAlertModal = function () {
+    window.showAdminConfirmModal = function (options) {
+        const opts = typeof options === 'string' ? { message: options } : (options || {});
+        return new Promise(function (resolve) {
+            openDialog(opts, true);
+            activeConfirmResolver = resolve;
+        });
+    };
+
+    window.closeAdminAlertModal = function (confirmed = false) {
         const modal = document.getElementById('modalAdminAlert');
         if (!modal || modal.classList.contains('hidden')) return;
 
@@ -237,9 +300,11 @@
 
         const target = activeFocusTarget;
         const onClose = activeOnClose;
+        const resolver = activeConfirmResolver;
         const prev = previouslyFocused;
         activeFocusTarget = null;
         activeOnClose = null;
+        activeConfirmResolver = null;
         previouslyFocused = null;
 
         if (target && typeof target.focus === 'function') {
@@ -252,12 +317,17 @@
             prev.focus();
         }
 
+        if (resolver) resolver(Boolean(confirmed));
         if (onClose) onClose();
     };
 
     document.getElementById('modalAdminAlert')?.addEventListener('click', function (e) {
-        if (e.target === this || e.target.closest('[data-close-admin-alert]')) {
-            window.closeAdminAlertModal();
+        if (e.target.closest('[data-confirm-admin-alert]')) {
+            window.closeAdminAlertModal(true);
+            return;
+        }
+        if (e.target === this || e.target.closest('[data-close-admin-alert]') || e.target.closest('[data-cancel-admin-alert]')) {
+            window.closeAdminAlertModal(false);
         }
     });
 })();

@@ -237,8 +237,15 @@
     });
 
     // ── Hapus (AJAX Backend) ───────────────────────────────────
-    window.hapusPelanggan = function(id) {
-        if (!confirm('Yakin ingin menghapus pelanggan ini dari sistem?')) return;
+    window.hapusPelanggan = async function(id) {
+        const confirmed = await window.showAdminConfirmModal?.({
+            type: 'danger',
+            title: 'Hapus Data Pelanggan?',
+            message: 'Yakin ingin menghapus pelanggan ini dari sistem? Tindakan ini tidak dapat dibatalkan.',
+            confirmText: 'Ya, Hapus',
+            cancelText: 'Batal'
+        });
+        if (!confirmed) return;
         
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
         
@@ -259,12 +266,20 @@
                 render();
                 showToast('Pelanggan berhasil dihapus.', 'lucide:trash-2', 'text-red-400');
             } else {
-                alert('Gagal menghapus pelanggan: ' + (data.message || 'Terjadi kesalahan'));
+                window.showAdminAlertModal?.({
+                    type: 'error',
+                    title: 'Gagal Menghapus Pelanggan',
+                    message: data.message || 'Terjadi kesalahan saat menghapus pelanggan.'
+                });
             }
         })
         .catch(err => {
             console.error('Error:', err);
-            alert('Terjadi kesalahan koneksi saat menghapus pelanggan.');
+            window.showAdminAlertModal?.({
+                type: 'error',
+                title: 'Kesalahan Koneksi',
+                message: 'Terjadi kesalahan koneksi saat menghapus pelanggan.'
+            });
         });
     };
 
@@ -346,15 +361,11 @@
         }
         
         if (dataToPrint.length === 0) {
-            if (window.showAdminAlertModal) {
-                window.showAdminAlertModal({
-                    type: 'info',
-                    title: 'Data Tidak Ditemukan',
-                    message: 'Tidak ada data pelanggan pada periode bulan dan tahun yang dipilih.'
-                });
-            } else {
-                alert('Tidak ada data pada periode tersebut.');
-            }
+            window.showAdminAlertModal?.({
+                type: 'info',
+                title: 'Data Tidak Ditemukan',
+                message: 'Tidak ada data pelanggan pada periode bulan dan tahun yang dipilih.'
+            });
             return;
         }
 
