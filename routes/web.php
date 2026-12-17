@@ -10,6 +10,8 @@ Route::get('/', [LandingController::class, 'index'])->name('home');
 
 Route::get('/akomodasi', [LandingController::class, 'akomodasi'])->name('akomodasi.index');
 Route::get('/paket-corporate', [LandingController::class, 'corporate'])->name('akomodasi.corporate');
+Route::get('/privacy-policy', [LandingController::class, 'privacyPolicy'])->name('legal.privacy');
+Route::get('/terms-of-service', [LandingController::class, 'termsOfService'])->name('legal.terms');
 
 Route::get('/sitemap.xml', function () {
     $candidates = [

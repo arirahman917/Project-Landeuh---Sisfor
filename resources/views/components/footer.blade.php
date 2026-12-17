@@ -143,9 +143,9 @@
         <div class="flex flex-col sm:flex-row items-center justify-between gap-3 text-[#2C1810]/60 text-xs">
             <p>© {{ date('Y') }} Landeuh Village Riverside. All rights reserved.</p>
             <div class="flex items-center gap-4">
-                <button type="button" data-footer-modal="privasi" class="hover:text-[#2C1810]/85 cursor-pointer">Privasi</button>
+                <a href="{{ route('legal.privacy') }}" data-footer-modal="privasi" class="hover:text-[#2C1810]/85 cursor-pointer">Privasi</a>
                 <span class="opacity-40">·</span>
-                <button type="button" data-footer-modal="syarat" class="hover:text-[#2C1810]/85 cursor-pointer">Syarat</button>
+                <a href="{{ route('legal.terms') }}" data-footer-modal="syarat" class="hover:text-[#2C1810]/85 cursor-pointer">Syarat</a>
             </div>
         </div>
     </div>

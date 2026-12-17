@@ -13,6 +13,20 @@ class LandingController extends Controller
         return view('landing.index');
     }
 
+    public function privacyPolicy()
+    {
+        return view('legal.document', [
+            'docType' => 'privacy',
+        ]);
+    }
+
+    public function termsOfService()
+    {
+        return view('legal.document', [
+            'docType' => 'terms',
+        ]);
+    }
+
     public function akomodasi()
     {
         ReservationAvailability::expireStalePendingBookings();
