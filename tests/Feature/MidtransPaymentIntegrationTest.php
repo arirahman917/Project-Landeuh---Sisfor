@@ -352,7 +352,8 @@ class MidtransPaymentIntegrationTest extends TestCase
         $metodeView->assertSee('Scan pakai e-Wallet / mbanking', false);
         $metodeHtml = $metodeView->getContent();
         $this->assertSame(1, preg_match('/id="logos-qris">(.*?)<\/div>/s', $metodeHtml, $qrisLogosMatch));
-        $this->assertStringContainsString('qris.png', $qrisLogosMatch[1]);
+        $this->assertStringContainsString('qris.webp', $qrisLogosMatch[1]);
+        $this->assertStringNotContainsString('gopay.webp', $qrisLogosMatch[1]);
         $this->assertStringNotContainsString('gopay.png', $qrisLogosMatch[1]);
         foreach (['BCA Virtual Account', 'Alfamart / Alfamidi', 'Indomaret', 'ShopeePay', 'Kartu Kredit / Debit', 'id="radio-atm"'] as $inactive) {
             $metodeView->assertDontSee($inactive, false);

@@ -29,8 +29,8 @@
                     <div class="va-title">
                         <span>{{ $bankDisplayName }}</span>
                         <div class="pay-logo-slot">
-                            <img src="{{ asset('images/partner-pembayaran/atm_bersama.png') }}" alt="ATM Bersama" class="pay-logo-img pay-logo-h26" data-hide-on-error="1">
-                            <img src="{{ asset('images/partner-pembayaran/' . ($isPermata ? 'va.png' : 'bni.png')) }}" alt="{{ $bankDisplayName }}" class="pay-logo-img pay-logo-h26">
+                            <img src="{{ asset('images/partner-pembayaran/atm_bersama.webp') }}" alt="ATM Bersama" class="pay-logo-img pay-logo-h26" data-hide-on-error="1">
+                            <img src="{{ asset('images/partner-pembayaran/' . ($isPermata ? 'va.webp' : 'bni.webp')) }}" alt="{{ $bankDisplayName }}" class="pay-logo-img pay-logo-h26">
                         </div>
                     </div>
 

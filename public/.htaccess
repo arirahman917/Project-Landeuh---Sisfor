@@ -47,9 +47,11 @@
     ExpiresActive On
     ExpiresDefault "access plus 1 month"
 
-    # HTML & dynamic scripts - no cache
+    # HTML, plain text, XML & dynamic scripts - no cache
     ExpiresByType text/html "access plus 0 seconds"
+    ExpiresByType text/plain "access plus 0 seconds"
     ExpiresByType application/json "access plus 0 seconds"
+    ExpiresByType application/xml "access plus 0 seconds"
     ExpiresByType text/xml "access plus 0 seconds"
 
     # Stylesheets & JavaScript (Vite produces hashed filenames)
@@ -84,11 +86,21 @@
     Header unset X-Powered-By
     Header always unset Access-Control-Allow-Origin
     Header unset Access-Control-Allow-Origin
+    Header always unset Access-Control-Allow-Methods
+    Header unset Access-Control-Allow-Methods
     Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" env=IS_HTTPS
 
     # 1 Year Cache-Control for Static Assets
     <FilesMatch "\.(ico|pdf|flv|jpg|jpeg|png|gif|webp|avif|js|css|swf|woff|woff2|ttf|svg)$">
         Header set Cache-Control "max-age=31536000, public, immutable"
+    </FilesMatch>
+
+    # Prevent shared cache / bare CSP alerts on crawler metadata endpoints
+    <FilesMatch "^(robots\.txt|sitemap\.xml|llms\.txt)$">
+        Header always set Cache-Control "no-store, no-cache, must-revalidate, private"
+        Header always set Pragma "no-cache"
+        Header always set Expires "0"
+        Header always set Content-Security-Policy "default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-ancestors 'none'; script-src 'none'; style-src 'none'; upgrade-insecure-requests;"
     </FilesMatch>
 
     # No cache for dynamic HTML / PHP
@@ -118,10 +130,10 @@
     RewriteCond %{HTTP:x-xsrf-token} .
     RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
 
-    # Redirect Trailing Slashes If Not A Folder...
-    RewriteCond %{REQUEST_FILENAME} !-d
-    RewriteCond %{REQUEST_URI} (.+)/$
-    RewriteRule ^ %1 [L,R=301]
+    # Block direct web access to private invoices, internal docs, dotfiles, and backups
+    RewriteRule ^(?:invoices|midtrans_flow_doc)(?:/|$) - [F,L,NC]
+    RewriteRule ^Dokumen_Customer_Flow_Midtrans_LandeuhVillage\.(?:pdf|docx)$ - [F,L,NC]
+    RewriteRule (^|/)\.(?!well-known/) - [F,L]
 
     # Fix for Vite assets path on Hostinger
     RewriteRule ^build/(.*)$ /$1 [L]

@@ -469,4 +469,108 @@ class SecurityHardeningTest extends TestCase
         $this->get('/auth/google?redirect=' . urlencode('/akomodasi?jenis=Cabin'));
         $this->assertSame('/akomodasi?jenis=Cabin', session('url.intended'));
     }
+
+    public function test_web_pages_emit_no_unix_timestamp_cache_busters_or_png_jpg_media_tags(): void
+    {
+        $customer = User::create([
+            'name' => 'Pelanggan Media',
+            'email' => 'media@example.test',
+            'phone' => '081234567891',
+            'password' => Hash::make('secret123'),
+            'role' => 'user',
+            'status' => 'approved',
+        ]);
+
+        $checkin = now()->addDays(12)->format('Y-m-d');
+        $checkout = now()->addDays(13)->format('Y-m-d');
+
+        $booking = Booking::create([
+            'no_pesanan' => 'LND-MEDIA-001',
+            'accommodation_id' => $this->cabin->id,
+            'pemesan_nama' => 'Pelanggan Media',
+            'pemesan_telp' => '081234567891',
+            'pemesan_email' => 'media@example.test',
+            'nama_tamu' => 'Pelanggan Media',
+            'check_in_date' => $checkin,
+            'check_out_date' => $checkout,
+            'booked_dates' => [$checkin],
+            'malam' => 1,
+            'total' => 1150000,
+            'metode_pembayaran' => 'Mandiri Virtual Account',
+            'status' => 'pending',
+        ]);
+
+        foreach (['/', '/akomodasi', '/akomodasi?jenis=Cabin', '/paket-corporate'] as $publicPath) {
+            $res = $this->get('https://localhost' . $publicPath);
+            $res->assertStatus(200);
+            $html = (string) $res->getContent();
+            $this->assertDoesNotMatchRegularExpression('/\?v=\d{10}\b/', $html, "Unix timestamp cache-buster leaked on {$publicPath}");
+            $this->assertDoesNotMatchRegularExpression('/<img\b[^>]*\bsrc=["\'][^"\']*\.(?:png|jpe?g)(?:\?[^"\']*)?["\']/i', $html, "PNG/JPG <img> tag leaked on {$publicPath}");
+            $this->assertDoesNotMatchRegularExpression('/<link\b[^>]*\brel=["\'][^"\']*icon[^"\']*["\'][^>]*\bhref=["\'][^"\']*\.(?:png|jpe?g)(?:\?[^"\']*)?["\']/i', $html, "PNG/JPG icon <link> leaked on {$publicPath}");
+        }
+
+        $authPaths = [
+            '/pesanan',
+            "/reservasi/metode-pembayaran/{$this->cabin->id}?booking_no={$booking->no_pesanan}",
+            "/reservasi/konfirmasi?booking_no={$booking->no_pesanan}",
+        ];
+        foreach ($authPaths as $authPath) {
+            $res = $this->actingAs($customer)->get('https://localhost' . $authPath);
+            $res->assertStatus(200);
+            $html = (string) $res->getContent();
+            $this->assertDoesNotMatchRegularExpression('/\?v=\d{10}\b/', $html, "Unix timestamp cache-buster leaked on {$authPath}");
+            $this->assertDoesNotMatchRegularExpression('/<img\b[^>]*\bsrc=["\'][^"\']*\.(?:png|jpe?g)(?:\?[^"\']*)?["\']/i', $html, "PNG/JPG <img> tag leaked on {$authPath}");
+            $this->assertDoesNotMatchRegularExpression('/<link\b[^>]*\brel=["\'][^"\']*icon[^"\']*["\'][^>]*\bhref=["\'][^"\']*\.(?:png|jpe?g)(?:\?[^"\']*)?["\']/i', $html, "PNG/JPG icon <link> leaked on {$authPath}");
+        }
+    }
+
+    public function test_akomodasi_filter_uses_opaque_attributes_and_allowlists_query_params(): void
+    {
+        $res = $this->get('https://localhost/akomodasi?jenis=Cabin');
+        $res->assertStatus(200);
+
+        $html = (string) $res->getContent();
+        $this->assertStringNotContainsString('data-value="Cabin"', $html);
+        $this->assertStringContainsString('data-jenis-key="opt-cabin"', $html);
+        $this->assertStringContainsString('ALLOWED_JENIS_CANONICAL', $html);
+        $this->assertStringContainsString('ALLOWED_JENIS_BY_KEY', $html);
+    }
+
+    public function test_trailing_slash_prefix_paths_and_stateless_sitemap_enforce_security_headers(): void
+    {
+        foreach (['/admin/', '/invoice/', '/payment/', '/superadmin/'] as $prefixSlash) {
+            $res = $this->get('https://localhost' . $prefixSlash);
+            $res->assertStatus(404);
+            $this->assertFalse($res->isRedirection(), "{$prefixSlash} must not emit a redirect");
+            $this->assertStringContainsString('no-store', (string) $res->headers->get('Cache-Control'));
+            $csp = (string) $res->headers->get('Content-Security-Policy');
+            $this->assertStringContainsString("frame-ancestors 'self'", $csp);
+            $this->assertStringContainsString("form-action 'self'", $csp);
+        }
+
+        $sitemap = $this->get('https://localhost/sitemap.xml');
+        $sitemap->assertStatus(200);
+        $this->assertStringContainsString('application/xml', (string) $sitemap->headers->get('Content-Type'));
+        $this->assertEmpty($sitemap->headers->getCookies(), '/sitemap.xml must not emit session or CSRF cookies');
+        $sitemapCsp = (string) $sitemap->headers->get('Content-Security-Policy');
+        $this->assertStringContainsString("frame-ancestors 'self'", $sitemapCsp);
+        $this->assertStringContainsString("form-action 'self'", $sitemapCsp);
+    }
+
+    public function test_htaccess_and_reschedule_service_harden_redirects_robots_and_private_invoices(): void
+    {
+        foreach ([public_path('.htaccess'), base_path('deploy/hostinger-htaccess')] as $htaccessPath) {
+            $content = (string) file_get_contents($htaccessPath);
+            $this->assertStringNotContainsString('RewriteRule ^ %1 [L,R=301]', $content, "{$htaccessPath} must not strip trailing slashes with R=301");
+            $this->assertStringContainsString('robots\\.txt', $content);
+            $this->assertStringContainsString('no-store, no-cache, must-revalidate, private', $content);
+            $this->assertStringContainsString('Content-Security-Policy', $content);
+            $this->assertStringContainsString('RewriteRule ^(?:invoices|midtrans_flow_doc)(?:/|$) - [F,L,NC]', $content);
+            $this->assertStringContainsString('RewriteRule (^|/)\\.(?!well-known/) - [F,L]', $content);
+        }
+
+        $rescheduleService = (string) file_get_contents(app_path('Services/BookingRescheduleService.php'));
+        $this->assertStringNotContainsString("public_path('invoices')", $rescheduleService);
+        $this->assertStringContainsString("storage_path('app/private/invoices')", $rescheduleService);
+    }
 }

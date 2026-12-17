@@ -25,7 +25,7 @@
                     <div class="va-title">
                         <span>QRIS</span>
                         <div class="pay-logo-slot pay-logo-slot--xs">
-                            <img src="{{ asset('images/partner-pembayaran/qris.png') }}" alt="QRIS" width="65" height="26" class="pay-logo-img pay-logo-h26">
+                            <img src="{{ asset('images/partner-pembayaran/qris.webp') }}" alt="QRIS" width="65" height="26" class="pay-logo-img pay-logo-h26">
                         </div>
                     </div>
 

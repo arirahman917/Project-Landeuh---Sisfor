@@ -64,7 +64,7 @@
 
     {{-- Logo on the left --}}
     <div class="flex items-center gap-2">
-        <img id="topbarLogoImg" src="{{ asset('images/logo-landeuh.png') }}" alt="Landeuh" class="h-9 w-auto object-contain">
+        <img id="topbarLogoImg" src="{{ asset('images/logo-landeuh.webp') }}" alt="Landeuh" class="h-9 w-auto object-contain">
         <div class="hidden sm:block leading-tight">
             <div class="text-xs font-bold text-stone-800 tracking-tight uppercase">Landeuh</div>
             <div class="text-[9px] text-stone-400 tracking-widest uppercase">Village Riverside</div>
@@ -622,8 +622,8 @@
             if (reg && typeof reg.showNotification === 'function') {
                 await reg.showNotification(title, {
                     body: desc,
-                    icon: '/images/logo-landeuh.png',
-                    badge: '/images/logo-landeuh.png',
+                    icon: '/images/logo-landeuh.webp',
+                    badge: '/images/logo-landeuh.webp',
                     vibrate: [250, 120, 250],
                     tag: 'landeuh-fg-' + Date.now(),
                     renotify: true,
@@ -633,7 +633,7 @@
             }
             const notif = new Notification(title, {
                 body: desc,
-                icon: '/images/logo-landeuh.png',
+                icon: '/images/logo-landeuh.webp',
                 vibrate: [200, 100, 200]
             });
             notif.onclick = function() {

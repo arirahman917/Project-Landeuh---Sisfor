@@ -16,7 +16,7 @@
                 <h2 class="font-extrabold text-stone-100 tracking-tight leading-tight text-sm">Landeuh Village</h2>
                 <span class="text-[9px] text-amber-500 uppercase tracking-widest font-bold block text-right">Superadmin</span>
             </div>
-            <img src="{{ asset('images/logo-landeuh.png') }}" alt="Logo" class="w-8 h-8 object-contain rounded-full bg-white p-1">
+            <img src="{{ asset('images/logo-landeuh.webp') }}" alt="Logo" class="w-8 h-8 object-contain rounded-full bg-white p-1">
         </div>
     </div>
 
@@ -30,7 +30,7 @@
     >
         <div class="flex-1 overflow-y-auto">
             <div class="px-6 py-6 border-b border-stone-800 flex items-center gap-3">
-                <img src="{{ asset('images/logo-landeuh.png') }}" alt="Logo" class="w-10 h-10 object-contain rounded-full bg-white p-1">
+                <img src="{{ asset('images/logo-landeuh.webp') }}" alt="Logo" class="w-10 h-10 object-contain rounded-full bg-white p-1">
                 <div>
                     <h2 class="font-extrabold text-stone-100 tracking-tight leading-tight">Landeuh Village</h2>
                     <span class="text-[10px] text-amber-500 uppercase tracking-widest font-bold">Superadmin Panel</span>

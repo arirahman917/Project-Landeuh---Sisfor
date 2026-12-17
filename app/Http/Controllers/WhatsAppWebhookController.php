@@ -49,15 +49,16 @@ class WhatsAppWebhookController extends Controller
         
         $verifyToken = env('WA_WEBHOOK_VERIFY_TOKEN');
         if (empty($verifyToken)) {
-            $verifyToken = 'LandeuhVillageRiverside290826';
+            Log::warning("WhatsApp Webhook verification rejected: WA_WEBHOOK_VERIFY_TOKEN is not configured.");
+            return response('Webhook not configured', 503);
         }
 
         if ($mode && $token) {
-            if ($mode === 'subscribe' && $token === $verifyToken) {
+            if ($mode === 'subscribe' && hash_equals((string) $verifyToken, (string) $token)) {
                 Log::info("WhatsApp Webhook verified successfully.");
                 return response($challenge, 200);
             } else {
-                Log::warning("WhatsApp Webhook verification failed. Token mismatch: expected {$verifyToken}, got {$token}");
+                Log::warning("WhatsApp Webhook verification failed: invalid token.");
                 return response('Forbidden', 403);
             }
         }

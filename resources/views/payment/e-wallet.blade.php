@@ -18,7 +18,7 @@
     $walletMetaMap = [
         'gopay' => [
             'name' => 'GoPay',
-            'logo' => 'gopay.png',
+            'logo' => 'gopay.webp',
             'hClass' => 'pay-logo-h24',
             'steps' => [
                 'Buka aplikasi <strong>Gojek</strong> atau <strong>GoPay</strong> di smartphone Anda.',
@@ -29,7 +29,7 @@
         ],
         'shopeepay' => [
             'name' => 'ShopeePay',
-            'logo' => 'shopeepay.png',
+            'logo' => 'shopeepay.webp',
             'hClass' => 'pay-logo-h34',
             'steps' => [
                 'Buka aplikasi <strong>Shopee</strong> atau <strong>ShopeePay</strong> di smartphone Anda.',
@@ -40,7 +40,7 @@
         ],
         'dana' => [
             'name' => 'DANA',
-            'logo' => 'dana.png',
+            'logo' => 'dana.webp',
             'hClass' => 'pay-logo-h32',
             'steps' => [
                 'Klik tombol pembayaran <strong>DANA</strong> di atas untuk membuka halaman otorisasi resmi Midtrans / aplikasi DANA.',
@@ -51,7 +51,7 @@
         ],
         'ovo' => [
             'name' => 'OVO',
-            'logo' => 'ovo.png',
+            'logo' => 'ovo.webp',
             'hClass' => 'pay-logo-h24',
             'steps' => [
                 'Klik tombol pembayaran <strong>OVO</strong> di atas dan masukkan nomor HP OVO Anda jika diminta pada halaman Midtrans.',

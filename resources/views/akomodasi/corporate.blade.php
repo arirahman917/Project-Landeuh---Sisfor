@@ -718,13 +718,13 @@
     @endphp
     CORP['{{ $k }}'] = {
         id: {{ $pkg->id }},
-        judul: "{{ addslashes($pkg->judul) }}",
+        judul: @json($pkg->judul),
         hargaWeekday: {{ $pkg->harga_weekday ?? 0 }},
         hargaWeekend: {{ $pkg->harga_weekend ?? 0 }},
         hargaHighseason: {{ $pkg->harga_highseason ?? 0 }},
         harga: {{ $pkg->harga_weekday ?? 0 }},
         slot: {{ $pkg->slot ?? 0 }},
-        jenisName: "{{ $jenisName }}",
+        jenisName: @json($jenisName),
         maxUnits: {{ $maxUnits }},
         images: @json(is_array($pkg->gambar) ? $pkg->gambar : (json_decode($pkg->gambar ?? '[]', true) ?: [])),
         bookings: @json($pkg->bookings->map(function($b) use ($formatYmd) { return ['ci' => $formatYmd($b->check_in_date), 'co' => $formatYmd($b->check_out_date), 'st' => $b->status]; })->toArray()),

@@ -158,7 +158,7 @@ class BookingRescheduleService
             return;
         }
 
-        $invoicesDir = public_path('invoices');
+        $invoicesDir = storage_path('app/private/invoices');
         if (!file_exists($invoicesDir)) {
             @mkdir($invoicesDir, 0755, true);
         }

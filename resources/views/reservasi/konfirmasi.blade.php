@@ -422,7 +422,7 @@
     <div class="kf-topbar">
         <div class="kf-topbar-inner">
             <a href="{{ url('/') }}" class="kf-topbar-logo">
-                <img src="{{ asset('images/logo-landeuh.png') }}" alt="Landeuh Village Riverside">
+                <img src="{{ asset('images/logo-landeuh.webp') }}" alt="Landeuh Village Riverside">
             </a>
             <div class="kf-topbar-bookno">
                 <div class="label">No. Pemesanan</div>

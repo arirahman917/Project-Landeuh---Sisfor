@@ -365,7 +365,7 @@
         w.document.write(`<!DOCTYPE html><html><head><title>Laporan Pelanggan</title></head>
         <body>
         <div class="header-container">
-            <img id="printLogoImg" src="${window.location.origin}/images/logo-landeuh.png" class="logo" alt="Logo">
+            <img id="printLogoImg" src="${window.location.origin}/images/logo-landeuh.webp" class="logo" alt="Logo">
             <div class="header-text">
                 <h2>LAPORAN DATA PELANGGAN</h2>
                 <h3>Landeuh Riverside Camp</h3>

@@ -23,7 +23,7 @@
     <div class="relative z-10 w-full max-w-md bg-white/60 backdrop-blur-xl rounded-[2rem] shadow-2xl p-8 border border-white/40">
         <div class="text-center mb-8">
             <a href="{{ url('/') }}" class="inline-block mb-4">
-                <img src="{{ asset('images/logo-landeuh.png') }}" alt="Logo" class="h-14 mx-auto object-contain">
+                <img src="{{ asset('images/logo-landeuh.webp') }}" alt="Logo" class="h-14 mx-auto object-contain">
             </a>
             <h2 class="text-2xl font-bold text-gray-800">Buat Password Baru</h2>
             <p class="text-sm text-gray-600 mt-2">Masukkan password baru untuk akun Anda.</p>

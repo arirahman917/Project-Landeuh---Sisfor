@@ -8,7 +8,7 @@
     $isIndomaret = str_contains($storeRaw, 'indomaret');
     $storeName = $isIndomaret ? 'Indomaret' : 'Alfamart / Alfamidi';
     $storeShort = $isIndomaret ? 'Indomaret' : 'Alfamart';
-    $storeLogo = $isIndomaret ? 'indomaret.png' : 'alfamart.png';
+    $storeLogo = $isIndomaret ? 'indomaret.webp' : 'alfamart.webp';
     $paymentCode = $paymentData['payment_code'] ?? null;
     $isSnapMode = ($paymentData['mode'] ?? '') === 'snap' && !empty($paymentData['snap_token']);
     $nominalFormatted = isset($booking) ? 'IDR ' . number_format((float) $booking->total, 0, ',', '.') : 'IDR 0';

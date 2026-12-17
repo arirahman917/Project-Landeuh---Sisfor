@@ -10,15 +10,15 @@
   "theme_color": "#1e2d1e",
   "icons": [
     {
-      "src": "/images/logo-landeuh.png",
+      "src": "/images/logo-landeuh.webp",
       "sizes": "192x192",
-      "type": "image/png",
+      "type": "image/webp",
       "purpose": "any"
     },
     {
-      "src": "/images/logo-landeuh.png",
+      "src": "/images/logo-landeuh.webp",
       "sizes": "512x512",
-      "type": "image/png",
+      "type": "image/webp",
       "purpose": "any"
     }
   ]

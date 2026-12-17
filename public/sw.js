@@ -21,8 +21,8 @@ self.addEventListener('push', (event) => {
     const title = payload.title || 'Pesanan Baru Masuk';
     const options = {
         body: payload.body || 'Silakan buka dashboard admin untuk melihat detail.',
-        icon: '/images/logo-landeuh.png',
-        badge: '/images/logo-landeuh.png',
+        icon: '/images/logo-landeuh.webp',
+        badge: '/images/logo-landeuh.webp',
         tag: payload.tag || 'landeuh-admin-notif',
         renotify: true,
         vibrate: [250, 120, 250, 120, 250],

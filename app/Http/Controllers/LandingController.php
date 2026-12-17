@@ -31,6 +31,7 @@ class LandingController extends Controller
             ->groupBy('corporate_package_id');
 
         $accommodations->transform(function ($item) use ($corpBookingsByPkgId, $corpPackages) {
+            $item->gambar          = $this->normalizeWebpImages($item->gambar);
             $item->hargaWeekday    = $item->harga_weekday;
             $item->hargaWeekend    = $item->harga_weekend;
             $item->hargaHighseason = $item->harga_highseason;
@@ -131,6 +132,7 @@ class LandingController extends Controller
             $individualBookings,
             &$indBookingsPerPackage
         ) {
+            $item->setAttribute('gambar', $this->normalizeWebpImages($item->gambar));
             $item->setAttribute('blocked_dates', $effectiveBlockedByCategory[$item->categoryKey()] ?? ($item->blocked_dates ?? []));
 
             $overlappingPackages = $item->overlappingPackages($accommodations);
@@ -190,5 +192,32 @@ class LandingController extends Controller
         });
 
         return view('akomodasi.corporate', compact('accommodations', 'dateSettings', 'indBookingsPerPackage'));
+    }
+
+    /**
+     * Prefer local .webp siblings over .jpg/.jpeg/.png to bypass CDN image proxy CORS injection.
+     */
+    private function normalizeWebpImages(mixed $images): array
+    {
+        $list = is_array($images)
+            ? $images
+            : (json_decode((string) ($images ?? '[]'), true) ?: []);
+
+        return array_values(array_map(function ($path) {
+            if (!is_string($path) || $path === '') {
+                return $path;
+            }
+            if (preg_match('#^(?:https?:)?//#i', $path) || str_starts_with($path, 'data:')) {
+                return $path;
+            }
+            if (!preg_match('/\.(jpe?g|png)$/i', $path)) {
+                return $path;
+            }
+            $webpPath = preg_replace('/\.(jpe?g|png)$/i', '.webp', $path);
+            if ($webpPath !== null && file_exists(public_path(ltrim($webpPath, '/')))) {
+                return $webpPath;
+            }
+            return $path;
+        }, $list));
     }
 }

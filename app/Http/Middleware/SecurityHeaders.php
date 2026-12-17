@@ -23,8 +23,14 @@ class SecurityHeaders
         View::share('cspNonce', $cspNonce);
         $request->attributes->set('csp_nonce', $cspNonce);
 
-        /** @var Response $response */
-        $response = $next($request);
+        if (app()->isProduction() && !$request->isSecure()) {
+            $response = response('', 301, [
+                'Location' => 'https://' . $request->getHttpHost() . $request->getRequestUri(),
+            ]);
+        } else {
+            /** @var Response $response */
+            $response = $next($request);
+        }
 
         foreach ($response->headers->getCookies() as $cookie) {
             $hardened = $cookie
@@ -41,6 +47,7 @@ class SecurityHeaders
         @header_remove('X-Powered-By');
         $response->headers->remove('X-Powered-By');
         $response->headers->remove('Access-Control-Allow-Origin');
+        $response->headers->remove('Access-Control-Allow-Methods');
 
         // Preventive Security Headers
         $response->headers->set('X-Frame-Options', 'SAMEORIGIN');

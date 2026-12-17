@@ -50,7 +50,7 @@
 <!DOCTYPE html>
 <html lang="id" class="overflow-x-clip w-full">
 <head>
-    <link rel="icon" type="image/png" sizes="48x48" href="{{ asset('images/favicon-48.png') }}">
+    <link rel="icon" type="image/webp" sizes="48x48" href="{{ asset('images/favicon-48.webp') }}">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">

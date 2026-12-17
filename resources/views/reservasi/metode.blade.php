@@ -162,7 +162,7 @@
     <div class="pay-header">
         <div class="pay-logo">
             <a href="/" class="flex items-center shrink-0">
-                <img src="{{ asset('images/logo-landeuh.png') }}" alt="Logo">
+                <img src="{{ asset('images/logo-landeuh.webp') }}" alt="Logo">
             </a>
             <div class="pay-header-title-desk" id="dynJudulDesk">{{ $bookingJudul }}</div>
         </div>
@@ -188,18 +188,18 @@
                 $methodEligibility = $methodEligibility ?? [];
                 $methods = [
                     ['key'=>'va','title'=>'Virtual Account','type'=>'accordion','open'=>true,'items'=>[
-                        ['val'=>'Mandiri Virtual Account','logo'=>'mandiri.png', 'minH'=>19, 'maxH'=>24],
-                        ['val'=>'BRI Virtual Account','logo'=>'bri.png', 'minH'=>17, 'maxH'=>21],
-                        ['val'=>'BNI Virtual Account','logo'=>'bni.png', 'minH'=>16, 'maxH'=>20],
-                        ['val'=>'BSI Virtual Account','logo'=>'bsi.png', 'minH'=>19, 'maxH'=>24],
+                        ['val'=>'Mandiri Virtual Account','logo'=>'mandiri.webp', 'minH'=>19, 'maxH'=>24],
+                        ['val'=>'BRI Virtual Account','logo'=>'bri.webp', 'minH'=>17, 'maxH'=>21],
+                        ['val'=>'BNI Virtual Account','logo'=>'bni.webp', 'minH'=>16, 'maxH'=>20],
+                        ['val'=>'BSI Virtual Account','logo'=>'bsi.webp', 'minH'=>19, 'maxH'=>24],
                         ['val'=>'CIMB Niaga Virtual Account','logo'=>'cimb.svg', 'minH'=>18, 'maxH'=>22],
                         ['val'=>'PermataBank Virtual Account','logo'=>'permata.svg', 'minH'=>18, 'maxH'=>22],
                     ]],
                     ['key'=>'qris','title'=>'QRIS','type'=>'direct','subtitle'=>'Scan pakai e-Wallet / mbanking','logos'=>[
-                        ['file'=>'qris.png', 'minH'=>17, 'maxH'=>21],
+                        ['file'=>'qris.webp', 'minH'=>17, 'maxH'=>21],
                     ]],
                     ['key'=>'gopay','title'=>'GoPay','type'=>'direct','subtitle'=>'Bayar langsung melalui aplikasi GoPay / Gojek','logos'=>[
-                        ['file'=>'gopay.png', 'minH'=>17, 'maxH'=>21]
+                        ['file'=>'gopay.webp', 'minH'=>17, 'maxH'=>21]
                     ]],
                 ];
                 @endphp
@@ -242,8 +242,11 @@
                                         <div class="method-limit-status">@if($isDisabled && !empty($elig['reason']))<span class="method-limit-badge">{{ $elig['reason'] }}</span>@elseif(!empty($elig['helper_note']))<span class="method-soft-note">{{ $elig['helper_note'] }}</span>@endif</div>
                                     </div>
                                     <div class="logo-wrapper">
-                                        @php $logoPath = 'images/partner-pembayaran/'.$item['logo']; @endphp
-                                        <img src="{{ asset($logoPath) }}?v={{ @filemtime(public_path($logoPath)) ?: '20261207' }}" class="{{ $logoCls }} pay-logo-img" alt="{{$item['val']}}">
+                                        @php
+                                            $logoPath = 'images/partner-pembayaran/'.$item['logo'];
+                                            $logoVer = 'r' . substr(md5((string) (@filemtime(public_path($logoPath)) ?: '20261217')), 0, 8);
+                                        @endphp
+                                        <img src="{{ asset($logoPath) }}?v={{ $logoVer }}" class="{{ $logoCls }} pay-logo-img" alt="{{$item['val']}}">
                                     </div>
                                 </div>
                                 @endforeach
@@ -283,8 +286,9 @@
                                         @php
                                             $logoPath = 'images/partner-pembayaran/'.$logo['file'];
                                             $directCls = 'pay-logo-direct-' . $logo['minH'] . '-' . $logo['maxH'];
+                                            $logoVer = 'r' . substr(md5((string) (@filemtime(public_path($logoPath)) ?: '20261217')), 0, 8);
                                         @endphp
-                                        <img src="{{ asset($logoPath) }}?v={{ @filemtime(public_path($logoPath)) ?: '20261207' }}" class="{{ $directCls }} pay-logo-img" alt="{{$m['title']}}">
+                                        <img src="{{ asset($logoPath) }}?v={{ $logoVer }}" class="{{ $directCls }} pay-logo-img" alt="{{$m['title']}}">
                                     @endforeach
                                 @endif
                             </div>

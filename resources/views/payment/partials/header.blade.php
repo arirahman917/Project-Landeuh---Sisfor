@@ -20,7 +20,7 @@
 <div class="pay-header">
     <div class="pay-logo">
         <a href="/" class="flex items-center shrink-0">
-            <img src="{{ asset('images/logo-landeuh.png') }}" alt="Logo">
+            <img src="{{ asset('images/logo-landeuh.webp') }}" alt="Logo">
         </a>
         <div class="pay-header-title-desk" id="headerAkoJudul">{{ $headerJudul }}</div>
     </div>

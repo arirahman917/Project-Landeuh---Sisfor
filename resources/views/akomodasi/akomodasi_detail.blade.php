@@ -24,10 +24,10 @@
                 </div>
                 <div class="absolute top-[calc(100%+0.5rem)] left-0 w-full min-w-[200px] bg-white rounded-2xl shadow-[0_15px_40px_-10px_rgba(0,0,0,0.2)] border border-gray-100 py-2 hidden z-50" id="akomodasiPickerDropdown">
                     <div class="flex flex-col">
-                        <button class="akomodasi-opt w-full text-left px-5 py-3 hover:bg-blue-600 hover:text-white transition-colors text-gray-700 text-sm font-medium" data-value="Semua Akomodasi">Semua Akomodasi</button>
-                        <button class="akomodasi-opt w-full text-left px-5 py-3 hover:bg-blue-600 hover:text-white transition-colors text-gray-700 text-sm font-medium" data-value="Cabin">Cabin</button>
-                        <button class="akomodasi-opt w-full text-left px-5 py-3 hover:bg-blue-600 hover:text-white transition-colors text-gray-700 text-sm font-medium" data-value="Rumah Industrial">Rumah Industrial</button>
-                        <button class="akomodasi-opt w-full text-left px-5 py-3 hover:bg-blue-600 hover:text-white transition-colors text-gray-700 text-sm font-medium" data-value="Glamping">Glamping</button>
+                        <button class="akomodasi-opt w-full text-left px-5 py-3 hover:bg-blue-600 hover:text-white transition-colors text-gray-700 text-sm font-medium" data-jenis-key="all">Semua Akomodasi</button>
+                        <button class="akomodasi-opt w-full text-left px-5 py-3 hover:bg-blue-600 hover:text-white transition-colors text-gray-700 text-sm font-medium" data-jenis-key="opt-cabin">Cabin</button>
+                        <button class="akomodasi-opt w-full text-left px-5 py-3 hover:bg-blue-600 hover:text-white transition-colors text-gray-700 text-sm font-medium" data-jenis-key="opt-industrial">Rumah Industrial</button>
+                        <button class="akomodasi-opt w-full text-left px-5 py-3 hover:bg-blue-600 hover:text-white transition-colors text-gray-700 text-sm font-medium" data-jenis-key="opt-glamping">Glamping</button>
                     </div>
                 </div>
                 <input type="hidden" id="filterJenis" value="Semua Akomodasi">
@@ -1093,11 +1093,25 @@
         }
     };
 
+    const ALLOWED_JENIS_BY_KEY = {
+        'all': 'Semua Akomodasi',
+        'opt-cabin': 'Cabin',
+        'opt-industrial': 'Rumah Industrial',
+        'opt-glamping': 'Glamping',
+    };
+    const ALLOWED_JENIS_CANONICAL = {
+        'semua akomodasi': 'Semua Akomodasi',
+        'cabin': 'Cabin',
+        'rumah industrial': 'Rumah Industrial',
+        'glamping': 'Glamping',
+    };
+
     document.querySelectorAll('.akomodasi-opt').forEach(btn => {
         btn.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
-            const val = btn.getAttribute('data-value');
+            const key = btn.getAttribute('data-jenis-key') || 'all';
+            const val = ALLOWED_JENIS_BY_KEY[key] || 'Semua Akomodasi';
             const akoLabel = document.getElementById('akomodasiPickerLabel');
             const akoInput = document.getElementById('filterJenis');
             const akoDropdown = document.getElementById('akomodasiPickerDropdown');
@@ -1189,22 +1203,24 @@
     const paramDewasa = urlParams.get('dewasa');
     const paramTgl = urlParams.get('tgl');
 
-    if (paramJenis) {
+    const normalizedJenis = paramJenis ? ALLOWED_JENIS_CANONICAL[paramJenis.trim().toLowerCase()] : null;
+    if (normalizedJenis) {
         const akoInput = document.getElementById('filterJenis');
         const akoLabel = document.getElementById('akomodasiPickerLabel');
-        if(akoInput) akoInput.value = paramJenis;
-        if(akoLabel) akoLabel.innerText = paramJenis;
+        if(akoInput) akoInput.value = normalizedJenis;
+        if(akoLabel) akoLabel.innerText = normalizedJenis;
         // Show filter banner
         const bannerWrap = document.getElementById('filterBannerWrap');
         const bannerLabel = document.getElementById('filterBannerLabel');
         if (bannerWrap && bannerLabel) {
-            bannerLabel.textContent = paramJenis;
+            bannerLabel.textContent = normalizedJenis;
             bannerWrap.classList.remove('hidden');
         }
     }
     
-    // Initialize guests via URL params
-    const dVal = paramDewasa ? parseInt(paramDewasa) : 2;
+    // Initialize guests via URL params (clamped 1..10)
+    const parsedDewasa = Number.parseInt(paramDewasa || '', 10);
+    const dVal = Number.isInteger(parsedDewasa) ? Math.min(10, Math.max(1, parsedDewasa)) : 2;
     
     document.getElementById('filterGuestsDewasa').value = dVal;
     document.getElementById('ako-val-dewasa').innerText = dVal;

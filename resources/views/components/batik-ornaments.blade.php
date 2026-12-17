@@ -2,7 +2,8 @@
     'topClass' => 'top-20',
 ])
 @php
-    $batikSrc = asset('images/assets_lain/batik.webp') . '?v=' . (@filemtime(public_path('images/assets_lain/batik.webp')) ?: '1');
+    $batikVersion = 'r' . substr(md5((string) (@filemtime(public_path('images/assets_lain/batik.webp')) ?: '20261217')), 0, 8);
+    $batikSrc = asset('images/assets_lain/batik.webp') . '?v=' . $batikVersion;
 @endphp
 <div class="pointer-events-none select-none absolute inset-0 overflow-hidden z-0" aria-hidden="true">
     {{-- Top-left peeking batik cloud --}}
