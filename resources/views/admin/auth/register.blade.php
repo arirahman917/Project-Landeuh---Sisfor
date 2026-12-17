@@ -44,7 +44,7 @@
                     <p class="text-stone-500 text-xs sm:text-sm mt-0.5 tracking-wide">Pendaftaran Akun Pengelola Akomodasi</p>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 sm:gap-x-4 sm:gap-y-3.5">
+                <form id="adminRegisterForm" method="POST" action="{{ route('admin.register.post') }}" novalidate class="grid grid-cols-1 sm:grid-cols-12 gap-3 sm:gap-x-4 sm:gap-y-3.5">
 
                     <div class="sm:col-span-7">
                         <label for="regName" class="block text-[11px] font-semibold text-stone-600 mb-1 tracking-wider uppercase">Nama Lengkap</label>
@@ -56,8 +56,10 @@
                             </span>
                             <input
                                 id="regName"
+                                name="name"
                                 type="text"
                                 placeholder="Nama Lengkap Anda"
+                                autocomplete="name"
                                 class="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-stone-200 bg-white/80 text-stone-800 placeholder-stone-400 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition"
                             />
                         </div>
@@ -75,7 +77,7 @@
                             <button
                                 id="btnGenderSelect"
                                 type="button"
-                                class="w-full pl-9 pr-8 py-2.5 rounded-xl border border-stone-200 hover:border-amber-300 hover:bg-white bg-white/80 text-left text-xs sm:text-sm transition-all duration-200 flex items-center justify-between shadow-2xs cursor-pointer select-none"
+                                class="w-full pl-9 pr-8 py-2.5 rounded-xl border border-stone-200 hover:bg-white bg-white/80 text-left text-xs sm:text-sm transition-all duration-200 flex items-center justify-between shadow-2xs cursor-pointer select-none focus:outline-none focus-visible:outline-none outline-none"
                                 aria-haspopup="listbox"
                                 aria-expanded="false"
                             >
@@ -90,49 +92,39 @@
 
                             <div
                                 id="genderDropdownMenu"
-                                class="hidden absolute left-0 right-0 mt-1.5 z-30 bg-white/95 backdrop-blur-md rounded-2xl shadow-xl shadow-stone-900/10 border border-amber-200/80 p-1.5 space-y-1 min-w-[150px]"
+                                class="hidden absolute left-0 right-0 mt-1.5 z-30 bg-white/95 backdrop-blur-md rounded-2xl shadow-xl shadow-stone-900/12 border-0 outline-none p-1.5 space-y-1 min-w-[150px]"
                                 role="listbox"
                             >
                                 <button
                                     type="button"
                                     data-gender-option="Laki-laki"
-                                    class="gender-option-btn w-full px-3 py-2 rounded-xl text-left text-xs flex items-center justify-between transition-colors duration-150 group cursor-pointer text-stone-700 hover:bg-amber-50/60 hover:text-stone-900"
+                                    class="gender-option-btn w-full px-3 py-2 rounded-xl text-left text-xs flex items-center gap-2 transition-colors duration-150 group cursor-pointer text-stone-700 hover:bg-amber-50/60 hover:text-stone-900 focus:outline-none focus-visible:outline-none outline-none"
                                     role="option"
                                     aria-selected="false"
                                 >
-                                    <div class="flex items-center gap-2">
-                                        <span class="gender-icon-badge w-5 h-5 rounded-md flex items-center justify-center transition-colors shrink-0 bg-stone-100 text-stone-500 group-hover:bg-amber-100 group-hover:text-amber-700">
-                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                                                <circle cx="10" cy="14" r="5"/>
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 5l-5.4 5.4M19 5h-4M19 5v4"/>
-                                            </svg>
-                                        </span>
-                                        <span>Laki-laki</span>
-                                    </div>
-                                    <svg class="gender-check w-3.5 h-3.5 text-amber-600 shrink-0 hidden" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
-                                    </svg>
+                                    <span class="gender-icon-badge w-5 h-5 rounded-md flex items-center justify-center transition-colors shrink-0 bg-stone-100 text-stone-500 group-hover:bg-amber-100 group-hover:text-amber-700">
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                            <circle cx="10" cy="14" r="5"/>
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 5l-5.4 5.4M19 5h-4M19 5v4"/>
+                                        </svg>
+                                    </span>
+                                    <span>Laki-laki</span>
                                 </button>
 
                                 <button
                                     type="button"
                                     data-gender-option="Perempuan"
-                                    class="gender-option-btn w-full px-3 py-2 rounded-xl text-left text-xs flex items-center justify-between transition-colors duration-150 group cursor-pointer text-stone-700 hover:bg-amber-50/60 hover:text-stone-900"
+                                    class="gender-option-btn w-full px-3 py-2 rounded-xl text-left text-xs flex items-center gap-2 transition-colors duration-150 group cursor-pointer text-stone-700 hover:bg-amber-50/60 hover:text-stone-900 focus:outline-none focus-visible:outline-none outline-none"
                                     role="option"
                                     aria-selected="false"
                                 >
-                                    <div class="flex items-center gap-2">
-                                        <span class="gender-icon-badge w-5 h-5 rounded-md flex items-center justify-center transition-colors shrink-0 bg-stone-100 text-stone-500 group-hover:bg-amber-100 group-hover:text-amber-700">
-                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                                                <circle cx="12" cy="9" r="5"/>
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 14v7M9 18h6"/>
-                                            </svg>
-                                        </span>
-                                        <span>Perempuan</span>
-                                    </div>
-                                    <svg class="gender-check w-3.5 h-3.5 text-amber-600 shrink-0 hidden" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
-                                    </svg>
+                                    <span class="gender-icon-badge w-5 h-5 rounded-md flex items-center justify-center transition-colors shrink-0 bg-stone-100 text-stone-500 group-hover:bg-amber-100 group-hover:text-amber-700">
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                            <circle cx="12" cy="9" r="5"/>
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14v7M9 18h6"/>
+                                        </svg>
+                                    </span>
+                                    <span>Perempuan</span>
                                 </button>
                             </div>
                         </div>
@@ -148,8 +140,10 @@
                             </span>
                             <input
                                 id="regPhone"
-                                type="text"
+                                name="phone"
+                                type="tel"
                                 placeholder="Contoh: 08123456789"
+                                autocomplete="tel"
                                 class="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-stone-200 bg-white/80 text-stone-800 placeholder-stone-400 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition"
                             />
                         </div>
@@ -165,8 +159,10 @@
                             </span>
                             <input
                                 id="regEmail"
+                                name="email"
                                 type="email"
                                 placeholder="admin@contoh.com"
+                                autocomplete="email"
                                 class="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-stone-200 bg-white/80 text-stone-800 placeholder-stone-400 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition"
                             />
                         </div>
@@ -182,8 +178,10 @@
                             </span>
                             <input
                                 id="regPassword"
+                                name="password"
                                 type="password"
                                 placeholder="Masukkan Password (min. 6 karakter)"
+                                autocomplete="new-password"
                                 class="w-full pl-10 pr-10 py-2.5 rounded-xl border border-stone-200 bg-white/80 text-stone-800 placeholder-stone-400 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition"
                             />
                             <button
@@ -207,7 +205,7 @@
                     <div class="sm:col-span-12 pt-1">
                         <button
                             id="btnAdminRegisterSubmit"
-                            type="button"
+                            type="submit"
                             class="w-full py-2.5 sm:py-3 rounded-xl bg-gradient-to-r from-[#2d4a2d] to-[#3d6b3d] hover:from-[#3d6b3d] hover:to-[#4a824a] text-[#fdf6e3] font-bold text-sm sm:text-base tracking-wide shadow-md shadow-green-900/25 transition-all duration-200 active:scale-[0.98] disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
                         >
                             <svg id="regSpinner" class="animate-spin w-4 h-4 shrink-0 hidden" fill="none" viewBox="0 0 24 24">
@@ -218,7 +216,7 @@
                         </button>
                     </div>
 
-                </div>
+                </form>
 
                 <div class="text-center mt-3 sm:mt-4">
                     <p class="text-xs text-stone-500">
@@ -278,6 +276,7 @@
         const successMsgEl = document.getElementById('regSuccessMessage');
         const errorMsgEl = document.getElementById('regErrorMessage');
 
+        const registerForm = document.getElementById('adminRegisterForm');
         const nameInput = document.getElementById('regName');
         const phoneInput = document.getElementById('regPhone');
         const emailInput = document.getElementById('regEmail');
@@ -314,11 +313,8 @@
             genderOpen = open;
             genderMenu.classList.toggle('hidden', !open);
             genderBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-            genderBtn.classList.toggle('border-amber-400', open);
-            genderBtn.classList.toggle('ring-2', open);
-            genderBtn.classList.toggle('ring-amber-400/30', open);
             genderBtn.classList.toggle('bg-white', open);
-            genderBtn.classList.toggle('border-stone-200', !open);
+            genderBtn.classList.toggle('bg-white/80', !open);
             genderChevron.classList.toggle('rotate-180', open);
             genderChevron.classList.toggle('text-amber-600', open);
             genderChevron.classList.toggle('text-stone-400', !open);
@@ -343,8 +339,6 @@
                     badge.classList.toggle('bg-stone-100', !isSelected);
                     badge.classList.toggle('text-stone-500', !isSelected);
                 }
-                const chk = btn.querySelector('.gender-check');
-                if (chk) chk.classList.toggle('hidden', !isSelected);
             });
             setGenderOpen(false);
         }
@@ -440,7 +434,10 @@
             }
         }
 
-        submitBtn?.addEventListener('click', doRegister);
+        registerForm?.addEventListener('submit', function (e) {
+            e.preventDefault();
+            doRegister();
+        });
         retryBtn?.addEventListener('click', function () {
             setView('form');
         });

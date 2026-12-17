@@ -51,7 +51,7 @@
                     <p class="text-stone-500 text-xs sm:text-sm mt-0.5 tracking-wide">Dashboard Reservasi Akomodasi</p>
                 </div>
 
-                <div class="space-y-3.5 sm:space-y-4">
+                <form id="adminLoginForm" method="POST" action="{{ route('admin.login.post') }}" novalidate class="space-y-3.5 sm:space-y-4">
 
                     <div>
                         <label for="adminLoginEmail" class="block text-[11px] font-semibold text-stone-600 mb-1 tracking-wider uppercase">Email</label>
@@ -63,9 +63,10 @@
                             </span>
                             <input
                                 id="adminLoginEmail"
+                                name="email"
                                 type="email"
                                 placeholder="Masukkan Email"
-                                autocomplete="email"
+                                autocomplete="username"
                                 class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-stone-200 bg-white/80 text-stone-800 placeholder-stone-400 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition"
                             />
                         </div>
@@ -81,6 +82,7 @@
                             </span>
                             <input
                                 id="adminLoginPassword"
+                                name="password"
                                 type="password"
                                 placeholder="Masukkan Password"
                                 autocomplete="current-password"
@@ -105,7 +107,7 @@
                     </div>
 
                     <button
-                        type="button"
+                        type="submit"
                         id="btnAdminLoginSubmit"
                         class="w-full py-2.5 sm:py-3 rounded-xl bg-gradient-to-r from-[#2d4a2d] to-[#3d6b3d] hover:from-[#3d6b3d] hover:to-[#4a824a] text-[#fdf6e3] font-bold text-sm sm:text-base tracking-wide shadow-md shadow-green-900/25 transition-all duration-200 active:scale-[0.98] disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
                     >
@@ -123,7 +125,7 @@
                         </p>
                     </div>
 
-                </div>
+                </form>
 
                 <p class="text-center text-stone-400 text-[11px] mt-4 leading-relaxed">
                     Dengan melanjutkan, kamu setuju dengan aturan penggunaan aplikasi ini.
@@ -193,6 +195,7 @@
 <script nonce="{{ $cspNonce ?? '' }}">
     (function () {
         const formCard = document.getElementById('loginFormCard');
+        const loginForm = document.getElementById('adminLoginForm');
         const overlay = document.getElementById('adminLoginModalOverlay');
         const successModal = document.getElementById('modalLoginSuccess');
         const failedModal = document.getElementById('modalLoginFailed');
@@ -277,15 +280,11 @@
             }
         }
 
-        submitBtn?.addEventListener('click', doLogin);
-        retryBtn?.addEventListener('click', retryLogin);
-        [emailInput, passwordInput].forEach(function (el) {
-            el?.addEventListener('keydown', function (e) {
-                if (e.key === 'Enter') {
-                    doLogin();
-                }
-            });
+        loginForm?.addEventListener('submit', function (e) {
+            e.preventDefault();
+            doLogin();
         });
+        retryBtn?.addEventListener('click', retryLogin);
     })();
 </script>
 
