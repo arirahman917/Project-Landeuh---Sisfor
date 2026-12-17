@@ -86,35 +86,8 @@
                                focus:outline-none focus:ring-2 focus:ring-amber-600 focus:border-amber-600 transition"/>
                 </div>
 
-                {{-- Fasilitas Kamar --}}
-                <div class="md:col-span-2">
-                    <label for="edit_fasilitas" class="block text-xs font-semibold text-stone-700 mb-1.5 tracking-wider uppercase">Fasilitas Kamar</label>
-                    <input type="text" id="edit_fasilitas"
-                        placeholder="TV kabel; AC; Dapur; Balkon"
-                        class="w-full px-4 py-2.5 rounded-xl border border-stone-200 bg-white text-stone-800 text-sm placeholder-stone-400
-                               focus:outline-none focus:ring-2 focus:ring-amber-600 focus:border-amber-600 transition"/>
-                    <p class="text-[11px] text-stone-600 mt-1">Pisahkan setiap fasilitas dengan tanda titik koma (;)</p>
-                </div>
-
-                {{-- Makanan & Minuman --}}
-                <div>
-                    <label for="edit_makanan" class="block text-xs font-semibold text-stone-700 mb-1.5 tracking-wider uppercase">Makanan & Minuman</label>
-                    <input type="text" id="edit_makanan"
-                        placeholder="Air Mineral; Kopi; Teh"
-                        class="w-full px-4 py-2.5 rounded-xl border border-stone-200 bg-white text-stone-800 text-sm placeholder-stone-400
-                               focus:outline-none focus:ring-2 focus:ring-amber-600 focus:border-amber-600 transition"/>
-                    <p class="text-[11px] text-stone-600 mt-1">Pisahkan dengan tanda titik koma (;)</p>
-                </div>
-
-                {{-- Catatan Khusus --}}
-                <div>
-                    <label for="edit_catatan" class="block text-xs font-semibold text-stone-700 mb-1.5 tracking-wider uppercase">Catatan Khusus</label>
-                    <input type="text" id="edit_catatan"
-                        placeholder="Anak di bawah 5 tahun gratis; Dilarang membawa hewan peliharaan"
-                        class="w-full px-4 py-2.5 rounded-xl border border-stone-200 bg-white text-stone-800 text-sm placeholder-stone-400
-                               focus:outline-none focus:ring-2 focus:ring-amber-600 focus:border-amber-600 transition"/>
-                    <p class="text-[11px] text-stone-600 mt-1">Pisahkan dengan tanda titik koma (;)</p>
-                </div>
+                {{-- Fasilitas Kamar, Makanan & Minuman, Catatan Khusus (per item) --}}
+                @include('admin.unit._dynamic-list-fields', ['prefix' => 'edit'])
 
                 {{-- Untuk Berapa Orang --}}
                 <div>
@@ -206,9 +179,7 @@
             document.getElementById('edit_jenis').value       = item.jenis;
         }
         document.getElementById('edit_kasur').value           = item.kasur || '';
-        document.getElementById('edit_fasilitas').value       = Array.isArray(item.fasilitas) ? item.fasilitas.join('; ') : '';
-        document.getElementById('edit_makanan').value         = Array.isArray(item.makanan) ? item.makanan.join('; ') : '';
-        document.getElementById('edit_catatan').value         = Array.isArray(item.catatan) ? item.catatan.join('; ') : '';
+        window.UnitFormHelper?.populateUnitDynamicLists('edit', item);
         document.getElementById('edit_maxOrang').value        = item.maxOrang;
         document.getElementById('edit_slot').value            = item.slot;
         document.getElementById('edit_hargaWeekday').value    = item.hargaWeekday;
@@ -366,9 +337,7 @@
         formData.append('judul', document.getElementById('edit_nama').value.trim());
         formData.append('jenis', document.getElementById('edit_jenis').value);
         formData.append('kasur', document.getElementById('edit_kasur').value.trim());
-        formData.append('fasilitas', document.getElementById('edit_fasilitas').value);
-        formData.append('makanan', document.getElementById('edit_makanan').value);
-        formData.append('catatan', document.getElementById('edit_catatan').value);
+        window.UnitFormHelper.appendDynamicListsToFormData(formData, 'edit');
         formData.append('max_orang', document.getElementById('edit_maxOrang').value);
         formData.append('slot', document.getElementById('edit_slot').value);
         formData.append('harga_weekday', document.getElementById('edit_hargaWeekday').value);

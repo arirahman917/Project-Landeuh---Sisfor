@@ -449,6 +449,101 @@
                     });
                     resetBtn();
                 });
+            },
+            normalizeListItems(raw) {
+                if (Array.isArray(raw)) {
+                    return raw.map(v => String(v ?? '').trim()).filter(Boolean);
+                }
+                if (typeof raw === 'string') {
+                    return raw.split(';').map(v => v.trim()).filter(Boolean);
+                }
+                return [];
+            },
+            createDynamicRow(listId, value = '', placeholder = 'Tambah item…', itemLabel = 'item') {
+                const container = document.getElementById(listId);
+                if (!container) return null;
+
+                const row = document.createElement('div');
+                row.className = 'flex items-center gap-2';
+                row.setAttribute('data-unit-dyn-row', '1');
+
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.className = 'unit-dyn-input flex-1 min-w-0 px-4 py-2.5 rounded-xl border border-stone-200 bg-white text-stone-800 text-sm placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-600 focus:border-amber-600 transition';
+                input.value = String(value ?? '');
+                input.placeholder = placeholder;
+                input.setAttribute('aria-label', itemLabel);
+
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'unit-dyn-del w-[42px] h-[42px] shrink-0 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 flex items-center justify-center transition cursor-pointer active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600';
+                delBtn.setAttribute('data-unit-dyn-del', '1');
+                delBtn.setAttribute('aria-label', `Hapus ${itemLabel}`);
+                delBtn.title = `Hapus ${itemLabel}`;
+                delBtn.innerHTML = '<iconify-icon icon="lucide:x" class="text-sm pointer-events-none" aria-hidden="true"></iconify-icon>';
+
+                row.appendChild(input);
+                row.appendChild(delBtn);
+                container.appendChild(row);
+                return { row, input };
+            },
+            addDynamicRow(listId, placeholder = 'Tambah item…', itemLabel = 'item') {
+                const created = this.createDynamicRow(listId, '', placeholder, itemLabel);
+                created?.input?.focus();
+                return created;
+            },
+            populateDynamicList(listId, values, placeholder = 'Tambah item…', itemLabel = 'item') {
+                const container = document.getElementById(listId);
+                if (!container) return;
+                container.innerHTML = '';
+                this.normalizeListItems(values).forEach(val => {
+                    this.createDynamicRow(listId, val, placeholder, itemLabel);
+                });
+            },
+            getDynamicListValues(listId) {
+                return [...document.querySelectorAll(`#${listId} .unit-dyn-input`)]
+                    .map(input => input.value.trim())
+                    .filter(Boolean);
+            },
+            appendListToFormData(formData, fieldName, listId) {
+                const items = this.getDynamicListValues(listId);
+                if (items.length > 0) {
+                    items.forEach(val => formData.append(`${fieldName}[]`, val));
+                } else {
+                    formData.append(fieldName, '');
+                }
+            },
+            LIST_FIELDS: [
+                { key: 'fasilitas', btnSuffix: 'UnitFasilitas', placeholder: 'cth. AC / WiFi / Balkon', label: 'Fasilitas kamar' },
+                { key: 'makanan',   btnSuffix: 'UnitMakanan',   placeholder: 'cth. Air Mineral / Kopi & Teh', label: 'Makanan & minuman' },
+                { key: 'catatan',   btnSuffix: 'UnitCatatan',   placeholder: 'cth. Check-in pukul 14.00 WIB', label: 'Catatan khusus' },
+            ],
+            bindDynamicListButtons(prefix) {
+                const capPrefix = prefix.charAt(0).toUpperCase() + prefix.slice(1);
+                this.LIST_FIELDS.forEach(({ key, btnSuffix, placeholder, label }) => {
+                    const btn = document.getElementById(`btnAdd${capPrefix}${btnSuffix}`);
+                    if (!btn || btn.dataset.unitDynBound === '1') return;
+                    btn.dataset.unitDynBound = '1';
+                    btn.addEventListener('click', () => {
+                        this.addDynamicRow(`${prefix}_${key}_list`, placeholder, label);
+                    });
+                });
+            },
+            clearDynamicLists(prefix) {
+                this.LIST_FIELDS.forEach(({ key }) => {
+                    const el = document.getElementById(`${prefix}_${key}_list`);
+                    if (el) el.innerHTML = '';
+                });
+            },
+            populateUnitDynamicLists(prefix, item) {
+                this.LIST_FIELDS.forEach(({ key, placeholder, label }) => {
+                    this.populateDynamicList(`${prefix}_${key}_list`, item ? item[key] : [], placeholder, label);
+                });
+            },
+            appendDynamicListsToFormData(formData, prefix) {
+                this.LIST_FIELDS.forEach(({ key }) => {
+                    this.appendListToFormData(formData, key, `${prefix}_${key}_list`);
+                });
             }
         };
     })();
@@ -783,17 +878,20 @@
         }
 
         // Baris rincian unit
+        const fasilitasText = Array.isArray(item.fasilitas) && item.fasilitas.length > 0 ? item.fasilitas.join(', ') : '-';
+        const makananText   = Array.isArray(item.makanan) && item.makanan.length > 0 ? item.makanan.join(', ') : '-';
+        const catatanText   = Array.isArray(item.catatan) && item.catatan.length > 0 ? item.catatan.join(', ') : '-';
         const tableRows = [
             ['Jenis Akomodasi',    item.jenis],
-            ['Jenis Kasur',        item.kasur],
-            ['Fasilitas Kamar',    item.fasilitas.join(', ')],
-            ['Makanan & Minuman',  item.makanan.join(', ')],
+            ['Jenis Kasur',        item.kasur || '-'],
+            ['Fasilitas Kamar',    fasilitasText],
+            ['Makanan & Minuman',  makananText],
             ['Untuk berapa orang', `Maks ${item.max_orang} Dewasa`],
             ['Slot',               item.slot],
             ['Harga Weekday',      `[${fmt(item.harga_weekday)}, "Tanpa Breakfast"]`],
             ['Harga Weekend',      `[${fmt(item.harga_weekend)}, "Free Breakfast ${item.max_orang} pax"]`],
             ['Harga Highseason',   `[${fmt(item.harga_highseason)}, "Free Breakfast ${item.max_orang} pax"]`],
-            ['Catatan Khusus',     Array.isArray(item.catatan) && item.catatan.length > 0 ? item.catatan.join(', ') : '-'],
+            ['Catatan Khusus',     catatanText],
         ].map(([label, val]) => `
             <tr class="border-b border-stone-100 last:border-0">
                 <td class="py-2 pr-3 text-xs font-semibold text-stone-600 whitespace-nowrap align-top">${label}</td>
@@ -1019,8 +1117,9 @@
                 d.judul,
                 d.jenis,
                 d.kasur,
-                d.fasilitas,
-                d.makanan,
+                Array.isArray(d.fasilitas) ? d.fasilitas.join(' ') : d.fasilitas,
+                Array.isArray(d.makanan) ? d.makanan.join(' ') : d.makanan,
+                Array.isArray(d.catatan) ? d.catatan.join(' ') : d.catatan,
                 d.harga_weekday,
                 d.harga_weekend,
                 d.harga_highseason,
@@ -1822,6 +1921,8 @@
 
     document.getElementById('btnOpenLiburkanKamar')?.addEventListener('click', () => window.openModalLiburkanKamar?.());
     document.getElementById('btnOpenTambahKamar')?.addEventListener('click', () => window.openModalTambah?.());
+    window.UnitFormHelper?.bindDynamicListButtons('tambah');
+    window.UnitFormHelper?.bindDynamicListButtons('edit');
     document.getElementById('btnCloseLiburKamarTop')?.addEventListener('click', () => window.closeLiburKamarModal?.());
     document.getElementById('btnCancelLiburKamar')?.addEventListener('click', () => window.closeLiburKamarModal?.());
     document.getElementById('btnSaveLiburKamar')?.addEventListener('click', () => window.submitLiburKamar?.());
@@ -1837,6 +1938,11 @@
     document.getElementById('lbBtnNext')?.addEventListener('click', () => window.lbNext?.());
 
     document.addEventListener('click', function(e) {
+        const dynDel = e.target.closest('[data-unit-dyn-del]');
+        if (dynDel) {
+            dynDel.closest('[data-unit-dyn-row]')?.remove();
+            return;
+        }
         const accHead = e.target.closest('[data-unit-accordion]');
         if (accHead) {
             accHead.nextElementSibling?.classList.toggle('hidden');

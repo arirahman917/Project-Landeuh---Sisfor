@@ -123,6 +123,9 @@ class AdminUnitManagementTest extends TestCase
         $response->assertSee('Tambah Kamar');
         $response->assertSee('modalAdminAlert');
         $response->assertSee('showAdminAlertModal');
+        $response->assertSee('btnAddTambahUnitFasilitas');
+        $response->assertSee('btnAddEditUnitFasilitas');
+        $response->assertDontSee('Pisahkan setiap fasilitas dengan tanda titik koma');
         $response->assertDontSee('Boleh Merokok di Kamar');
         $response->assertDontSee('tambah_merokok');
         $response->assertDontSee('edit_merokok');
@@ -131,6 +134,7 @@ class AdminUnitManagementTest extends TestCase
             resource_path('views/admin/unit/index.blade.php'),
             resource_path('views/admin/unit/_modal-tambah.blade.php'),
             resource_path('views/admin/unit/_modal-edit.blade.php'),
+            resource_path('views/admin/unit/_dynamic-list-fields.blade.php'),
         ];
 
         foreach ($unitViewFiles as $filePath) {
@@ -230,5 +234,54 @@ class AdminUnitManagementTest extends TestCase
         $response->assertSee('const isOpen = false;', false);
         $response->assertDontSee('currentMonthKey', false);
         $response->assertDontSee('isFirstGroup', false);
+    }
+
+    public function test_store_and_update_accommodation_support_per_item_arrays_and_clearing(): void
+    {
+        $storeResponse = $this->actingAs($this->admin, 'admin')
+            ->postJson(route('admin.unit.store'), [
+                'judul' => 'Cabin Array Test',
+                'jenis' => 'Cabin',
+                'kasur' => '2 Double Bed (160x200)',
+                'fasilitas' => ['2 Double Bed (160x200)', '  1 Bean Bag  ', '', 'Kamar Mandi; Private'],
+                'makanan' => ['1 Teko Pemanas Listrik', 'Teh, Gula, & Kopi'],
+                'catatan' => ['Anak di bawah umur 5 tahun Free'],
+                'max_orang' => 4,
+                'slot' => 1,
+                'harga_weekday' => 900000,
+                'harga_weekend' => 1200000,
+                'harga_highseason' => 1500000,
+            ]);
+
+        $storeResponse->assertStatus(200)->assertJson(['success' => true]);
+
+        $unit = Accommodation::where('judul', 'Cabin Array Test')->firstOrFail();
+        $this->assertSame(['2 Double Bed (160x200)', '1 Bean Bag', 'Kamar Mandi; Private'], $unit->fasilitas);
+        $this->assertSame(['1 Teko Pemanas Listrik', 'Teh, Gula, & Kopi'], $unit->makanan);
+        $this->assertSame(['Anak di bawah umur 5 tahun Free'], $unit->catatan);
+
+        // Clearing all items (empty string sent by FormData when list has 0 rows) must clear JSON arrays
+        $updateResponse = $this->actingAs($this->admin, 'admin')
+            ->putJson(route('admin.unit.update', $unit->id), [
+                'judul' => 'Cabin Array Test',
+                'jenis' => 'Cabin',
+                'kasur' => '2 Double Bed (160x200)',
+                'fasilitas' => ['AC', 'WiFi'],
+                'makanan' => '',
+                'catatan' => '',
+                'max_orang' => 4,
+                'slot' => 1,
+                'harga_weekday' => 900000,
+                'harga_weekend' => 1200000,
+                'harga_highseason' => 1500000,
+                'existing_gambar' => ['images/akomodasi/cabin1/a.webp'],
+            ]);
+
+        $updateResponse->assertStatus(200)->assertJson(['success' => true]);
+
+        $unit->refresh();
+        $this->assertSame(['AC', 'WiFi'], $unit->fasilitas);
+        $this->assertSame([], $unit->makanan);
+        $this->assertSame([], $unit->catatan);
     }
 }

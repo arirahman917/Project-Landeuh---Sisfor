@@ -84,35 +84,8 @@
                                focus:outline-none focus:ring-2 focus:ring-amber-600 focus:border-amber-600 transition"/>
                 </div>
 
-                {{-- Fasilitas Kamar --}}
-                <div class="md:col-span-2">
-                    <label for="tambah_fasilitas" class="block text-xs font-semibold text-stone-700 mb-1.5 tracking-wider uppercase">Fasilitas Kamar</label>
-                    <input type="text" id="tambah_fasilitas"
-                        placeholder="TV kabel; AC; Dapur; Balkon"
-                        class="w-full px-4 py-2.5 rounded-xl border border-stone-200 bg-white text-stone-800 text-sm placeholder-stone-400
-                               focus:outline-none focus:ring-2 focus:ring-amber-600 focus:border-amber-600 transition"/>
-                    <p class="text-[11px] text-stone-600 mt-1">Pisahkan setiap fasilitas dengan tanda titik koma (;)</p>
-                </div>
-
-                {{-- Makanan & Minuman --}}
-                <div>
-                    <label for="tambah_makanan" class="block text-xs font-semibold text-stone-700 mb-1.5 tracking-wider uppercase">Makanan & Minuman</label>
-                    <input type="text" id="tambah_makanan"
-                        placeholder="Air Mineral; Kopi; Teh"
-                        class="w-full px-4 py-2.5 rounded-xl border border-stone-200 bg-white text-stone-800 text-sm placeholder-stone-400
-                               focus:outline-none focus:ring-2 focus:ring-amber-600 focus:border-amber-600 transition"/>
-                    <p class="text-[11px] text-stone-600 mt-1">Pisahkan dengan tanda titik koma (;)</p>
-                </div>
-
-                {{-- Catatan Khusus --}}
-                <div>
-                    <label for="tambah_catatan" class="block text-xs font-semibold text-stone-700 mb-1.5 tracking-wider uppercase">Catatan Khusus</label>
-                    <input type="text" id="tambah_catatan"
-                        placeholder="Anak di bawah 5 tahun gratis; Dilarang membawa hewan peliharaan"
-                        class="w-full px-4 py-2.5 rounded-xl border border-stone-200 bg-white text-stone-800 text-sm placeholder-stone-400
-                               focus:outline-none focus:ring-2 focus:ring-amber-600 focus:border-amber-600 transition"/>
-                    <p class="text-[11px] text-stone-600 mt-1">Pisahkan dengan tanda titik koma (;)</p>
-                </div>
+                {{-- Fasilitas Kamar, Makanan & Minuman, Catatan Khusus (per item) --}}
+                @include('admin.unit._dynamic-list-fields', ['prefix' => 'tambah'])
 
                 {{-- Untuk Berapa Orang --}}
                 <div>
@@ -212,7 +185,15 @@
     window.openModalTambah = function() {
         document.getElementById('modalTambahKamar').classList.remove('hidden');
         window.LandeuhSelect?.initAll(document.getElementById('modalTambahKamar'));
+        document.getElementById('tambah_nama').value = '';
         window.LandeuhSelect?.setValue('tambah_jenis', '');
+        document.getElementById('tambah_kasur').value = '';
+        document.getElementById('tambah_maxOrang').value = '4';
+        document.getElementById('tambah_slot').value = '1';
+        document.getElementById('tambah_hargaWeekday').value = '';
+        document.getElementById('tambah_hargaWeekend').value = '';
+        document.getElementById('tambah_hargaHighseason').value = '';
+        window.UnitFormHelper?.clearDynamicLists('tambah');
         window.tambahKamarFiles = [];
         renderTambahImagePreviews();
         if (window.UnitFormHelper) {
@@ -292,9 +273,6 @@
         const nama         = document.getElementById('tambah_nama').value.trim();
         const jenis        = document.getElementById('tambah_jenis').value;
         const kasur        = document.getElementById('tambah_kasur').value.trim();
-        const fasilitasRaw = document.getElementById('tambah_fasilitas').value;
-        const makananRaw   = document.getElementById('tambah_makanan').value;
-        const catatanRaw   = document.getElementById('tambah_catatan').value;
         const maxOrang     = parseInt(document.getElementById('tambah_maxOrang').value) || 4;
         const slot         = parseInt(document.getElementById('tambah_slot').value) || 1;
         const hwkd         = parseInt(document.getElementById('tambah_hargaWeekday').value) || 0;
@@ -305,9 +283,7 @@
         formData.append('judul', nama);
         formData.append('jenis', jenis);
         formData.append('kasur', kasur);
-        formData.append('fasilitas', fasilitasRaw);
-        formData.append('makanan', makananRaw);
-        formData.append('catatan', catatanRaw);
+        window.UnitFormHelper.appendDynamicListsToFormData(formData, 'tambah');
         formData.append('max_orang', maxOrang);
         formData.append('slot', slot);
         formData.append('harga_weekday', hwkd);

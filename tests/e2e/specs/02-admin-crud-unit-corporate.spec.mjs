@@ -15,13 +15,24 @@ test.describe('02. Admin CRUD Akomodasi & Paket Corporate', () => {
         await page.click('#btnSubmitTambahKamar');
         await expectAdminAlertAndClose(page, /Informasi Belum Lengkap/i);
 
-        // 2. Create Unit Akomodasi baru
+        // 2. Create Unit Akomodasi baru (menggunakan input per item seperti Corporate)
         await page.fill('#tambah_nama', 'Villa E2E Riverside');
         await selectLandeuhOption(page, 'tambah_jenis', 'Cabin');
         await page.fill('#tambah_kasur', '2 King Bed');
-        await page.fill('#tambah_fasilitas', 'AC; WiFi; Teras Sungai; Private Pool');
-        await page.fill('#tambah_makanan', 'Sarapan 4 Pax');
-        await page.fill('#tambah_catatan', 'Check-in 14.00 WIB');
+
+        await page.click('#btnAddTambahUnitFasilitas');
+        await page.locator('#tambah_fasilitas_list input').last().fill('AC');
+        await page.click('#btnAddTambahUnitFasilitas');
+        await page.locator('#tambah_fasilitas_list input').last().fill('WiFi');
+        await page.click('#btnAddTambahUnitFasilitas');
+        await page.locator('#tambah_fasilitas_list input').last().fill('Item Salah');
+        await page.locator('#tambah_fasilitas_list [data-unit-dyn-del]').last().click();
+        await expect(page.locator('#tambah_fasilitas_list input')).toHaveCount(2);
+
+        await page.click('#btnAddTambahUnitMakanan');
+        await page.locator('#tambah_makanan_list input').last().fill('Sarapan 4 Pax');
+        await page.click('#btnAddTambahUnitCatatan');
+        await page.locator('#tambah_catatan_list input').last().fill('Check-in 14.00 WIB');
         await page.fill('#tambah_maxOrang', '6');
         await page.fill('#tambah_slot', '2');
         await page.fill('#tambah_hargaWeekday', '1400000');
@@ -35,11 +46,19 @@ test.describe('02. Admin CRUD Akomodasi & Paket Corporate', () => {
             page.click('#btnSubmitTambahKamar'),
         ]);
         await expect(page.locator('#unitList')).toContainText('Villa E2E Riverside');
+        await expect(page.locator('#unitList')).toContainText('AC, WiFi');
+        await expect(page.locator('#unitList')).not.toContainText('Item Salah');
 
-        // 3. Edit Unit Akomodasi
+        // 3. Edit Unit Akomodasi (verifikasi item termuat + tambah & hapus item)
         const targetCard = page.locator('#unitList > div', { hasText: 'Villa E2E Riverside' });
         await targetCard.locator('[data-unit-edit]').click();
         await expect(page.locator('#modalEditKamar')).toBeVisible();
+        await expect(page.locator('#edit_fasilitas_list input')).toHaveCount(2);
+        await expect(page.locator('#edit_fasilitas_list input').first()).toHaveValue('AC');
+        await page.click('#btnAddEditUnitFasilitas');
+        await page.locator('#edit_fasilitas_list input').last().fill('Private Pool');
+        await page.locator('#edit_catatan_list [data-unit-dyn-del]').first().click();
+        await expect(page.locator('#edit_catatan_list input')).toHaveCount(0);
         await page.fill('#edit_nama', 'Villa E2E Riverside Edited');
         await page.fill('#edit_hargaWeekday', '1450000');
         await Promise.all([
@@ -47,6 +66,7 @@ test.describe('02. Admin CRUD Akomodasi & Paket Corporate', () => {
             page.click('#btnSubmitEditKamar'),
         ]);
         await expect(page.locator('#unitList')).toContainText('Villa E2E Riverside Edited');
+        await expect(page.locator('#unitList')).toContainText('AC, WiFi, Private Pool');
 
         // 4. Delete Unit Hapus E2E (disposable)
         const deleteCard = page.locator('#unitList > div', { hasText: 'Unit Hapus E2E' });

@@ -101,7 +101,7 @@ class UnitController extends Controller
 
     private function validateUnitRequest(Request $request): void
     {
-        $request->validate([
+        $rules = [
             'judul' => 'required|string|max:255',
             'jenis' => 'required|string|max:100',
             'kasur' => 'nullable|string|max:255',
@@ -110,18 +110,41 @@ class UnitController extends Controller
             'harga_weekday' => 'nullable|numeric|min:0',
             'harga_weekend' => 'nullable|numeric|min:0',
             'harga_highseason' => 'nullable|numeric|min:0',
-        ], [
+        ];
+
+        // Support both per-item arrays from the admin modal and legacy semicolon-delimited strings
+        foreach (['fasilitas', 'makanan', 'catatan'] as $listField) {
+            if (is_array($request->input($listField))) {
+                $rules[$listField] = 'nullable|array';
+                $rules["{$listField}.*"] = 'nullable|string|max:500';
+            } else {
+                $rules[$listField] = 'nullable|string|max:5000';
+            }
+        }
+
+        $request->validate($rules, [
             'judul.required' => 'Nama Kamar wajib diisi.',
             'jenis.required' => 'Jenis Akomodasi wajib dipilih.',
         ]);
     }
 
-    private function parseSemicolonList(?string $raw): array
+    private function parseListInput(mixed $raw): array
     {
-        if (!$raw) {
-            return [];
+        if (is_array($raw)) {
+            return array_values(array_filter(
+                array_map(fn ($item) => trim((string) $item), $raw),
+                fn (string $item) => $item !== ''
+            ));
         }
-        return array_values(array_filter(array_map('trim', explode(';', $raw)), fn ($item) => $item !== ''));
+
+        if (is_string($raw)) {
+            return array_values(array_filter(
+                array_map('trim', explode(';', $raw)),
+                fn (string $item) => $item !== ''
+            ));
+        }
+
+        return [];
     }
 
     private function uploadUnitImages(Request $request, string $judul): array
@@ -148,9 +171,9 @@ class UnitController extends Controller
             'judul' => trim((string) $request->input('judul')),
             'jenis' => trim((string) $request->input('jenis')),
             'kasur' => trim((string) $request->input('kasur', '')),
-            'fasilitas' => $this->parseSemicolonList($request->input('fasilitas')),
-            'makanan' => $this->parseSemicolonList($request->input('makanan')),
-            'catatan' => $this->parseSemicolonList($request->input('catatan')),
+            'fasilitas' => $this->parseListInput($request->input('fasilitas')),
+            'makanan' => $this->parseListInput($request->input('makanan')),
+            'catatan' => $this->parseListInput($request->input('catatan')),
             'merokok' => $request->has('merokok') ? ($request->merokok == '1') : false,
             'max_orang' => (int) ($request->input('max_orang') ?: 4),
             'slot' => (int) ($request->input('slot') ?: 1),
@@ -188,14 +211,10 @@ class UnitController extends Controller
         if ($request->has('kasur')) {
             $data['kasur'] = trim((string) $request->input('kasur', ''));
         }
-        if ($request->has('fasilitas')) {
-            $data['fasilitas'] = $this->parseSemicolonList($request->input('fasilitas'));
-        }
-        if ($request->has('makanan')) {
-            $data['makanan'] = $this->parseSemicolonList($request->input('makanan'));
-        }
-        if ($request->has('catatan')) {
-            $data['catatan'] = $this->parseSemicolonList($request->input('catatan'));
+        foreach (['fasilitas', 'makanan', 'catatan'] as $listField) {
+            if ($request->exists($listField)) {
+                $data[$listField] = $this->parseListInput($request->input($listField));
+            }
         }
         if ($request->has('merokok')) {
             $data['merokok'] = $request->merokok == '1';
