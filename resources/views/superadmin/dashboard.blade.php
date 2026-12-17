@@ -559,7 +559,7 @@
             if (act.includes('Login')) icon = 'lucide:log-in';
             else if (act.includes('Logout')) icon = 'lucide:log-out';
             else if (act.includes('Menambah')) icon = 'lucide:plus-circle';
-            else if (act.includes('Mengubah')) icon = 'lucide:edit-3';
+            else if (act.includes('Mengubah') || act.includes('Memperbarui')) icon = 'lucide:edit-3';
             else if (act.includes('Menghapus')) icon = 'lucide:trash-2';
             else if (act.includes('Reschedule')) icon = 'lucide:calendar-clock';
             else if (act.includes('Meliburkan')) icon = 'lucide:calendar-off';
