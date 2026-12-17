@@ -98,40 +98,47 @@
             </div>
         @endif
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-6 mb-6 sm:mb-8">
-            <div class="bg-[#fdf6e3]/80 backdrop-blur-sm rounded-2xl border border-amber-200/60 shadow-sm p-4 sm:p-5 flex items-center gap-3.5 sm:gap-4">
-                <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-green-500/10 border border-green-500/20 flex items-center justify-center shrink-0 text-green-700">
-                    <iconify-icon icon="lucide:shield-check" class="text-xl sm:text-2xl"></iconify-icon>
-                </div>
-                <div>
-                    <p class="text-[10px] font-bold text-stone-500 tracking-widest uppercase">Admin Aktif</p>
-                    <p class="text-xl sm:text-2xl font-black text-stone-850 mt-0.5 leading-tight">
-                        {{ $admins->where('status', 'approved')->count() }}
+        @php
+            $statCards = [
+                [
+                    'short_label' => 'Aktif',
+                    'full_label' => 'Admin Aktif',
+                    'count' => $admins->where('status', 'approved')->count(),
+                    'icon' => 'lucide:shield-check',
+                    'icon_classes' => 'bg-green-500/10 border-green-500/20 text-green-700',
+                ],
+                [
+                    'short_label' => 'Menunggu',
+                    'full_label' => 'Menunggu Persetujuan',
+                    'count' => $admins->where('status', 'pending')->count(),
+                    'icon' => 'lucide:clock-3',
+                    'icon_classes' => 'bg-amber-500/10 border-amber-500/20 text-amber-700',
+                ],
+                [
+                    'short_label' => 'Ditolak',
+                    'full_label' => 'Admin Ditolak',
+                    'count' => $admins->where('status', 'rejected')->count(),
+                    'icon' => 'lucide:user-x',
+                    'icon_classes' => 'bg-red-500/10 border-red-500/20 text-red-700',
+                ],
+            ];
+        @endphp
+
+        <div class="grid grid-cols-3 gap-2 sm:gap-4 lg:gap-6 mb-6 sm:mb-8">
+            @foreach($statCards as $card)
+                <div class="bg-[#fdf6e3]/80 backdrop-blur-sm rounded-xl sm:rounded-2xl border border-amber-200/60 shadow-sm p-2.5 sm:p-4 lg:p-5 grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-2 sm:gap-x-3 lg:gap-x-4 lg:gap-y-0.5 min-w-0">
+                    <div class="lg:row-span-2 w-7 h-7 sm:w-9 sm:h-9 lg:w-12 lg:h-12 rounded-lg lg:rounded-xl border flex items-center justify-center shrink-0 {{ $card['icon_classes'] }}">
+                        <iconify-icon icon="{{ $card['icon'] }}" class="text-sm sm:text-lg lg:text-2xl"></iconify-icon>
+                    </div>
+                    <p class="lg:col-start-2 lg:row-start-2 lg:self-start text-lg sm:text-xl lg:text-2xl font-black text-stone-850 leading-none lg:leading-tight text-right lg:text-left tabular-nums">
+                        {{ $card['count'] }}
+                    </p>
+                    <p class="col-span-2 lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:self-end text-[9.5px] sm:text-[10px] font-bold text-stone-500 tracking-wider lg:tracking-widest uppercase leading-snug">
+                        <span class="lg:hidden">{{ $card['short_label'] }}</span>
+                        <span class="hidden lg:inline">{{ $card['full_label'] }}</span>
                     </p>
                 </div>
-            </div>
-            <div class="bg-[#fdf6e3]/80 backdrop-blur-sm rounded-2xl border border-amber-200/60 shadow-sm p-4 sm:p-5 flex items-center gap-3.5 sm:gap-4">
-                <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center shrink-0 text-amber-700">
-                    <iconify-icon icon="lucide:clock-3" class="text-xl sm:text-2xl"></iconify-icon>
-                </div>
-                <div>
-                    <p class="text-[10px] font-bold text-stone-500 tracking-widest uppercase">Menunggu Persetujuan</p>
-                    <p class="text-xl sm:text-2xl font-black text-stone-850 mt-0.5 leading-tight">
-                        {{ $admins->where('status', 'pending')->count() }}
-                    </p>
-                </div>
-            </div>
-            <div class="bg-[#fdf6e3]/80 backdrop-blur-sm rounded-2xl border border-amber-200/60 shadow-sm p-4 sm:p-5 flex items-center gap-3.5 sm:gap-4">
-                <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-red-500/10 border border-red-500/20 flex items-center justify-center shrink-0 text-red-700">
-                    <iconify-icon icon="lucide:user-x" class="text-xl sm:text-2xl"></iconify-icon>
-                </div>
-                <div>
-                    <p class="text-[10px] font-bold text-stone-500 tracking-widest uppercase">Admin Ditolak</p>
-                    <p class="text-xl sm:text-2xl font-black text-stone-850 mt-0.5 leading-tight">
-                        {{ $admins->where('status', 'rejected')->count() }}
-                    </p>
-                </div>
-            </div>
+            @endforeach
         </div>
 
         {{-- ── SECTION 1: PERMOHONAN REGISTER (PENDING) ─────────── --}}
