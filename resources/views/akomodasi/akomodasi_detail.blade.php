@@ -353,6 +353,16 @@
         return fallback;
     }
 
+    /**
+     * Render markup tombol Pilih Kamar / Sudah Dibooking agar konsisten di setiap state kartu.
+     */
+    function renderChooseRoomButton(itemId, isBooked) {
+        if (isBooked) {
+            return `<button type="button" id="btn-pilih-${itemId}" disabled class="bg-gray-600 text-white text-sm font-bold w-full md:w-auto px-6 py-2.5 rounded-lg shadow cursor-not-allowed">Sudah Dibooking</button>`;
+        }
+        return `<button type="button" data-ako-choose="${itemId}" id="btn-pilih-${itemId}" class="bg-[#2e7d32] hover:bg-[#246628] active:scale-[0.98] disabled:opacity-60 text-white text-sm font-bold w-full md:w-auto px-6 py-2.5 rounded-lg transition shadow-sm hover:shadow-md cursor-pointer">Pilih Kamar</button>`;
+    }
+
     function syncCardAvailability(item) {
         const selectedDates = window.akoDateState[item.id] || [];
         const available = window.getAvailableSlots ? window.getAvailableSlots(item, selectedDates) : item.slot;
@@ -367,11 +377,7 @@
 
         const btnPilihWrap = document.getElementById(`btn-pilih-wrap-${item.id}`);
         if (btnPilihWrap) {
-            if (item._isBooked) {
-                btnPilihWrap.innerHTML = `<button type="button" id="btn-pilih-${item.id}" disabled class="bg-gray-600 text-white text-sm font-bold w-full md:w-auto px-6 py-2.5 rounded-lg shadow cursor-not-allowed">Sudah Dibooking</button>`;
-            } else {
-                btnPilihWrap.innerHTML = `<button type="button" data-ako-choose="${item.id}" id="btn-pilih-${item.id}" class="bg-[#3a523a] hover:bg-[#2c402c] text-white text-sm font-bold w-full md:w-auto px-6 py-2.5 rounded-lg transition shadow cursor-pointer">Pilih Kamar</button>`;
-            }
+            btnPilihWrap.innerHTML = renderChooseRoomButton(item.id, item._isBooked);
         }
     }
 
@@ -671,10 +677,7 @@
 
                     <!-- Bottom Row: Pilih Kamar -->
                     <div class="w-full mt-3 flex justify-end" id="btn-pilih-wrap-${item.id}">
-                        ${item._isBooked 
-                            ? `<button type="button" id="btn-pilih-${item.id}" disabled class="bg-gray-600 text-white text-sm font-bold w-full md:w-auto px-6 py-2.5 rounded-lg shadow cursor-not-allowed">Sudah Dibooking</button>`
-                            : `<button type="button" data-ako-choose="${item.id}" id="btn-pilih-${item.id}" class="bg-[#3a523a] hover:bg-[#2c402c] text-white text-sm font-bold w-full md:w-auto px-6 py-2.5 rounded-lg transition shadow cursor-pointer">Pilih Kamar</button>`
-                        }
+                        ${renderChooseRoomButton(item.id, item._isBooked)}
                     </div>
                 </div>
             </div>
@@ -838,7 +841,7 @@
                         item._isBooked = false;
                         const btnPilihWrap = document.getElementById(`btn-pilih-wrap-${item.id}`);
                         if (btnPilihWrap) {
-                            btnPilihWrap.innerHTML = `<button type="button" data-ako-choose="${item.id}" id="btn-pilih-${item.id}" class="bg-[#3a523a] hover:bg-[#2c402c] text-white text-sm font-bold w-full md:w-auto px-6 py-2.5 rounded-lg transition shadow cursor-pointer">Pilih Kamar</button>`;
+                            btnPilihWrap.innerHTML = renderChooseRoomButton(item.id, false);
                         }
 
                         updateAllPrices();
