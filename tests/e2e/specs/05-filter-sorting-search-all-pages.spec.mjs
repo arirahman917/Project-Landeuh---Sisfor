@@ -90,7 +90,17 @@ test.describe('05. Filter, Sorting, Search & Manajemen Tabel di Semua Halaman', 
         await selectLandeuhOption(page, 'filterJenisAdmin', 'Rumah Industrial');
         await expect(page.locator('#unitList > div')).toHaveCount(1);
         await expect(page.locator('#unitList')).toContainText('Rumah Industrial E2E');
-        await selectLandeuhOption(page, 'filterJenisAdmin', '');
+        await expect(page.locator('.landeuh-select-option-check')).toHaveCount(0);
+
+        // Pastikan LandeuhSelect trigger & menu juga tanpa checklist dan tanpa outline/box-shadow focus
+        const jenisTrigger = page.locator('[data-modern-select][data-select-id="filterJenisAdmin"] .landeuh-select-trigger');
+        await jenisTrigger.click();
+        const visibleJenisMenu = page.locator('.landeuh-select-menu.is-visible');
+        await expect(visibleJenisMenu).toBeVisible();
+        await expect(jenisTrigger).toHaveCSS('outline-style', 'none');
+        await expect(jenisTrigger).toHaveCSS('box-shadow', 'none');
+        await expect(visibleJenisMenu).toHaveCSS('border-top-width', '0px');
+        await visibleJenisMenu.locator('.landeuh-select-option[data-value=""]').click();
 
         // Uji Sorting Nama A->Z dan Z->A
         await selectLandeuhOption(page, 'sortSelect', 'nama-az');

@@ -23,6 +23,7 @@
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
     cursor: pointer;
     min-height: 42px;
+    outline: none;
 }
 @media (min-width: 640px) {
     .landeuh-select-trigger {
@@ -32,19 +33,20 @@
 }
 .landeuh-select-trigger:hover {
     background-color: #fffbeb;
-    border-color: #fcd34d;
+    border-color: #d6d3d1;
 }
+.landeuh-select-trigger:focus,
 .landeuh-select-trigger:focus-visible,
 .landeuh-select-trigger.is-open {
     outline: none;
-    border-color: #d97706;
-    box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.25);
+    border-color: #d6d3d1;
+    box-shadow: none;
     background-color: #ffffff;
 }
 .landeuh-select-trigger.is-invalid {
     border-color: #ef4444 !important;
     background-color: rgba(254, 242, 242, 0.6) !important;
-    box-shadow: 0 0 0 2px rgba(254, 202, 202, 0.85) !important;
+    box-shadow: none !important;
 }
 .landeuh-select-trigger.is-open .landeuh-select-chevron {
     transform: rotate(180deg);
@@ -54,9 +56,10 @@
     position: fixed;
     z-index: 99999;
     background: #ffffff;
-    border: 1px solid rgba(217, 119, 6, 0.2);
+    border: none;
+    outline: none;
     border-radius: 1rem;
-    box-shadow: 0 18px 45px -12px rgba(28, 25, 23, 0.22), 0 4px 12px -2px rgba(28, 25, 23, 0.08);
+    box-shadow: 0 18px 45px -12px rgba(28, 25, 23, 0.2), 0 4px 14px -2px rgba(28, 25, 23, 0.08);
     padding: 0.375rem;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -72,7 +75,6 @@
 .landeuh-select-option {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 0.5rem;
     width: 100%;
     padding: 0.55rem 0.75rem;
@@ -84,12 +86,17 @@
     transition: background-color 0.15s ease, color 0.15s ease;
     text-align: left;
     border: none;
+    outline: none;
     background: transparent;
 }
 @media (min-width: 640px) {
     .landeuh-select-option {
         font-size: 0.875rem;
     }
+}
+.landeuh-select-option:focus,
+.landeuh-select-option:focus-visible {
+    outline: none;
 }
 .landeuh-select-option:hover {
     background-color: #fef3c7;
@@ -99,16 +106,6 @@
     background-color: #fef3c7;
     color: #78350f;
     font-weight: 700;
-}
-.landeuh-select-option-check {
-    width: 1rem;
-    height: 1rem;
-    color: #3a523a;
-    flex-shrink: 0;
-    opacity: 0;
-}
-.landeuh-select-option.is-selected .landeuh-select-option-check {
-    opacity: 1;
 }
 @media (prefers-reduced-motion: reduce) {
     .landeuh-select-menu,
@@ -120,7 +117,6 @@
 
 <script nonce="{{ $cspNonce ?? '' }}">
 window.LandeuhSelect = (function () {
-    const CHECK_SVG = '<svg class="landeuh-select-option-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
     const instances = new Map();
     let activeEntry = null;
 
@@ -249,15 +245,18 @@ window.LandeuhSelect = (function () {
 
     function bindOptionEvents(entry) {
         entry.menu.querySelectorAll('.landeuh-select-option').forEach(opt => {
-            if (!opt.querySelector('.landeuh-select-option-check')) {
+            if (opt.dataset.lsStyled !== '1') {
+                const labelText = opt.textContent.trim();
+                if (!opt.getAttribute('data-label')) {
+                    opt.setAttribute('data-label', labelText);
+                }
+                opt.setAttribute('role', 'option');
                 const textWrap = document.createElement('span');
                 textWrap.className = 'truncate';
-                textWrap.textContent = opt.textContent.trim();
-                opt.setAttribute('data-label', textWrap.textContent);
-                opt.setAttribute('role', 'option');
+                textWrap.textContent = labelText;
                 opt.innerHTML = '';
                 opt.appendChild(textWrap);
-                opt.insertAdjacentHTML('beforeend', CHECK_SVG);
+                opt.dataset.lsStyled = '1';
             }
             if (opt.dataset.lsBound === '1') return;
             opt.dataset.lsBound = '1';

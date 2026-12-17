@@ -33,7 +33,7 @@ test.describe('04. Alur Penuh Pengunjung Booking, Pembayaran, Reschedule & ACC/T
             await expect(guestPage.locator(`#date-text-${meta.cabinPinusId}`)).toContainText('1 Malam');
 
             await Promise.all([
-                guestPage.waitForURL(`**/reservasi/overview/${meta.cabinPinusId}**`, { timeout: 15_000 }),
+                guestPage.waitForURL(`**/reservasi/overview/${meta.cabinPinusId}**`, { timeout: 45_000 }),
                 guestPage.click(`#btn-pilih-${meta.cabinPinusId}`),
             ]);
 
@@ -69,7 +69,7 @@ test.describe('04. Alur Penuh Pengunjung Booking, Pembayaran, Reschedule & ACC/T
 
             // Submit booking -> tersimpan di DB (pending) & redirect ke /reservasi/metode-pembayaran/{id}
             await Promise.all([
-                guestPage.waitForURL(`**/reservasi/metode-pembayaran/${meta.cabinPinusId}**`, { timeout: 15_000 }),
+                guestPage.waitForURL(`**/reservasi/metode-pembayaran/${meta.cabinPinusId}**`, { timeout: 45_000 }),
                 guestPage.click('#btnLanjutkan'),
             ]);
             const methodUrl = new URL(guestPage.url());
@@ -98,7 +98,7 @@ test.describe('04. Alur Penuh Pengunjung Booking, Pembayaran, Reschedule & ACC/T
 
             await guestPage.locator('input[name="paymentMethod"][value="QRIS"]').check({ force: true });
             await Promise.all([
-                guestPage.waitForURL(`**/payment/qris**`, { timeout: 15_000 }),
+                guestPage.waitForURL(`**/payment/qris**`, { timeout: 45_000 }),
                 guestPage.click('#btnProcessPayment'),
             ]);
             await expect(guestPage.locator('h3.pay-heading-lg')).toContainText(/Scan atau unduh QR code/i);

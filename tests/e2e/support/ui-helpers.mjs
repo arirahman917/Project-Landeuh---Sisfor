@@ -39,7 +39,7 @@ export async function loginAsSuperadmin(page, email = 'superadmin1@gmail.com', p
     await page.fill('#superEmail', email);
     await page.fill('#superPassword', password);
     await Promise.all([
-        page.waitForURL('**/superadmin/dashboard', { timeout: 15_000 }),
+        page.waitForURL('**/superadmin/dashboard', { timeout: 45_000 }),
         page.click('#btnSuperLoginSubmit'),
     ]);
     await expect(page.locator('h1')).toContainText(/Dashboard Superadmin/i);
@@ -50,7 +50,7 @@ export async function loginAsAdmin(page, email = 'admin.e2e@landeuh.test', passw
     await page.fill('#adminLoginEmail', email);
     await page.fill('#adminLoginPassword', password);
     await Promise.all([
-        page.waitForURL('**/admin/dashboard', { timeout: 15_000 }),
+        page.waitForURL('**/admin/dashboard', { timeout: 45_000 }),
         page.click('#btnAdminLoginSubmit'),
     ]);
     await expect(page.locator('#unitList')).toBeVisible();

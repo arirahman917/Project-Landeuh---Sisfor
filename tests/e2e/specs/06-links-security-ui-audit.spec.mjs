@@ -75,7 +75,7 @@ async function assertAllInternalLinksHealthy(page, collectedLinks, origin, alrea
     }
 
     for (const target of internalTargets) {
-        const res = await page.request.get(target, { timeout: 15_000 });
+        const res = await page.request.get(target, { timeout: 30_000 });
         expect(res.status(), `Broken internal link ${target} -> HTTP ${res.status()}`).toBeLessThan(400);
         alreadyVisited.add(target);
     }

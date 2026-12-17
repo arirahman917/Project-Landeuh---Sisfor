@@ -24,9 +24,23 @@ test.describe('01. Onboarding Admin & Manajemen Superadmin (Multi-Role)', () => 
             await adminPage.click('#btnRetryRegister');
             await expect(adminPage.locator('#registerFormCard')).toBeVisible();
 
-            // Isi pendaftaran admin valid lengkap dengan dropdown gender custom
+            // Isi pendaftaran admin valid lengkap dengan dropdown gender custom (tanpa checklist & tanpa outline)
             await adminPage.fill('#regName', newAdminName);
             await adminPage.click('#btnGenderSelect');
+            await expect(adminPage.locator('#genderDropdownMenu')).toBeVisible();
+            await expect(adminPage.locator('#genderDropdownMenu .gender-check')).toHaveCount(0);
+            const genderTriggerStyles = await adminPage.evaluate(() => {
+                const btn = document.getElementById('btnGenderSelect');
+                const menu = document.getElementById('genderDropdownMenu');
+                return {
+                    btnHasRing: btn.className.includes('ring-2') || btn.className.includes('border-amber-400'),
+                    btnOutlineStyle: getComputedStyle(btn).outlineStyle,
+                    menuBorderWidth: getComputedStyle(menu).borderTopWidth,
+                };
+            });
+            expect(genderTriggerStyles.btnHasRing).toBe(false);
+            expect(genderTriggerStyles.btnOutlineStyle).toBe('none');
+            expect(genderTriggerStyles.menuBorderWidth).toBe('0px');
             await adminPage.locator('.gender-option-btn[data-gender-option="Laki-laki"]').click();
             await adminPage.fill('#regPhone', '081234500099');
             await adminPage.fill('#regEmail', newAdminEmail);
