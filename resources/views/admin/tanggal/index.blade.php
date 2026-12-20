@@ -6,58 +6,63 @@
      ============================================================ --}}
 
 <div id="modalEditTanggal"
-    class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm hidden"
+    class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-3 sm:p-4 hidden"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modalTglTitle"
 >
-    <div class="relative w-full max-w-xl mx-4 bg-[#fdf6e3] rounded-3xl shadow-2xl border border-amber-200/60
-                animate-[modalIn_0.25s_ease-out_forwards]" style="font-family:'Georgia',serif;">
-        <div class="h-1 w-full rounded-t-3xl bg-gradient-to-r from-amber-400 via-yellow-500 to-amber-600"></div>
-        <div class="flex items-center justify-between px-8 pt-7 pb-0">
+    <div class="relative w-full max-w-xl bg-[#fdf6e3] rounded-2xl sm:rounded-3xl shadow-2xl border border-amber-200/60
+                animate-[modalIn_0.25s_ease-out_forwards] max-h-[92dvh] flex flex-col overflow-hidden tgl-modal-serif">
+        <div class="h-1 w-full shrink-0 rounded-t-3xl bg-gradient-to-r from-amber-400 via-yellow-500 to-amber-600"></div>
+        <div class="shrink-0 flex items-start sm:items-center justify-between gap-3 px-5 sm:px-8 pt-5 sm:pt-7 pb-3.5 border-b border-amber-200/50">
             <div>
-                <h2 class="text-xl font-bold text-stone-800 tracking-tight" id="modalTglTitle">Edit Tanggal</h2>
-                <p class="text-xs text-stone-400 mt-0.5" id="modalTglSubtitle">Perbarui daftar tanggal</p>
+                <h2 class="text-lg sm:text-xl font-bold text-stone-900 tracking-tight" id="modalTglTitle">Edit Tanggal</h2>
+                <p class="text-xs text-stone-600 mt-0.5 font-sans" id="modalTglSubtitle">Perbarui daftar tanggal</p>
             </div>
-            <button onclick="closeModalTanggal()" class="p-2 rounded-xl text-stone-400 hover:bg-stone-200/60 hover:text-stone-600 transition">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            <button type="button" id="btnCloseTglTop" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-stone-600 hover:bg-stone-200/70 hover:text-stone-900 transition shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2d4a2d]" aria-label="Tutup Modal">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
         <input type="hidden" id="editTgl_key">
         <input type="hidden" id="editTgl_idx">
-        <div class="px-8 pt-5 pb-3">
+        <div id="editTglFormWrap" class="flex-1 min-h-0 overflow-y-auto custom-scrollbar px-5 sm:px-8 pt-4 sm:pt-5 pb-4 font-sans">
             <div id="editTgl_nameWrap" class="mb-4 hidden">
-                <label class="block text-xs font-semibold text-stone-600 mb-1.5 tracking-wider uppercase">Nama Periode</label>
+                <label for="editTgl_name" class="block text-xs font-semibold text-stone-700 mb-1.5 tracking-wider uppercase">Nama Periode</label>
                 <input type="text" id="editTgl_name"
-                    class="w-full px-4 py-2.5 rounded-xl border border-stone-200 bg-white/80 text-stone-800 text-sm
-                           focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition"/>
+                    class="w-full px-4 py-2.5 rounded-xl border border-stone-200 bg-white text-stone-800 text-sm placeholder-stone-400
+                           focus:outline-none focus:ring-2 focus:ring-amber-600 focus:border-amber-600 transition"/>
             </div>
             
-            <label class="block text-xs font-semibold text-stone-600 mb-1.5 tracking-wider uppercase">Teks Manual (Opsional)</label>
-            <input type="text" id="editTgl_nonDates"
-                class="w-full px-4 py-2.5 mb-4 rounded-xl border border-stone-200 bg-white/80 text-stone-800 text-sm
-                       focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition"
-                placeholder="Misal: Jum'at, Sabtu (Pisahkan dengan koma)"/>
+            <label for="editTgl_nonDates" class="block text-xs font-semibold text-stone-700 mb-1.5 tracking-wider uppercase">Teks Manual (Opsional)</label>
+            <div id="editTgl_nonDatesWrap" class="mb-4 flex items-center gap-2.5 w-full px-4 sm:px-5 py-3.5 rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50/50 hover:bg-amber-100/50 focus-within:bg-amber-50/90 focus-within:border-amber-400 focus-within:ring-2 focus-within:ring-amber-300/60 transition shadow-sm cursor-text">
+                <iconify-icon icon="lucide:pencil" class="text-lg sm:text-xl text-amber-800 shrink-0 pointer-events-none" aria-hidden="true"></iconify-icon>
+                <input type="text" id="editTgl_nonDates"
+                    class="w-full bg-transparent text-amber-900 placeholder:text-amber-800/70 text-xs sm:text-base font-bold placeholder:font-normal leading-6 focus:outline-none"
+                    placeholder="Misal: Jum'at, Sabtu (Pisahkan dengan koma)"/>
+            </div>
 
-            <label class="block text-xs font-semibold text-stone-600 mb-1.5 tracking-wider uppercase">Pilih Tanggal</label>
+            <label for="btnOpenKalender" class="block text-xs font-semibold text-stone-700 mb-1.5 tracking-wider uppercase">Pilih Tanggal</label>
             <div class="mb-5">
                 <input type="text" id="editTgl_dates" class="hidden">
                 <button type="button" id="btnOpenKalender"
-                    class="w-full px-5 py-3.5 rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50/50 hover:bg-amber-100/50 text-amber-700 font-bold flex items-center justify-center gap-2 transition shadow-sm active:scale-[0.98]">
-                    <iconify-icon icon="lucide:calendar-plus" class="text-xl"></iconify-icon>
-                    Pilih Tanggal
+                    class="w-full min-h-[48px] px-4 sm:px-5 py-3.5 rounded-2xl border-2 border-dashed border-amber-400 bg-amber-50/60 hover:bg-amber-100/70 text-amber-800 font-bold flex items-center justify-center gap-2 transition shadow-xs active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700">
+                    <iconify-icon icon="lucide:calendar-plus" class="text-xl shrink-0" aria-hidden="true"></iconify-icon>
+                    <span>Pilih Tanggal</span>
                 </button>
             </div>
 
-            <label class="block text-xs font-semibold text-stone-600 mb-1.5 tracking-wider uppercase">Preview Tanggal Terpilih</label>
+            <label class="block text-xs font-semibold text-stone-700 mb-1.5 tracking-wider uppercase">Preview Tanggal Terpilih</label>
             <div id="editTgl_preview" class="p-4 rounded-xl bg-white border border-stone-200 min-h-[60px] text-sm text-stone-700">
                 <!-- Preview formatDatesGrouped -->
             </div>
         </div>
-        <div class="flex items-center justify-end gap-3 px-8 pb-7 pt-2">
-            <button onclick="closeModalTanggal()"
-                class="px-6 py-2.5 rounded-full text-sm font-semibold text-stone-600 bg-stone-100 hover:bg-stone-200 transition">Batal</button>
-            <button onclick="saveModalTanggal()"
-                class="px-8 py-2.5 rounded-full text-sm font-bold text-[#fdf6e3] bg-gradient-to-r from-amber-500 to-amber-600
-                       hover:from-amber-600 hover:to-amber-700 shadow-lg shadow-amber-900/20 transition-all active:scale-[0.98] flex items-center gap-2">
-                <iconify-icon icon="lucide:check" class="text-base"></iconify-icon> Selesai
+        <div class="shrink-0 flex flex-wrap items-center justify-end gap-3 px-5 sm:px-8 pb-5 sm:pb-6 pt-3.5 border-t border-amber-200/60 bg-[#fdf6e3] font-sans">
+            <button type="button" id="btnCancelModalTanggal"
+                class="min-h-[44px] px-5 sm:px-6 py-2.5 rounded-full text-sm font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-600">Batal</button>
+            <button type="button" id="btnSaveModalTanggal"
+                class="min-h-[44px] px-6 sm:px-8 py-2.5 rounded-full text-sm font-bold text-white bg-gradient-to-r from-amber-700 to-amber-800
+                       hover:from-amber-800 hover:to-amber-900 shadow-lg shadow-amber-900/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800">
+                <iconify-icon icon="lucide:check" class="text-base" aria-hidden="true"></iconify-icon> Selesai
             </button>
         </div>
     </div>
@@ -65,24 +70,27 @@
 
 {{-- ── MODAL KONFLIK PESANAN ────────────────────────────────────────── --}}
 <div id="modalKonflikTanggal"
-    class="fixed inset-0 z-[110] flex items-center justify-center bg-black/60 backdrop-blur-sm hidden"
+    class="fixed inset-0 z-[110] flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-4 hidden"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modalKonflikTanggalTitle"
 >
-    <div class="relative w-full max-w-2xl mx-4 bg-white rounded-3xl shadow-2xl border border-stone-200
-                animate-[modalIn_0.25s_ease-out_forwards]" style="font-family:'Georgia',serif;">
-        <div class="h-1.5 w-full rounded-t-3xl bg-red-500"></div>
-        <div class="flex items-center justify-between px-8 pt-6 pb-0">
+    <div class="relative w-full max-w-2xl bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-stone-200
+                animate-[modalIn_0.25s_ease-out_forwards] max-h-[92dvh] flex flex-col overflow-hidden tgl-modal-serif">
+        <div class="h-1.5 w-full shrink-0 rounded-t-3xl bg-red-500"></div>
+        <div class="shrink-0 flex items-start sm:items-center justify-between gap-3 px-5 sm:px-8 pt-5 pb-3.5 border-b border-stone-100">
             <div>
-                <h2 class="text-xl font-bold text-stone-800 tracking-tight">Tabrakan Pesanan Ditemukan</h2>
-                <p class="text-xs text-stone-400 mt-0.5">Selesaikan konflik pesanan di bawah ini sebelum melanjutkan.</p>
+                <h2 id="modalKonflikTanggalTitle" class="text-lg sm:text-xl font-bold text-stone-900 tracking-tight">Tabrakan Pesanan Ditemukan</h2>
+                <p class="text-xs text-stone-600 mt-0.5 font-sans">Selesaikan konflik pesanan di bawah ini sebelum melanjutkan.</p>
             </div>
-            <button onclick="closeConflictModal()" class="p-2 rounded-xl text-stone-400 hover:bg-stone-100 hover:text-stone-600 transition">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            <button type="button" id="btnCloseConflictTop" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-stone-600 hover:bg-stone-100 hover:text-stone-900 transition shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-700" aria-label="Tutup Modal">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
         
-        <div class="px-8 py-5 max-h-[60vh] overflow-y-auto">
-            <div class="p-3 bg-red-50 text-red-700 rounded-xl border border-red-200 text-xs font-semibold mb-4 flex items-start gap-2">
-                <iconify-icon icon="lucide:triangle-alert" class="text-base shrink-0 mt-0.5"></iconify-icon>
+        <div class="flex-1 min-h-0 px-5 sm:px-8 py-5 overflow-y-auto custom-scrollbar font-sans">
+            <div class="p-3 bg-red-50 text-red-800 rounded-xl border border-red-200 text-xs font-semibold mb-4 flex items-start gap-2">
+                <iconify-icon icon="lucide:triangle-alert" class="text-base shrink-0 mt-0.5" aria-hidden="true"></iconify-icon>
                 <p class="leading-relaxed">Tanggal yang dipilih memiliki pesanan aktif. Silakan reschedule/hubungi tamu terlebih dahulu.</p>
             </div>
             <div id="conflictList" class="space-y-3">
@@ -90,13 +98,13 @@
             </div>
         </div>
 
-        <div class="flex items-center justify-between gap-3 px-8 pb-7 pt-4 border-t border-stone-100 bg-stone-50 rounded-b-3xl">
-            <span class="text-xs text-stone-500 font-medium" id="conflictCountLabel">Tersisa 0 bentrokan</span>
-            <div class="flex items-center gap-3">
-                <button onclick="closeConflictModal()"
-                    class="px-6 py-2.5 rounded-full text-sm font-semibold text-stone-600 bg-white border border-stone-200 hover:bg-stone-50 transition">Batal</button>
-                <button id="btnForceProceedConflict" disabled onclick="saveAfterConflictsCleared()"
-                    class="px-8 py-2.5 rounded-full text-sm font-bold text-white bg-stone-400 cursor-not-allowed transition-all shadow-sm">
+        <div class="shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 px-5 sm:px-8 pb-5 sm:pb-6 pt-4 border-t border-stone-100 bg-stone-50 rounded-b-3xl font-sans">
+            <span class="text-xs text-stone-600 font-medium text-center sm:text-left" id="conflictCountLabel">Tersisa 0 bentrokan</span>
+            <div class="flex flex-wrap items-center justify-end gap-3">
+                <button type="button" id="btnCancelConflictModal"
+                    class="min-h-[44px] px-5 sm:px-6 py-2.5 rounded-full text-sm font-semibold text-stone-700 bg-white border border-stone-200 hover:bg-stone-50 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-600">Batal</button>
+                <button type="button" id="btnForceProceedConflict" disabled
+                    class="min-h-[44px] px-6 sm:px-8 py-2.5 rounded-full text-sm font-bold text-white bg-stone-400 cursor-not-allowed transition-all shadow-sm">
                     Simpan & Terapkan
                 </button>
             </div>
@@ -108,79 +116,92 @@
 <div class="bg-[#fdf6e3]/80 backdrop-blur-sm rounded-2xl border border-amber-200/60 shadow-sm overflow-hidden">
 
     {{-- ── WEEKDAY ─────────────────────────────────────────── --}}
-    <div class="flex flex-col gap-3 px-5 sm:px-8 py-5 border-b border-amber-200/40" id="rowWeekday">
-        <div class="flex justify-between items-center">
-            <span class="inline-flex items-center px-4 py-2 rounded-lg text-sm font-bold text-white bg-[#3a523a] shadow-sm">
+    <div class="flex flex-col gap-3 px-4 sm:px-8 py-5 border-b border-amber-200/40" id="rowWeekday">
+        <div class="flex items-center justify-between gap-3">
+            <span class="inline-flex items-center px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-bold text-white bg-[#3a523a] shadow-sm whitespace-nowrap">
                 Weekday
             </span>
-            <button onclick="openEditTanggal('weekday')"
-                class="w-9 h-9 rounded-lg bg-amber-400 hover:bg-amber-500 text-white flex items-center justify-center transition shadow-sm active:scale-95">
+            <button type="button" id="btnEditWeekday"
+                class="w-9 h-9 rounded-lg bg-amber-400 hover:bg-amber-500 text-white flex items-center justify-center transition shadow-sm active:scale-95 shrink-0"
+                title="Edit Weekday"
+                aria-label="Edit Weekday">
                 <iconify-icon icon="lucide:pencil" class="text-base"></iconify-icon>
             </button>
         </div>
-        <div class="bg-white rounded-xl border border-stone-200 px-5 py-4 text-sm text-stone-700 leading-relaxed min-h-[60px]" id="weekdayContent">
+        <div class="bg-white rounded-xl border border-stone-200 px-4 sm:px-5 py-3.5 sm:py-4 text-sm text-stone-700 leading-relaxed min-h-[60px]" id="weekdayContent">
             Minggu, Senin, Selasa, Rabu, Kamis
         </div>
     </div>
 
     {{-- ── WEEKEND ─────────────────────────────────────────── --}}
-    <div class="flex flex-col gap-3 px-5 sm:px-8 py-5 border-b border-amber-200/40" id="rowWeekend">
-        <div class="flex justify-between items-center">
-            <span class="inline-flex items-center px-4 py-2 rounded-lg text-sm font-bold text-white bg-amber-500 shadow-sm">
+    <div class="flex flex-col gap-3 px-4 sm:px-8 py-5 border-b border-amber-200/40" id="rowWeekend">
+        <div class="flex items-center justify-between gap-3">
+            <span class="inline-flex items-center px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-bold text-white bg-amber-500 shadow-sm whitespace-nowrap">
                 Weekend
             </span>
-            <button onclick="openEditTanggal('weekend')"
-                class="w-9 h-9 rounded-lg bg-amber-400 hover:bg-amber-500 text-white flex items-center justify-center transition shadow-sm active:scale-95">
+            <button type="button" id="btnEditWeekend"
+                class="w-9 h-9 rounded-lg bg-amber-400 hover:bg-amber-500 text-white flex items-center justify-center transition shadow-sm active:scale-95 shrink-0"
+                title="Edit Weekend"
+                aria-label="Edit Weekend">
                 <iconify-icon icon="lucide:pencil" class="text-base"></iconify-icon>
             </button>
         </div>
-        <div class="bg-white rounded-xl border border-stone-200 px-5 py-4 text-sm text-stone-700 leading-relaxed min-h-[60px]" id="weekendContent">
+        <div class="bg-white rounded-xl border border-stone-200 px-4 sm:px-5 py-3.5 sm:py-4 text-sm text-stone-700 leading-relaxed min-h-[60px]" id="weekendContent">
             —
         </div>
     </div>
 
     {{-- ── HIGHSEASON ──────────────────────────────────────── --}}
-    <div class="px-5 sm:px-8 py-6">
-        <div class="flex justify-between items-center mb-5">
-            <span class="inline-flex items-center px-4 py-2 rounded-lg text-sm font-bold text-white bg-red-500 shadow-sm">
+    <div class="px-4 sm:px-8 py-5 sm:py-6">
+        <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 mb-5">
+            <span class="inline-flex items-center px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-bold text-white bg-red-500 shadow-sm whitespace-nowrap">
                 Highseason
             </span>
-            <button onclick="addHighseason()"
-                class="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold text-[#fdf6e3]
+            <button type="button" id="btnAddHighseason"
+                class="inline-flex items-center gap-1.5 px-3.5 py-2 sm:px-4 sm:py-2 rounded-lg text-xs font-bold text-[#fdf6e3]
                        bg-gradient-to-r from-[#2d4a2d] to-[#3d6b3d] hover:from-[#3d6b3d] hover:to-[#4a824a]
-                       shadow-md transition-all active:scale-[0.98]">
-                <iconify-icon icon="lucide:plus" class="text-sm"></iconify-icon> Tambah Periode
+                       shadow-md transition-all active:scale-[0.98] whitespace-nowrap shrink-0">
+                <iconify-icon icon="lucide:plus" class="text-sm shrink-0"></iconify-icon>
+                <span>Tambah Periode</span>
             </button>
         </div>
         <div id="highseasonList" class="flex flex-col gap-6"></div>
     </div>
 
-    {{-- ── LIBUR LANDEUH ───────────────────────────────────── --}}
-    <div class="px-5 sm:px-8 py-6 border-t border-amber-200/40">
-        <div class="flex justify-between items-center mb-5">
-            <span class="inline-flex items-center px-4 py-2 rounded-lg text-sm font-bold text-white bg-stone-600 shadow-sm">
-                Libur Landeuh (Global)
+    {{-- ── LIBUR GLOBAL ────────────────────────────────────── --}}
+    <div class="px-4 sm:px-8 py-5 sm:py-6 border-t border-amber-200/40">
+        <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 mb-5">
+            <span class="inline-flex items-center px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-bold text-white bg-stone-600 shadow-sm whitespace-nowrap">
+                Libur Global
             </span>
-            <button onclick="addLiburLandeuh()"
-                class="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold text-[#fdf6e3]
+            <button type="button" id="btnAddLiburLandeuh"
+                class="inline-flex items-center gap-1.5 px-3.5 py-2 sm:px-4 sm:py-2 rounded-lg text-xs font-bold text-[#fdf6e3]
                        bg-gradient-to-r from-[#2d4a2d] to-[#3d6b3d] hover:from-[#3d6b3d] hover:to-[#4a824a]
-                       shadow-md transition-all active:scale-[0.98]">
-                <iconify-icon icon="lucide:plus" class="text-sm"></iconify-icon> Tambah Periode Libur
+                       shadow-md transition-all active:scale-[0.98] whitespace-nowrap shrink-0">
+                <iconify-icon icon="lucide:plus" class="text-sm shrink-0"></iconify-icon>
+                <span>Tambah Periode<span class="hidden sm:inline"> Libur</span></span>
             </button>
         </div>
         <div id="liburLandeuhList" class="flex flex-col gap-6"></div>
     </div>
 </div>
 
-<style>
+<style nonce="{{ $cspNonce ?? '' }}">
+.tgl-modal-serif { font-family: 'Georgia', serif; }
 @keyframes modalIn {
     from { opacity: 0; transform: scale(0.95) translateY(8px); }
     to   { opacity: 1; transform: scale(1) translateY(0); }
 }
+@media (prefers-reduced-motion: reduce) {
+    #modalEditTanggal > div,
+    #modalKonflikTanggal > div {
+        animation: none !important;
+    }
+}
 </style>
 
 @push('scripts')
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 (function(){
     // ── Data (dari backend) ───────────────────────────────────
     const TANGGAL_DATA = {
@@ -308,22 +329,24 @@
         const list = document.getElementById('highseasonList');
         list.innerHTML = TANGGAL_DATA.highseason.map((h, i) => `
             <div class="flex flex-col gap-3">
-                <div class="flex items-center justify-between">
-                    <div class="text-sm font-extrabold text-stone-700 tracking-wide">
+                <div class="flex items-center justify-between gap-3">
+                    <div class="text-sm font-extrabold text-stone-700 tracking-wide min-w-0 pr-1 break-words">
                         ${i+1}. ${h.name}
                     </div>
-                    <div class="flex items-center gap-2">
-                        <button onclick="openEditTanggal('highseason', ${i})"
-                            class="w-9 h-9 rounded-lg bg-amber-400 hover:bg-amber-500 text-white flex items-center justify-center transition shadow-sm active:scale-95">
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" data-tgl-edit-hs="${i}"
+                            class="w-9 h-9 rounded-lg bg-amber-400 hover:bg-amber-500 text-white flex items-center justify-center transition shadow-sm active:scale-95"
+                            title="Edit" aria-label="Edit">
                             <iconify-icon icon="lucide:pencil" class="text-base"></iconify-icon>
                         </button>
-                        <button onclick="deleteHighseason(${i})"
-                            class="w-9 h-9 rounded-lg bg-red-500 hover:bg-red-600 text-white flex items-center justify-center transition shadow-sm active:scale-95">
+                        <button type="button" data-tgl-del-hs="${i}"
+                            class="w-9 h-9 rounded-lg bg-red-500 hover:bg-red-600 text-white flex items-center justify-center transition shadow-sm active:scale-95"
+                            title="Hapus" aria-label="Hapus">
                             <iconify-icon icon="lucide:trash-2" class="text-base"></iconify-icon>
                         </button>
                     </div>
                 </div>
-                <div class="bg-white rounded-xl border border-stone-200 px-5 py-4 text-sm text-stone-700 leading-relaxed border-l-4 border-l-red-500 min-h-[60px]">
+                <div class="bg-white rounded-xl border border-stone-200 px-4 sm:px-5 py-3.5 sm:py-4 text-sm text-stone-700 leading-relaxed border-l-4 border-l-red-500 min-h-[60px]">
                     ${formatDatesGrouped(h.dates)}
                 </div>
             </div>
@@ -335,22 +358,24 @@
         if (!list) return;
         list.innerHTML = (TANGGAL_DATA.libur_landeuh || []).map((ll, i) => `
             <div class="flex flex-col gap-3">
-                <div class="flex items-center justify-between">
-                    <div class="text-sm font-extrabold text-stone-700 tracking-wide">
+                <div class="flex items-center justify-between gap-3">
+                    <div class="text-sm font-extrabold text-stone-700 tracking-wide min-w-0 pr-1 break-words">
                         ${i+1}. ${ll.name}
                     </div>
-                    <div class="flex items-center gap-2">
-                        <button onclick="openEditTanggal('libur_landeuh', ${i})"
-                            class="w-9 h-9 rounded-lg bg-amber-400 hover:bg-amber-500 text-white flex items-center justify-center transition shadow-sm active:scale-95">
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" data-tgl-edit-ll="${i}"
+                            class="w-9 h-9 rounded-lg bg-amber-400 hover:bg-amber-500 text-white flex items-center justify-center transition shadow-sm active:scale-95"
+                            title="Edit" aria-label="Edit">
                             <iconify-icon icon="lucide:pencil" class="text-base"></iconify-icon>
                         </button>
-                        <button onclick="deleteLiburLandeuh(${i})"
-                            class="w-9 h-9 rounded-lg bg-red-500 hover:bg-red-600 text-white flex items-center justify-center transition shadow-sm active:scale-95">
+                        <button type="button" data-tgl-del-ll="${i}"
+                            class="w-9 h-9 rounded-lg bg-red-500 hover:bg-red-600 text-white flex items-center justify-center transition shadow-sm active:scale-95"
+                            title="Hapus" aria-label="Hapus">
                             <iconify-icon icon="lucide:trash-2" class="text-base"></iconify-icon>
                         </button>
                     </div>
                 </div>
-                <div class="bg-white rounded-xl border border-stone-200 px-5 py-4 text-sm text-stone-700 leading-relaxed border-l-4 border-l-stone-500 min-h-[60px]">
+                <div class="bg-white rounded-xl border border-stone-200 px-4 sm:px-5 py-3.5 sm:py-4 text-sm text-stone-700 leading-relaxed border-l-4 border-l-stone-500 min-h-[60px]">
                     ${formatDatesGrouped(ll.dates)}
                 </div>
             </div>
@@ -385,6 +410,7 @@
             nameWrap.classList.add('hidden');
             datesStr = TANGGAL_DATA.weekend.dates;
         } else if (key === 'highseason') {
+            nameInput.placeholder = 'Misal: Libur Natal & Tahun Baru';
             if (idx === 'new') {
                 title.textContent = 'Tambah Highseason';
                 nameWrap.classList.remove('hidden');
@@ -398,10 +424,11 @@
                 datesStr = h.dates;
             }
         } else if (key === 'libur_landeuh') {
+            nameInput.placeholder = 'Misal: Libur Lebaran/Tahun Baru';
             if (idx === 'new') {
                 title.textContent = 'Tambah Libur Landeuh';
                 nameWrap.classList.remove('hidden');
-                nameInput.value = 'Libur Lebaran/Tahun Baru';
+                nameInput.value = '';
                 datesStr = '';
             } else {
                 const ll = TANGGAL_DATA.libur_landeuh[idx];
@@ -420,20 +447,45 @@
             else nonDatesArr.push(p);
         });
         
+        const formWrap = document.getElementById('editTglFormWrap');
+        const btnCal = document.getElementById('btnOpenKalender');
+        const datesInput = document.getElementById('editTgl_dates');
+
         document.getElementById('editTgl_nonDates').value = nonDatesArr.join(', ');
+        window.LandeuhHolidayModalHelper.renderDatePickerButton({
+            buttonEl: btnCal,
+            inputEl: datesInput,
+            dateStr: datesArr.join(', '),
+            emptyLabel: 'Pilih Tanggal',
+            theme: 'amber',
+            countOnly: true,
+        });
         
         if (window.editFp) window.editFp.destroy();
         window.editFp = flatpickr("#btnOpenKalender", {
             mode: "multiple",
             defaultDate: datesArr,
             position: "auto center",
+            onOpen: function(selectedDates, dateStr, instance) {
+                window.LandeuhHolidayModalHelper.repositionCalendar(instance, formWrap);
+            },
             onChange: function(selectedDates, dateStr, instance) {
-                document.getElementById('editTgl_dates').value = dateStr;
+                window.LandeuhHolidayModalHelper.renderDatePickerButton({
+                    buttonEl: btnCal,
+                    inputEl: datesInput,
+                    dateStr: dateStr,
+                    emptyLabel: 'Pilih Tanggal',
+                    theme: 'amber',
+                    countOnly: true,
+                });
                 updatePreview();
+                window.LandeuhHolidayModalHelper.repositionCalendar(instance, formWrap);
             }
         });
+        window.LandeuhHolidayModalHelper.bindScrollableCalendar(formWrap, () => window.editFp);
         updatePreview();
 
+        formWrap.scrollTop = 0;
         document.getElementById('modalEditTanggal').classList.remove('hidden');
     };
 
@@ -447,6 +499,20 @@
     window.saveModalTanggal = function() {
         const key = document.getElementById('editTgl_key').value;
         const idx = document.getElementById('editTgl_idx').value;
+
+        if (key === 'highseason' || key === 'libur_landeuh') {
+            const name = document.getElementById('editTgl_name').value.trim();
+            if (!name) {
+                showAdminAlertModal({
+                    type: 'warning',
+                    title: 'Nama Periode Belum Diisi',
+                    message: 'Mohon isi nama periode atau alasan terlebih dahulu sebelum menyimpan.',
+                    buttonText: 'Isi Nama Periode',
+                    focusTarget: 'editTgl_name'
+                });
+                return;
+            }
+        }
         
         let nonDates = document.getElementById('editTgl_nonDates').value.trim();
         let pickedDates = document.getElementById('editTgl_dates').value.trim();
@@ -487,7 +553,11 @@
                 if (typeof showToast === 'function') showToast('Tanggal berhasil diperbarui.');
             }).catch(err => {
                 console.error(err);
-                alert('Gagal menyimpan data.');
+                showAdminAlertModal({
+                    type: 'error',
+                    title: 'Gagal Menyimpan Data',
+                    message: 'Terjadi kesalahan saat menyimpan pengaturan tanggal.'
+                });
             });
         };
 
@@ -511,7 +581,11 @@
             })
             .catch(err => {
                 console.error(err);
-                alert('Gagal memeriksa konflik pesanan.');
+                showAdminAlertModal({
+                    type: 'error',
+                    title: 'Gagal Memeriksa Bentrokan',
+                    message: 'Gagal memeriksa konflik pesanan pada tanggal tersebut.'
+                });
             });
         } else {
             proceedSave();
@@ -546,8 +620,6 @@
         const proceedBtn = document.getElementById('btnForceProceedConflict');
         const countLabel = document.getElementById('conflictCountLabel');
 
-        function fmtDate(d) { if (!d) return d; const p = d.split('-'); return p.length === 3 ? `${p[2]}-${p[1]}-${p[0]}` : d; }
-
         countLabel.textContent = `Tersisa ${conflicts.length} bentrokan`;
 
         if (conflicts.length === 0) {
@@ -566,222 +638,14 @@
         proceedBtn.disabled = true;
         proceedBtn.className = 'px-8 py-2.5 rounded-full text-sm font-bold text-white bg-stone-400 cursor-not-allowed transition-all shadow-sm';
 
-        container.innerHTML = conflicts.map(p => {
-            const cleanPhone = p.pemesanTelp.replace(/^0/, '62').replace(/[-+\s]/g, '');
-            const waMsg = encodeURIComponent(`Halo Kak ${p.pemesanNama}, kami dari Landeuh Village. Mengenai pemesanan Kakak dengan nomor #${p.noPesanan} untuk akomodasi ${p.akomodasi} pada tanggal ${fmtDate(p.checkin)} s.d ${fmtDate(p.checkout)}, kami ingin menginfokan bahwa terdapat agenda libur kawasan pada tanggal tersebut. Apakah boleh kami bantu untuk reschedule ke tanggal alternatif? Terima kasih.`);
-            const waUrl = `https://wa.me/${cleanPhone}?text=${waMsg}`;
-
-            return `
-                <div class="p-4 rounded-2xl border border-stone-200 bg-stone-50 flex flex-col gap-3">
-                    <div class="flex justify-between items-start">
-                        <div>
-                            <span class="text-[10px] font-bold text-white bg-red-500 px-2 py-0.5 rounded shadow-sm uppercase">${p.noPesanan}</span>
-                            <h4 class="text-sm font-bold text-stone-800 mt-1.5">${p.pemesanNama} <span class="font-normal text-xs text-stone-500">(${p.pemesanTelp})</span></h4>
-                            <p class="text-xs text-stone-600 mt-1">Unit: <strong>${p.akomodasi}</strong> · Jadwal: <strong>${fmtDate(p.checkin)} &rarr; ${fmtDate(p.checkout)}</strong></p>
-                        </div>
-                        <div class="flex gap-2">
-                            <a href="${waUrl}" target="_blank" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs flex items-center gap-1 transition shadow-sm">
-                                <iconify-icon icon="lucide:message-square"></iconify-icon> WA
-                            </a>
-                            <button id="btn-resched-trigger-${p.id}" onclick="initConflictItemReschedule(${p.id}, '${p.checkin}', '${p.checkout}', ${p.accommodation_id}, ${p.corporate_package_id}, ${p.is_corporate})" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs flex items-center gap-1 transition shadow-sm">
-                                <iconify-icon icon="lucide:calendar-range"></iconify-icon> Reschedule
-                            </button>
-                        </div>
-                    </div>
-                    
-                    <div id="resched-form-${p.id}" class="hidden p-3 rounded-xl bg-white border border-stone-200/80 mt-1 flex flex-col gap-3 animate-[modalIn_0.2s_ease-out]">
-                        <div class="flex items-center gap-2">
-                            <span class="text-xs font-bold text-stone-600">Pilih Tanggal Baru:</span>
-                            <input type="text" id="resched-input-${p.id}" class="hidden">
-                            <button type="button" id="btn-dates-picker-${p.id}" class="px-3 py-1.5 border border-stone-300 rounded-lg text-xs font-semibold text-stone-700 bg-stone-50 hover:bg-stone-100 flex items-center gap-1.5 transition">
-                                <iconify-icon icon="lucide:calendar"></iconify-icon> Pilih Tanggal Check-in & Check-out
-                            </button>
-                        </div>
-                        <div class="flex justify-end gap-2">
-                            <button onclick="document.getElementById('resched-form-${p.id}').classList.add('hidden')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-stone-100 text-stone-600 hover:bg-stone-200 transition">Batal</button>
-                            <button id="btn-resched-save-${p.id}" disabled onclick="saveConflictItemReschedule(${p.id})" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-stone-300 text-stone-500 cursor-not-allowed transition">Simpan Tanggal</button>
-                        </div>
-                    </div>
-                </div>
-            `;
-        }).join('');
+        container.innerHTML = conflicts.map(p => window.LandeuhReschedulePicker.buildAdminConflictCardHtml(p, {
+            prefix: 'tgl',
+            pendingBlockedDates: window.currentConflictDates,
+            waReason: 'terdapat agenda libur kawasan pada tanggal tersebut',
+            onRefresh: recheckConflictsAfterReschedule,
+            onAlert: (type, title, message) => showAdminAlertModal({ type, title, message }),
+        })).join('');
     }
-
-    window.initConflictItemReschedule = function(bookingId, checkin, checkout, accomId, pkgId, isCorp) {
-        const startOrig = new Date(checkin);
-        const endOrig = new Date(checkout);
-        const origNights = Math.round((endOrig - startOrig) / (1000 * 60 * 60 * 24));
-        window[`origNights_${bookingId}`] = origNights;
-
-        const form = document.getElementById(`resched-form-${bookingId}`);
-        form.classList.toggle('hidden');
-        if (form.classList.contains('hidden')) return;
-
-        const input = document.getElementById(`resched-input-${bookingId}`);
-        const btn = document.getElementById(`btn-dates-picker-${bookingId}`);
-        const saveBtn = document.getElementById(`btn-resched-save-${bookingId}`);
-
-        const targetId = isCorp ? pkgId : accomId;
-
-        fetch(`/reservasi/booked-dates/${targetId}?exclude_booking_id=${bookingId}&is_corporate=${isCorp ? 1 : 0}`)
-        .then(res => res.json())
-        .then(data => {
-            const disabledDates = data.booked_dates || [];
-
-            if (window[`fp_resched_${bookingId}`]) window[`fp_resched_${bookingId}`].destroy();
-
-            window[`fp_resched_${bookingId}`] = flatpickr(input, {
-                mode: 'range',
-                minDate: 'today',
-                positionElement: btn,
-                disable: [
-                    function(date) {
-                        let y = date.getFullYear();
-                        let m = String(date.getMonth() + 1).padStart(2, '0');
-                        let d = String(date.getDate()).padStart(2, '0');
-                        let dateStr = `${y}-${m}-${d}`;
-
-                        const fpInstance = window[`fp_resched_${bookingId}`];
-                        const selected = (fpInstance && fpInstance.selectedDates) ? fpInstance.selectedDates : [];
-
-                        if (selected && selected.length === 1) {
-                            const start = new Date(selected[0]);
-                            start.setHours(0, 0, 0, 0);
-
-                            const cur = new Date(date);
-                            cur.setHours(0, 0, 0, 0);
-
-                            if (cur <= start) {
-                                return true;
-                            }
-
-                            for (let dt = new Date(start); dt < cur; dt.setDate(dt.getDate() + 1)) {
-                                let sy = dt.getFullYear();
-                                let sm = String(dt.getMonth() + 1).padStart(2, '0');
-                                let sd = String(dt.getDate()).padStart(2, '0');
-                                let sStr = `${sy}-${sm}-${sd}`;
-                                if (disabledDates.includes(sStr)) {
-                                    return true;
-                                }
-                            }
-                            return false;
-                        }
-
-                        return disabledDates.includes(dateStr);
-                    }
-                ],
-                onDayCreate: function(dObj, dStr, fp, dayElem) {
-                    let y = dayElem.dateObj.getFullYear();
-                    let m = String(dayElem.dateObj.getMonth() + 1).padStart(2, '0');
-                    let d = String(dayElem.dateObj.getDate()).padStart(2, '0');
-                    let dateStr = `${y}-${m}-${d}`;
-                    if (disabledDates.includes(dateStr)) {
-                        dayElem.classList.add('booked-date');
-                    }
-                },
-                onChange: function(selectedDates, dateStr, instance) {
-                    btn.innerHTML = `<iconify-icon icon="lucide:calendar"></iconify-icon> ${dateStr}`;
-                    if (selectedDates.length === 2) {
-                        let start = new Date(selectedDates[0]);
-                        start.setHours(12,0,0,0);
-                        let end = new Date(selectedDates[1]);
-                        end.setHours(12,0,0,0);
-                        
-                        let hasBlockedDate = false;
-                        for (let dt = new Date(start); dt < end; dt.setDate(dt.getDate() + 1)) {
-                            let sy = dt.getFullYear();
-                            let sm = String(dt.getMonth() + 1).padStart(2, '0');
-                            let sd = String(dt.getDate()).padStart(2, '0');
-                            let sStr = `${sy}-${sm}-${sd}`;
-                            if (disabledDates.includes(sStr)) {
-                                hasBlockedDate = true;
-                                break;
-                            }
-                        }
-
-                        if (hasBlockedDate) {
-                            alert('Beberapa tanggal di dalam rentang yang Anda pilih sudah terisi. Silakan pilih rentang tanggal lain.');
-                            saveBtn.disabled = true;
-                            saveBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-stone-300 text-stone-500 cursor-not-allowed transition';
-                        } else {
-                            saveBtn.disabled = false;
-                            saveBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-green-600 text-white hover:bg-green-700 transition shadow-sm';
-                        }
-                    } else {
-                        saveBtn.disabled = true;
-                        saveBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-stone-300 text-stone-500 cursor-not-allowed transition';
-                    }
-                }
-            });
-
-            window[`fp_resched_${bookingId}`].jumpToDate(checkin);
-
-            btn.onclick = function(e) {
-                e.stopPropagation();
-                window[`fp_resched_${bookingId}`].toggle();
-            };
-
-            setTimeout(() => {
-                window[`fp_resched_${bookingId}`].open();
-            }, 50);
-        })
-        .catch(err => {
-            console.error(err);
-            alert('Gagal mengambil tanggal ketersediaan.');
-        });
-    };
-
-    window.saveConflictItemReschedule = function(bookingId) {
-        const input = document.getElementById(`resched-input-${bookingId}`);
-        const dates = input.value.split(' to ');
-        if (dates.length !== 2) {
-            alert('Pilih tanggal check-in dan check-out yang valid.');
-            return;
-        }
-
-        const start = new Date(dates[0]);
-        const end = new Date(dates[1]);
-        const selectedNights = Math.round((end - start) / (1000 * 60 * 60 * 24));
-        const origNights = window[`origNights_${bookingId}`];
-
-        if (selectedNights !== origNights) {
-            alert(`Durasi menginap harus sama dengan pesanan awal yaitu ${origNights} malam. Saat ini Anda memilih ${selectedNights} malam.`);
-            return;
-        }
-
-        const saveBtn = document.getElementById(`btn-resched-save-${bookingId}`);
-        saveBtn.disabled = true;
-        saveBtn.innerHTML = '<iconify-icon icon="lucide:loader-2" class="animate-spin text-sm"></iconify-icon>';
-
-        fetch('/admin/pesanan/force-reschedule', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-            },
-            body: JSON.stringify({
-                booking_id: bookingId,
-                check_in_date: dates[0],
-                check_out_date: dates[1]
-            })
-        })
-        .then(res => res.json())
-        .then(data => {
-            if (data.success) {
-                recheckConflictsAfterReschedule();
-            } else {
-                alert('Gagal memindahkan jadwal: ' + data.message);
-                saveBtn.disabled = false;
-                saveBtn.innerHTML = 'Simpan Tanggal';
-            }
-        })
-        .catch(err => {
-            console.error(err);
-            alert('Terjadi kesalahan jaringan.');
-            saveBtn.disabled = false;
-            saveBtn.innerHTML = 'Simpan Tanggal';
-        });
-    };
 
     function recheckConflictsAfterReschedule() {
         const dates = window.currentConflictDates;
@@ -799,7 +663,11 @@
         })
         .catch(err => {
             console.error(err);
-            alert('Gagal menyegarkan daftar bentrokan.');
+            showAdminAlertModal({
+                type: 'error',
+                title: 'Gagal Menyegarkan Bentrokan',
+                message: 'Gagal menyegarkan daftar bentrokan pesanan.'
+            });
         });
     }
 
@@ -807,8 +675,15 @@
         openEditTanggal('highseason', 'new');
     };
 
-    window.deleteHighseason = function(idx) {
-        if (!confirm('Yakin ingin menghapus periode ini?')) return;
+    window.deleteHighseason = async function(idx) {
+        const confirmed = await window.showAdminConfirmModal?.({
+            type: 'danger',
+            title: 'Hapus Periode High Season?',
+            message: 'Periode harga high season yang dipilih akan dihapus dari daftar.',
+            confirmText: 'Ya, Hapus',
+            cancelText: 'Batal'
+        });
+        if (!confirmed) return;
         TANGGAL_DATA.highseason.splice(idx, 1);
         
         // Save to backend
@@ -829,8 +704,15 @@
         openEditTanggal('libur_landeuh', 'new');
     };
 
-    window.deleteLiburLandeuh = function(idx) {
-        if (!confirm('Yakin ingin menghapus periode libur ini?')) return;
+    window.deleteLiburLandeuh = async function(idx) {
+        const confirmed = await window.showAdminConfirmModal?.({
+            type: 'danger',
+            title: 'Hapus Periode Libur?',
+            message: 'Periode libur Landeuh yang dipilih akan dihapus dari kalender.',
+            confirmText: 'Ya, Hapus',
+            cancelText: 'Batal'
+        });
+        if (!confirmed) return;
         TANGGAL_DATA.libur_landeuh.splice(idx, 1);
         
         // Save to backend
@@ -858,6 +740,65 @@
             if (btn && cal && !btn.contains(e.target) && !cal.contains(e.target)) {
                 window.editFp.close();
             }
+        }
+    });
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key !== 'Escape') return;
+        const alertModal = document.getElementById('modalAdminAlert');
+        if (alertModal && !alertModal.classList.contains('hidden')) return;
+
+        const conflictModal = document.getElementById('modalKonflikTanggal');
+        if (conflictModal && !conflictModal.classList.contains('hidden')) {
+            closeConflictModal();
+            return;
+        }
+        const editModal = document.getElementById('modalEditTanggal');
+        if (editModal && !editModal.classList.contains('hidden')) {
+            if (window.editFp && window.editFp.isOpen) {
+                e.stopPropagation();
+                window.editFp.close();
+                return;
+            }
+            closeModalTanggal();
+        }
+    }, true);
+
+    document.getElementById('btnCloseTglTop')?.addEventListener('click', closeModalTanggal);
+    document.getElementById('editTgl_nonDatesWrap')?.addEventListener('click', function() {
+        document.getElementById('editTgl_nonDates')?.focus();
+    });
+    document.getElementById('btnCancelModalTanggal')?.addEventListener('click', closeModalTanggal);
+    document.getElementById('btnSaveModalTanggal')?.addEventListener('click', saveModalTanggal);
+    document.getElementById('btnCloseConflictTop')?.addEventListener('click', closeConflictModal);
+    document.getElementById('btnCancelConflictModal')?.addEventListener('click', closeConflictModal);
+    document.getElementById('btnForceProceedConflict')?.addEventListener('click', saveAfterConflictsCleared);
+    document.getElementById('btnEditWeekday')?.addEventListener('click', function() { openEditTanggal('weekday'); });
+    document.getElementById('btnEditWeekend')?.addEventListener('click', function() { openEditTanggal('weekend'); });
+    document.getElementById('btnAddHighseason')?.addEventListener('click', addHighseason);
+    document.getElementById('btnAddLiburLandeuh')?.addEventListener('click', addLiburLandeuh);
+
+    document.getElementById('highseasonList')?.addEventListener('click', function(e) {
+        const editBtn = e.target.closest('[data-tgl-edit-hs]');
+        if (editBtn) {
+            openEditTanggal('highseason', Number(editBtn.getAttribute('data-tgl-edit-hs')));
+            return;
+        }
+        const delBtn = e.target.closest('[data-tgl-del-hs]');
+        if (delBtn) {
+            deleteHighseason(Number(delBtn.getAttribute('data-tgl-del-hs')));
+        }
+    });
+
+    document.getElementById('liburLandeuhList')?.addEventListener('click', function(e) {
+        const editBtn = e.target.closest('[data-tgl-edit-ll]');
+        if (editBtn) {
+            openEditTanggal('libur_landeuh', Number(editBtn.getAttribute('data-tgl-edit-ll')));
+            return;
+        }
+        const delBtn = e.target.closest('[data-tgl-del-ll]');
+        if (delBtn) {
+            deleteLiburLandeuh(Number(delBtn.getAttribute('data-tgl-del-ll')));
         }
     });
 })();

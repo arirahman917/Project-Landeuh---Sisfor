@@ -4,8 +4,7 @@
 <div id="modalDeleteCorporate"
     class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm hidden"
 >
-    <div class="relative w-full max-w-sm mx-4 bg-[#fdf6e3] rounded-3xl shadow-2xl border border-red-200/60 overflow-hidden"
-         style="font-family:'Georgia',serif;"
+    <div class="relative w-full max-w-sm mx-4 bg-[#fdf6e3] rounded-3xl shadow-2xl border border-red-200/60 overflow-hidden corp-modal-serif"
     >
         <div class="h-1 w-full bg-gradient-to-r from-red-400 via-red-500 to-red-600"></div>
         <div class="p-8 text-center">
@@ -20,9 +19,9 @@
             </p>
             <input type="hidden" id="delete_corp_id">
             <div class="flex gap-3 justify-center">
-                <button onclick="closeModalDeleteCorp()"
+                <button type="button" id="btnCancelDeleteCorp"
                     class="px-5 py-2.5 rounded-xl text-sm font-semibold text-stone-600 bg-stone-100 hover:bg-stone-200 transition">Batal</button>
-                <button onclick="submitDeleteCorp()"
+                <button type="button" id="btnSubmitDeleteCorp"
                     class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-red-600 hover:bg-red-700 shadow transition duration-200">
                     Ya, Hapus
                 </button>

@@ -5,9 +5,9 @@ namespace App\Http\Controllers\Superadmin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\ActivityLog;
+use App\Support\SuperadminProvisioner;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
 
 class SuperadminController extends Controller
 {
@@ -16,6 +16,8 @@ class SuperadminController extends Controller
      */
     public function showLogin()
     {
+        SuperadminProvisioner::ensureProvisionedOnce();
+
         if (Auth::guard('admin')->check() && Auth::guard('admin')->user()->role === 'superadmin') {
             return redirect()->route('superadmin.dashboard');
         }
@@ -27,17 +29,31 @@ class SuperadminController extends Controller
      */
     public function login(Request $request)
     {
+        SuperadminProvisioner::ensureProvisionedOnce();
+
         $request->validate([
             'email' => 'required|email',
             'password' => 'required|string',
         ]);
 
-        $credentials = $request->only('email', 'password');
+        $credentials = [
+            'email' => strtolower(trim($request->email)),
+            'password' => $request->password,
+        ];
 
         if (Auth::guard('admin')->attempt($credentials)) {
             $user = Auth::guard('admin')->user();
 
             if ($user->role === 'superadmin') {
+                if (($user->status ?? 'approved') !== 'approved') {
+                    Auth::guard('admin')->logout();
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Akses ditolak: Akun Superadmin tidak aktif.'
+                    ], 403);
+                }
+
+                $request->session()->regenerate();
                 $user->update(['last_login_at' => now()]);
                 ActivityLog::log("Login ke Dashboard Superadmin", $user->id);
                 
@@ -74,6 +90,23 @@ class SuperadminController extends Controller
             ->get();
 
         return view('superadmin.dashboard', compact('admins'));
+    }
+
+    /**
+     * Get live activity logs for a specific admin (fresh from DB, no-cache).
+     */
+    public function logs($id)
+    {
+        $admin = User::where('role', 'admin')->findOrFail($id);
+        
+        $logs = ActivityLog::where('user_id', $admin->id)
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        return response()->json($logs)
+            ->header('Cache-Control', 'no-cache, no-store, must-revalidate, max-age=0, post-check=0, pre-check=0')
+            ->header('Pragma', 'no-cache')
+            ->header('Expires', 'Sat, 01 Jan 2000 00:00:00 GMT');
     }
 
     /**

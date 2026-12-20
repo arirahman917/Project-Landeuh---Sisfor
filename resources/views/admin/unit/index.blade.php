@@ -13,107 +13,99 @@
 @include('admin.unit._modal-libur')
 
 {{-- ── STAT CARDS ────────────────────────────────────────────── --}}
-<div class="grid grid-cols-2 gap-4 mb-6">
-    <div class="bg-[#fdf6e3]/80 backdrop-blur-sm rounded-2xl border border-amber-200/60 shadow-sm p-5 flex items-center gap-4">
-        <div class="w-12 h-12 rounded-xl bg-[#3a523a]/10 flex items-center justify-center shrink-0">
-            <iconify-icon icon="lucide:hotel" class="text-2xl text-[#3a523a]"></iconify-icon>
+<div class="grid grid-cols-2 gap-3 sm:gap-4 mb-6">
+    <div class="bg-[#fdf6e3]/80 backdrop-blur-sm rounded-2xl border border-amber-200/60 shadow-sm p-3.5 sm:p-5 flex items-center gap-3 sm:gap-4">
+        <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-[#3a523a]/10 flex items-center justify-center shrink-0">
+            <iconify-icon icon="lucide:hotel" class="text-xl sm:text-2xl text-[#3a523a]"></iconify-icon>
         </div>
-        <div>
-            <p class="text-xs font-semibold text-stone-500 tracking-wider uppercase">Jumlah Unit</p>
-            <p class="text-3xl font-extrabold text-stone-800 leading-tight" id="statJumlahUnit">—</p>
+        <div class="min-w-0">
+            <p class="text-[10px] sm:text-xs font-semibold text-stone-500 tracking-wider uppercase leading-tight">Jumlah Unit</p>
+            <p class="text-2xl sm:text-3xl font-extrabold text-stone-800 leading-tight" id="statJumlahUnit">—</p>
         </div>
     </div>
-    <div class="bg-[#fdf6e3]/80 backdrop-blur-sm rounded-2xl border border-amber-200/60 shadow-sm p-5 flex items-center gap-4">
-        <div class="w-12 h-12 rounded-xl bg-amber-400/15 flex items-center justify-center shrink-0">
-            <iconify-icon icon="lucide:layout-grid" class="text-2xl text-amber-600"></iconify-icon>
+    <div class="bg-[#fdf6e3]/80 backdrop-blur-sm rounded-2xl border border-amber-200/60 shadow-sm p-3.5 sm:p-5 flex items-center gap-3 sm:gap-4">
+        <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-amber-400/15 flex items-center justify-center shrink-0">
+            <iconify-icon icon="lucide:layout-grid" class="text-xl sm:text-2xl text-amber-600"></iconify-icon>
         </div>
-        <div>
-            <p class="text-xs font-semibold text-stone-500 tracking-wider uppercase">Jumlah Tersedia Malam Ini</p>
-            <p class="text-3xl font-extrabold text-stone-800 leading-tight" id="statTersedia">—</p>
+        <div class="min-w-0">
+            <p class="text-[10px] sm:text-xs font-semibold text-stone-500 tracking-wider uppercase leading-tight">Tersedia Malam Ini</p>
+            <p class="text-2xl sm:text-3xl font-extrabold text-stone-800 leading-tight" id="statTersedia">—</p>
         </div>
     </div>
 </div>
 
 {{-- ── TOOLBAR ───────────────────────────────────────────────── --}}
-<div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mb-5">
+<div class="flex flex-col lg:flex-row lg:items-center gap-2.5 lg:gap-3 mb-5">
 
     {{-- Search --}}
-    <div class="relative flex-1 max-w-xs">
+    <div class="relative w-full lg:w-72 xl:w-80">
         <span class="absolute inset-y-0 left-3.5 flex items-center text-stone-400 pointer-events-none">
             <iconify-icon icon="lucide:search" class="text-base"></iconify-icon>
         </span>
         <input type="text" id="searchInput" placeholder="Cari nama kamar…"
-            class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-stone-200 bg-white/80 text-stone-800 text-sm
-                   placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition"/>
+            class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-stone-200 bg-white/90 text-stone-800 text-sm
+                   placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition min-h-[42px]"/>
     </div>
 
-    {{-- Filter Jenis Custom Dropdown --}}
-    <div class="relative select-none" id="customFilterJenis">
-        <div id="filterJenisDisplay"
-            class="flex items-center min-w-[170px] pl-4 pr-9 py-2.5 rounded-xl border border-stone-200 bg-white/80 text-stone-700 text-sm font-medium
-                   hover:bg-amber-50 hover:border-amber-300 transition cursor-pointer">
-            Semua Jenis
-        </div>
-        <span class="absolute inset-y-0 right-3 flex items-center text-stone-400 pointer-events-none">
-            <iconify-icon icon="lucide:chevron-down" class="text-sm"></iconify-icon>
-        </span>
-        <div id="filterJenisOptions"
-            class="custom-dropdown-options absolute z-50 mt-2 w-full min-w-[180px] bg-white rounded-2xl shadow-[0_10px_40px_-10px_rgba(0,0,0,0.15)] border border-stone-100 hidden opacity-0 transition-opacity duration-200 overflow-hidden">
-            <div class="py-2 flex flex-col">
-                <div class="px-4 py-2.5 text-sm font-medium text-stone-600 hover:bg-amber-50 hover:text-amber-700 cursor-pointer transition-colors" data-value="">Semua Jenis</div>
-                <div class="px-4 py-2.5 text-sm font-medium text-stone-600 hover:bg-amber-50 hover:text-amber-700 cursor-pointer transition-colors" data-value="Cabin">Cabin</div>
-                <div class="px-4 py-2.5 text-sm font-medium text-stone-600 hover:bg-amber-50 hover:text-amber-700 cursor-pointer transition-colors" data-value="Rumah Industrial">Rumah Industrial</div>
-                <div class="px-4 py-2.5 text-sm font-medium text-stone-600 hover:bg-amber-50 hover:text-amber-700 cursor-pointer transition-colors" data-value="Glamping">Glamping</div>
+    {{-- Filter Jenis & Sorting (50%:50% di mobile, sejajar dengan search) --}}
+    <div class="grid grid-cols-2 gap-2.5 lg:flex lg:items-center lg:gap-3 w-full lg:w-auto">
+        {{-- Filter Jenis Modern Dropdown --}}
+        <div class="landeuh-select relative select-none w-full lg:w-[165px]" data-modern-select data-select-id="filterJenisAdmin" data-menu-min-width="180">
+            <button type="button" class="landeuh-select-trigger" aria-haspopup="listbox" aria-expanded="false" aria-label="Filter jenis akomodasi">
+                <span class="flex items-center gap-2 min-w-0 flex-1">
+                    <span class="landeuh-select-label truncate">Semua Jenis</span>
+                </span>
+                <iconify-icon icon="lucide:chevron-down" class="landeuh-select-chevron text-sm text-stone-400 shrink-0 transition-transform duration-150"></iconify-icon>
+            </button>
+            <input type="hidden" id="filterJenisAdmin" value="">
+            <div class="landeuh-select-menu hidden" role="listbox">
+                <button type="button" class="landeuh-select-option" data-value="">Semua Jenis</button>
+                <button type="button" class="landeuh-select-option" data-value="Cabin">Cabin</button>
+                <button type="button" class="landeuh-select-option" data-value="Rumah Industrial">Rumah Industrial</button>
+                <button type="button" class="landeuh-select-option" data-value="Glamping">Glamping</button>
             </div>
         </div>
-        <input type="hidden" id="filterJenisAdmin" value="">
-    </div>
 
-    {{-- Sort Custom Dropdown --}}
-    <div class="relative select-none" id="customSort">
-        <div id="sortDisplay"
-            class="flex items-center min-w-[180px] pl-9 pr-8 py-2.5 rounded-xl border border-stone-200 bg-white/80 text-stone-700 text-sm font-medium
-                   hover:bg-amber-50 hover:border-amber-300 transition cursor-pointer">
-            Nama A → Z
-        </div>
-        <span class="absolute inset-y-0 left-3 flex items-center text-stone-400 pointer-events-none">
-            <iconify-icon icon="lucide:arrow-up-down" class="text-sm"></iconify-icon>
-        </span>
-        <span class="absolute inset-y-0 right-3 flex items-center text-stone-400 pointer-events-none">
-            <iconify-icon icon="lucide:chevron-down" class="text-sm"></iconify-icon>
-        </span>
-        <div id="sortOptions"
-            class="custom-dropdown-options absolute z-50 mt-2 w-full min-w-[190px] right-0 bg-white rounded-2xl shadow-[0_10px_40px_-10px_rgba(0,0,0,0.15)] border border-stone-100 hidden opacity-0 transition-opacity duration-200 overflow-hidden">
-            <div class="py-2 flex flex-col">
-                <div class="px-4 py-2.5 text-sm font-medium text-stone-600 hover:bg-amber-50 hover:text-amber-700 cursor-pointer transition-colors" data-value="terbaru">Terbaru</div>
-                <div class="px-4 py-2.5 text-sm font-medium text-stone-600 hover:bg-amber-50 hover:text-amber-700 cursor-pointer transition-colors" data-value="nama-az">Nama A → Z</div>
-                <div class="px-4 py-2.5 text-sm font-medium text-stone-600 hover:bg-amber-50 hover:text-amber-700 cursor-pointer transition-colors" data-value="nama-za">Nama Z → A</div>
-                <div class="px-4 py-2.5 text-sm font-medium text-stone-600 hover:bg-amber-50 hover:text-amber-700 cursor-pointer transition-colors" data-value="harga-asc">Harga Terendah</div>
-                <div class="px-4 py-2.5 text-sm font-medium text-stone-600 hover:bg-amber-50 hover:text-amber-700 cursor-pointer transition-colors" data-value="harga-desc">Harga Tertinggi</div>
+        {{-- Sort Modern Dropdown --}}
+        <div class="landeuh-select relative select-none w-full lg:w-[185px]" data-modern-select data-select-id="sortSelect" data-menu-min-width="190">
+            <button type="button" class="landeuh-select-trigger" aria-haspopup="listbox" aria-expanded="false" aria-label="Urutkan akomodasi">
+                <span class="flex items-center gap-2 min-w-0 flex-1">
+                    <iconify-icon icon="lucide:arrow-up-down" class="text-sm text-stone-400 shrink-0"></iconify-icon>
+                    <span class="landeuh-select-label truncate">Nama A → Z</span>
+                </span>
+                <iconify-icon icon="lucide:chevron-down" class="landeuh-select-chevron text-sm text-stone-400 shrink-0 transition-transform duration-150"></iconify-icon>
+            </button>
+            <input type="hidden" id="sortSelect" value="nama-az">
+            <div class="landeuh-select-menu hidden" role="listbox">
+                <button type="button" class="landeuh-select-option" data-value="terbaru">Terbaru</button>
+                <button type="button" class="landeuh-select-option" data-value="nama-az">Nama A → Z</button>
+                <button type="button" class="landeuh-select-option" data-value="nama-za">Nama Z → A</button>
+                <button type="button" class="landeuh-select-option" data-value="harga-asc">Harga Terendah</button>
+                <button type="button" class="landeuh-select-option" data-value="harga-desc">Harga Tertinggi</button>
             </div>
         </div>
-        <input type="hidden" id="sortSelect" value="nama-az">
     </div>
 
     {{-- Spacer --}}
-    <div class="flex-1 hidden sm:block"></div>
+    <div class="hidden lg:block lg:flex-1"></div>
 
-    {{-- Liburkan Kamar --}}
-    <button onclick="openModalLiburkanKamar()"
-        class="flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm text-red-700 bg-red-50 border border-red-200 hover:bg-red-100 transition-all active:scale-[0.98] whitespace-nowrap shadow-sm mr-2">
-        <iconify-icon icon="lucide:calendar-off" class="text-base text-red-500"></iconify-icon>
-        Liburkan Kamar
-    </button>
+    {{-- Action Buttons (50%:50% di mobile, sejajar dengan search) --}}
+    <div class="grid grid-cols-2 gap-2.5 lg:flex lg:items-center lg:gap-2.5 w-full lg:w-auto">
+        <button type="button" id="btnOpenLiburkanKamar"
+            class="w-full lg:w-auto flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 min-h-[42px] rounded-xl font-bold text-xs sm:text-sm text-red-700 bg-red-50 border border-red-200 hover:bg-red-100 transition-all active:scale-[0.98] whitespace-nowrap shadow-sm cursor-pointer">
+            <iconify-icon icon="lucide:calendar-off" class="text-sm sm:text-base text-red-500 shrink-0"></iconify-icon>
+            <span>Liburkan Kamar</span>
+        </button>
 
-    {{-- Tambah Kamar --}}
-    <button onclick="openModalTambah()"
-        class="flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm text-[#fdf6e3]
-               bg-gradient-to-r from-[#2d4a2d] to-[#3d6b3d]
-               hover:from-[#3d6b3d] hover:to-[#4a824a]
-               shadow-lg shadow-green-900/20 transition-all active:scale-[0.98] whitespace-nowrap">
-        <iconify-icon icon="lucide:plus" class="text-base"></iconify-icon>
-        Tambah Kamar
-    </button>
+        <button type="button" id="btnOpenTambahKamar"
+            class="w-full lg:w-auto flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 min-h-[42px] rounded-xl font-bold text-xs sm:text-sm text-[#fdf6e3]
+                   bg-gradient-to-r from-[#2d4a2d] to-[#3d6b3d]
+                   hover:from-[#3d6b3d] hover:to-[#4a824a]
+                   shadow-lg shadow-green-900/20 transition-all active:scale-[0.98] whitespace-nowrap cursor-pointer">
+            <iconify-icon icon="lucide:plus" class="text-sm sm:text-base shrink-0"></iconify-icon>
+            <span>Tambah Kamar</span>
+        </button>
+    </div>
 </div>
 
 {{-- ── UNIT LIST ──────────────────────────────────────────────── --}}
@@ -172,13 +164,14 @@
     </div>
 </template>
 
-<style>
+<style nonce="{{ $cspNonce ?? '' }}">
 .unit-card {
     background: rgba(253,246,227,0.65);
     backdrop-filter: blur(10px);
     border: 1px solid rgba(255,255,255,0.45);
     border-radius: 1rem;
     box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    overflow: hidden;
     transition: transform 0.2s, box-shadow 0.2s;
 }
 .unit-card:hover {
@@ -186,6 +179,7 @@
     box-shadow: 0 8px 28px rgba(0,0,0,0.1);
 }
 .unit-img-grid {
+    position: relative;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     grid-template-rows: 5fr 3fr;
@@ -277,15 +271,325 @@
 @media (max-width: 768px) {
     .unit-img-grid { width: 100%; min-width: unset; height: 200px; border-radius: 0.75rem 0.75rem 0 0; }
 }
+.unit-img-thumb-rel { position: relative; }
+.month-chip-0  { background: #FFE0E0; color: #CC3333; border: 1px solid #FFBBBB; }
+.month-chip-1  { background: #DDEAFF; color: #335599; border: 1px solid #B8D0FF; }
+.month-chip-2  { background: #DDFCE0; color: #1E8C30; border: 1px solid #B0E8B8; }
+.month-chip-3  { background: #FFF6DD; color: #BB7711; border: 1px solid #FFE8AA; }
+.month-chip-4  { background: #E6FFDD; color: #3D9900; border: 1px solid #C0F0A0; }
+.month-chip-5  { background: #EEDDFF; color: #7733BB; border: 1px solid #DDBBFF; }
+.month-chip-6  { background: #DDF0FF; color: #2266AA; border: 1px solid #AADDFF; }
+.month-chip-7  { background: #FFE5EE; color: #CC2266; border: 1px solid #FFBBCC; }
+.month-chip-8  { background: #FFF0DD; color: #CC6600; border: 1px solid #FFDDAA; }
+.month-chip-9  { background: #FCFCE0; color: #7A7A00; border: 1px solid #EEE8A0; }
+.month-chip-10 { background: #FFDDF5; color: #BB2288; border: 1px solid #FFBBDD; }
+.month-chip-11 { background: #DEE0FF; color: #4444CC; border: 1px solid #C0C8FF; }
+.month-pill-0  { background: #CC3333; color: #fff; }
+.month-pill-1  { background: #335599; color: #fff; }
+.month-pill-2  { background: #1E8C30; color: #fff; }
+.month-pill-3  { background: #BB7711; color: #fff; }
+.month-pill-4  { background: #3D9900; color: #fff; }
+.month-pill-5  { background: #7733BB; color: #fff; }
+.month-pill-6  { background: #2266AA; color: #fff; }
+.month-pill-7  { background: #CC2266; color: #fff; }
+.month-pill-8  { background: #CC6600; color: #fff; }
+.month-pill-9  { background: #7A7A00; color: #fff; }
+.month-pill-10 { background: #BB2288; color: #fff; }
+.month-pill-11 { background: #4444CC; color: #fff; }
 </style>
 
 @push('scripts')
-<script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
-<script>
+<script src="{{ asset('vendor/iconify/iconify-icon.min.js') }}"></script>
+<script nonce="{{ $cspNonce ?? '' }}">
     const AKOMODASI_DATA = @json($accommodations);
     const DATE_SETTINGS = @json($dateSettings ?? []);
+
+    window.UnitFormHelper = (function () {
+        const ERROR_CLASSES = ['border-red-500', 'ring-2', 'ring-red-200', 'bg-red-50/40'];
+        const boundIds = new Set();
+
+        function clearField(el) {
+            if (!el) return;
+            if (el.type === 'hidden' && window.LandeuhSelect) {
+                window.LandeuhSelect.markInvalid(el.id, false);
+                return;
+            }
+            el.classList.remove(...ERROR_CLASSES);
+            el.removeAttribute('aria-invalid');
+        }
+
+        function markField(el) {
+            if (!el) return;
+            if (el.type === 'hidden' && window.LandeuhSelect) {
+                window.LandeuhSelect.markInvalid(el.id, true);
+                return;
+            }
+            el.classList.add(...ERROR_CLASSES);
+            el.setAttribute('aria-invalid', 'true');
+        }
+
+        return {
+            clearFields(ids) {
+                (ids || []).forEach(id => clearField(document.getElementById(id)));
+            },
+            bindAutoClear(ids) {
+                (ids || []).forEach(id => {
+                    if (boundIds.has(id)) return;
+                    const el = document.getElementById(id);
+                    if (!el) return;
+                    const evt = (el.tagName === 'SELECT' || el.type === 'hidden') ? 'change' : 'input';
+                    el.addEventListener(evt, () => {
+                        if (String(el.value || '').trim()) clearField(el);
+                    });
+                    boundIds.add(id);
+                });
+            },
+            validateRequired(fields) {
+                const missing = [];
+                (fields || []).forEach(({ id, label }) => {
+                    const el = document.getElementById(id);
+                    if (!el) return;
+                    if (!String(el.value || '').trim()) {
+                        markField(el);
+                        const focusEl = (el.type === 'hidden' && window.LandeuhSelect)
+                            ? (window.LandeuhSelect.getTrigger(el.id) || el)
+                            : el;
+                        missing.push({ el: focusEl, label });
+                    } else {
+                        clearField(el);
+                    }
+                });
+
+                if (missing.length > 0) {
+                    window.showAdminAlertModal({
+                        type: 'warning',
+                        title: 'Informasi Belum Lengkap',
+                        message: 'Mohon lengkapi informasi wajib berikut sebelum menyimpan unit akomodasi:',
+                        items: missing.map(m => m.label),
+                        buttonText: 'Lengkapi Sekarang',
+                        focusTarget: missing[0].el,
+                    });
+                    return false;
+                }
+                return true;
+            },
+            filterValidImages(files) {
+                const validFiles = [];
+                const oversizedNames = [];
+                files.forEach(file => {
+                    if (file.size > 2 * 1024 * 1024) {
+                        oversizedNames.push(`${file.name} (melebihi 2MB)`);
+                    } else {
+                        validFiles.push(file);
+                    }
+                });
+                if (oversizedNames.length > 0) {
+                    window.showAdminAlertModal({
+                        type: 'warning',
+                        title: 'Ukuran Gambar Melebihi Batas',
+                        message: 'Gambar berikut gagal dipilih karena ukurannya melebihi batas maksimal 2MB per file:',
+                        listHeading: 'File yang dilewati:',
+                        items: oversizedNames,
+                        buttonText: 'Mengerti',
+                    });
+                }
+                validFiles.sort((a, b) => a.name.localeCompare(b.name));
+                return validFiles;
+            },
+            submitForm({ url, formData, submitBtn, loadingHtml, defaultHtml, setSubmitting }) {
+                setSubmitting(true);
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = loadingHtml;
+
+                const resetBtn = () => {
+                    setSubmitting(false);
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = defaultHtml;
+                };
+
+                fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'Accept': 'application/json'
+                    },
+                    body: formData
+                })
+                .then(async res => {
+                    const data = await res.json().catch(() => ({}));
+                    return { ok: res.ok, status: res.status, data };
+                })
+                .then(({ ok, data }) => {
+                    if (ok && data.success) {
+                        const hashPage = window.location.hash.replace('#page=', '');
+                        window.location.href = window.location.pathname + '#page=' + (hashPage || '1');
+                        window.location.reload();
+                    } else {
+                        const validationErrors = data && data.errors
+                            ? Object.values(data.errors).flat().filter(Boolean)
+                            : [];
+                        window.showAdminAlertModal({
+                            type: 'error',
+                            title: 'Gagal Menyimpan Data',
+                            message: data.message || 'Terjadi kesalahan saat menyimpan data unit akomodasi.',
+                            listHeading: validationErrors.length ? 'Detail validasi:' : undefined,
+                            items: validationErrors,
+                            buttonText: 'Mengerti',
+                        });
+                        resetBtn();
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    window.showAdminAlertModal({
+                        type: 'error',
+                        title: 'Terjadi Kesalahan Jaringan',
+                        message: 'Tidak dapat terhubung ke server. Periksa koneksi Anda dan coba lagi.',
+                        buttonText: 'Mengerti',
+                    });
+                    resetBtn();
+                });
+            },
+            normalizeListItems(raw) {
+                if (Array.isArray(raw)) {
+                    return raw.map(v => String(v ?? '').trim()).filter(Boolean);
+                }
+                if (typeof raw === 'string') {
+                    return raw.split(';').map(v => v.trim()).filter(Boolean);
+                }
+                return [];
+            },
+            createDynamicRow(listId, value = '', placeholder = 'Tambah item…', itemLabel = 'item') {
+                const container = document.getElementById(listId);
+                if (!container) return null;
+
+                const row = document.createElement('div');
+                row.className = 'flex items-center gap-2';
+                row.setAttribute('data-unit-dyn-row', '1');
+
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.className = 'unit-dyn-input flex-1 min-w-0 px-4 py-2.5 rounded-xl border border-stone-200 bg-white text-stone-800 text-sm placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-600 focus:border-amber-600 transition';
+                input.value = String(value ?? '');
+                input.placeholder = placeholder;
+                input.setAttribute('aria-label', itemLabel);
+
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'unit-dyn-del w-[42px] h-[42px] shrink-0 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 flex items-center justify-center transition cursor-pointer active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600';
+                delBtn.setAttribute('data-unit-dyn-del', '1');
+                delBtn.setAttribute('aria-label', `Hapus ${itemLabel}`);
+                delBtn.title = `Hapus ${itemLabel}`;
+                delBtn.innerHTML = '<iconify-icon icon="lucide:x" class="text-sm pointer-events-none" aria-hidden="true"></iconify-icon>';
+
+                row.appendChild(input);
+                row.appendChild(delBtn);
+                container.appendChild(row);
+                return { row, input };
+            },
+            addDynamicRow(listId, placeholder = 'Tambah item…', itemLabel = 'item') {
+                const created = this.createDynamicRow(listId, '', placeholder, itemLabel);
+                created?.input?.focus();
+                return created;
+            },
+            populateDynamicList(listId, values, placeholder = 'Tambah item…', itemLabel = 'item') {
+                const container = document.getElementById(listId);
+                if (!container) return;
+                container.innerHTML = '';
+                this.normalizeListItems(values).forEach(val => {
+                    this.createDynamicRow(listId, val, placeholder, itemLabel);
+                });
+            },
+            getDynamicListValues(listId) {
+                return [...document.querySelectorAll(`#${listId} .unit-dyn-input`)]
+                    .map(input => input.value.trim())
+                    .filter(Boolean);
+            },
+            appendListToFormData(formData, fieldName, listId) {
+                const items = this.getDynamicListValues(listId);
+                if (items.length > 0) {
+                    items.forEach(val => formData.append(`${fieldName}[]`, val));
+                } else {
+                    formData.append(fieldName, '');
+                }
+            },
+            LIST_FIELDS: [
+                { key: 'fasilitas', btnSuffix: 'UnitFasilitas', placeholder: 'cth. AC / WiFi / Balkon', label: 'Fasilitas kamar' },
+                { key: 'makanan',   btnSuffix: 'UnitMakanan',   placeholder: 'cth. Air Mineral / Kopi & Teh', label: 'Makanan & minuman' },
+                { key: 'catatan',   btnSuffix: 'UnitCatatan',   placeholder: 'cth. Check-in pukul 14.00 WIB', label: 'Catatan khusus' },
+            ],
+            bindDynamicListButtons(prefix) {
+                const capPrefix = prefix.charAt(0).toUpperCase() + prefix.slice(1);
+                this.LIST_FIELDS.forEach(({ key, btnSuffix, placeholder, label }) => {
+                    const btn = document.getElementById(`btnAdd${capPrefix}${btnSuffix}`);
+                    if (!btn || btn.dataset.unitDynBound === '1') return;
+                    btn.dataset.unitDynBound = '1';
+                    btn.addEventListener('click', () => {
+                        this.addDynamicRow(`${prefix}_${key}_list`, placeholder, label);
+                    });
+                });
+            },
+            clearDynamicLists(prefix) {
+                this.LIST_FIELDS.forEach(({ key }) => {
+                    const el = document.getElementById(`${prefix}_${key}_list`);
+                    if (el) el.innerHTML = '';
+                });
+            },
+            populateUnitDynamicLists(prefix, item) {
+                this.LIST_FIELDS.forEach(({ key, placeholder, label }) => {
+                    this.populateDynamicList(`${prefix}_${key}_list`, item ? item[key] : [], placeholder, label);
+                });
+            },
+            appendDynamicListsToFormData(formData, prefix) {
+                this.LIST_FIELDS.forEach(({ key }) => {
+                    this.appendListToFormData(formData, key, `${prefix}_${key}_list`);
+                });
+            }
+        };
+    })();
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        const alertModal = document.getElementById('modalAdminAlert');
+        if (alertModal && !alertModal.classList.contains('hidden')) return;
+
+        const tambahModal = document.getElementById('modalTambahKamar');
+        if (tambahModal && !tambahModal.classList.contains('hidden')) {
+            window.closeModalTambah?.();
+            return;
+        }
+        const editModal = document.getElementById('modalEditKamar');
+        if (editModal && !editModal.classList.contains('hidden')) {
+            window.closeModalEdit?.();
+            return;
+        }
+        const deleteModal = document.getElementById('modalDeleteKamar');
+        if (deleteModal && !deleteModal.classList.contains('hidden')) {
+            window.closeDeleteModal?.();
+            return;
+        }
+        const liburModal = document.getElementById('modalLiburkanKamar');
+        if (liburModal && !liburModal.classList.contains('hidden')) {
+            if (window._landeuhLiburKamarFp && window._landeuhLiburKamarFp.isOpen) {
+                e.stopPropagation();
+                window._landeuhLiburKamarFp.close();
+                return;
+            }
+            window.closeLiburKamarModal?.();
+            return;
+        }
+        const listLiburModal = document.getElementById('modalListLibur');
+        if (listLiburModal && !listLiburModal.classList.contains('hidden')) {
+            window.closeModalListLibur?.();
+            return;
+        }
+        const kalenderModal = document.getElementById('modalKalender');
+        if (kalenderModal && kalenderModal.classList.contains('opacity-100')) {
+            window.closeKalenderModal?.();
+        }
+    }, true);
 </script>
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 (function () {
     const PER_PAGE  = 5;
     let hashPage    = parseInt(window.location.hash.replace('#page=', ''));
@@ -344,6 +648,104 @@
         return new Date(year, month - 1, day, 0, 0, 0, 0);
     }
 
+    function toYmdLocal(dateObj) {
+        const d = parseToLocalDate(dateObj);
+        if (!d || isNaN(d.getTime())) return '';
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+    }
+
+    function getNormalizedBookedDates(booking) {
+        if (!booking || !Array.isArray(booking.booked_dates)) return [];
+        return [...new Set(booking.booked_dates.map(d => String(d || '').split(/[T ]/)[0]).filter(Boolean))].sort();
+    }
+
+    function dedupeBookingsById(bookings) {
+        const seen = new Set();
+        const result = [];
+        (bookings || []).forEach(b => {
+            if (!b) return;
+            if (b.id !== undefined && b.id !== null) {
+                const key = String(b.id);
+                if (seen.has(key)) return;
+                seen.add(key);
+            }
+            result.push(b);
+        });
+        return result;
+    }
+
+    function bookingCoversDate(booking, dateObj) {
+        if (!booking || booking.status === 'failed' || booking.status === 'refunded') return false;
+        const explicitDates = getNormalizedBookedDates(booking);
+        if (explicitDates.length > 0) {
+            return explicitDates.includes(toYmdLocal(dateObj));
+        }
+        const target = parseToLocalDate(dateObj);
+        const bIn = parseToLocalDate(booking.check_in_date);
+        const bOut = parseToLocalDate(booking.check_out_date);
+        if (!target || !bIn || !bOut || isNaN(bIn.getTime()) || isNaN(bOut.getTime())) return false;
+        return target.getTime() >= bIn.getTime() && target.getTime() < bOut.getTime();
+    }
+
+    function bookingHasActiveOrFutureNight(booking, todayDate) {
+        if (!booking || booking.status === 'failed' || booking.status === 'refunded') return false;
+        const todayYmd = toYmdLocal(todayDate);
+        const explicitDates = getNormalizedBookedDates(booking);
+        if (explicitDates.length > 0) {
+            return explicitDates.some(d => d >= todayYmd);
+        }
+        const bOut = parseToLocalDate(booking.check_out_date);
+        const today = parseToLocalDate(todayDate);
+        if (!bOut || !today || isNaN(bOut.getTime())) return false;
+        return bOut.getTime() > today.getTime();
+    }
+
+    function getBookingSortDate(booking) {
+        const explicitDates = getNormalizedBookedDates(booking);
+        if (explicitDates.length > 0) {
+            return parseToLocalDate(explicitDates[0]);
+        }
+        return parseToLocalDate(booking.check_in_date);
+    }
+
+    function formatBookingDateRangeLabel(booking, fmtDate) {
+        const explicitDates = getNormalizedBookedDates(booking);
+        if (explicitDates.length > 0) {
+            let isContiguous = true;
+            for (let i = 1; i < explicitDates.length; i++) {
+                const prev = parseToLocalDate(explicitDates[i - 1]);
+                const cur = parseToLocalDate(explicitDates[i]);
+                prev.setDate(prev.getDate() + 1);
+                if (prev.getTime() !== cur.getTime()) {
+                    isContiguous = false;
+                    break;
+                }
+            }
+            if (!isContiguous) {
+                return explicitDates.map(d => fmtDate(parseToLocalDate(d))).join(', ');
+            }
+            const start = parseToLocalDate(explicitDates[0]);
+            const end = parseToLocalDate(explicitDates[explicitDates.length - 1]);
+            end.setDate(end.getDate() + 1);
+            return `${fmtDate(start)} &rarr; ${fmtDate(end)}`;
+        }
+        const bIn = parseToLocalDate(booking.check_in_date);
+        const bOut = parseToLocalDate(booking.check_out_date);
+        return `${fmtDate(bIn)} &rarr; ${fmtDate(bOut)}`;
+    }
+
+    function countBookedSlotsForUnit(item, dateObj) {
+        const totalSlots = parseInt(item.slot || 0);
+        const active = dedupeBookingsById(item.bookings || []).filter(b => bookingCoversDate(b, dateObj));
+        if (active.some(b => !!b.is_corporate)) {
+            return totalSlots;
+        }
+        return Math.min(totalSlots, active.length);
+    }
+
     // ── Toast ──────────────────────────────────────────────────
     function showToast(msg, icon = 'lucide:check-circle', color = 'text-green-400') {
         const t = document.getElementById('adminToast');
@@ -358,26 +760,34 @@
     }
     window.showToast = showToast;
 
+    window.toggleCollapseUnit = function(id) {
+        const content = document.getElementById('collapse-content-' + id);
+        const fade = document.getElementById('collapse-fade-' + id);
+        const btn = document.getElementById('btn-collapse-' + id);
+        if (!content || !btn) return;
+
+        if (content.style.maxHeight === '2000px') {
+            content.style.maxHeight = ''; // reset to class default (140px)
+            if (fade) fade.style.opacity = '1';
+            btn.innerHTML = 'Lihat selengkapnya <iconify-icon icon="lucide:chevron-down"></iconify-icon>';
+        } else {
+            content.style.maxHeight = '2000px';
+            if (fade) fade.style.opacity = '0';
+            btn.innerHTML = 'Sembunyikan <iconify-icon icon="lucide:chevron-up"></iconify-icon>';
+        }
+    };
+    window.toggleCollapse = window.toggleCollapseUnit;
+
     function renderCard(item, no) {
         const today = parseToLocalDate(new Date());
-        const todayTime = today.getTime();
+        const totalSlots = parseInt(item.slot || 0);
 
-        const activeBookingsToday = (item.bookings || []).filter(b => {
-            if (b.status === 'failed' || b.status === 'refunded') return false;
-            const bIn = parseToLocalDate(b.check_in_date);
-            const bOut = parseToLocalDate(b.check_out_date);
-            return todayTime >= bIn.getTime() && todayTime < bOut.getTime();
-        });
+        const countBookedToday = countBookedSlotsForUnit(item, today);
+        const countTersediaToday = Math.max(0, totalSlots - countBookedToday);
 
-        const countBookedToday = activeBookingsToday.length;
-        const countTersediaToday = Math.max(0, item.slot - countBookedToday);
-
-        // Filter booked dates to show only active current & future bookings (check_out > today)
-        const currentAndFutureBookings = (item.bookings || []).filter(b => {
-            if (b.status === 'failed' || b.status === 'refunded') return false;
-            const bOut = parseToLocalDate(b.check_out_date);
-            return bOut.getTime() > todayTime;
-        });
+        // Filter booked dates to show only active current & future bookings
+        const uniqueUnitBookings = dedupeBookingsById(item.bookings || []);
+        const currentAndFutureBookings = uniqueUnitBookings.filter(b => bookingHasActiveOrFutureNight(b, today));
 
         const slotLabel = item.jenis === 'Glamping'
             ? `Sisa ${item.slot} Unit Tenda`
@@ -405,7 +815,7 @@
         if (currentAndFutureBookings.length > 0) {
             // Sort bookings by check-in date ascending
             const sorted = [...currentAndFutureBookings].sort((a, b) => {
-                return parseToLocalDate(a.check_in_date).getTime() - parseToLocalDate(b.check_in_date).getTime();
+                return getBookingSortDate(a).getTime() - getBookingSortDate(b).getTime();
             });
 
             const fmtDate = (d) => {
@@ -417,37 +827,31 @@
 
             const groups = {};
             sorted.forEach(b => {
-                const bIn = parseToLocalDate(b.check_in_date);
+                const bIn = getBookingSortDate(b);
                 const key = `${bIn.getFullYear()}-${String(bIn.getMonth()).padStart(2,'0')}`;
                 if (!groups[key]) groups[key] = { month: bIn.getMonth(), year: bIn.getFullYear(), bookings: [] };
                 groups[key].bookings.push(b);
             });
-
-            const currentMonthKey = `${today.getFullYear()}-${String(today.getMonth()).padStart(2,'0')}`;
-            let isFirstGroup = true;
 
             const accordionsHtml = Object.keys(groups).sort().map(key => {
                 const g = groups[key];
                 const c = MONTH_COLORS[g.month];
                 const monthLabel = `${MONTH_SHORT[g.month]} ${g.year}`;
                 
-                // Open if it's the current month, OR if it's the first group and current month isn't here
-                const isOpen = (key === currentMonthKey) || (isFirstGroup && !groups[currentMonthKey]);
-                isFirstGroup = false;
+                // Collapsed (hidden) by default!
+                const isOpen = false;
 
                 const badges = g.bookings.map(b => {
-                    const bIn = parseToLocalDate(b.check_in_date);
-                    const bOut = parseToLocalDate(b.check_out_date);
+                    const dateLabel = formatBookingDateRangeLabel(b, fmtDate);
                     
                     if (b.is_corporate) {
-                        const displayStr = `${fmtDate(bIn)} &rarr; ${fmtDate(bOut)} ▪ Paket Corp. ${b.corporate_label} (${b.pemesan_nama || 'Tamu'})`;
+                        const displayStr = `${dateLabel} ▪ Paket Corp. ${b.corporate_label} (${b.pemesan_nama || 'Tamu'})`;
                         return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg shadow-sm text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-300 border-dashed">
                             <iconify-icon icon="lucide:building-2" class="text-[11px]"></iconify-icon>${displayStr}
                         </span>`;
                     } else {
-                        const displayStr = `${fmtDate(bIn)} &rarr; ${fmtDate(bOut)} (${b.pemesan_nama || 'Tamu'})`;
-                        return `<span style="background:${c.bg}; color:${c.text}; border:1px solid ${c.border};"
-                            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg shadow-sm text-[10px] font-semibold whitespace-nowrap">
+                        const displayStr = `${dateLabel} (${b.pemesan_nama || 'Tamu'})`;
+                        return `<span class="month-chip-${g.month} inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg shadow-sm text-[10px] font-semibold whitespace-nowrap">
                             ${displayStr}
                         </span>`;
                     }
@@ -455,10 +859,9 @@
 
                 return `
                 <div class="border border-stone-200/60 rounded-xl overflow-hidden bg-white/40 shadow-sm">
-                    <div class="px-3 py-2 bg-stone-50/80 cursor-pointer flex justify-between items-center hover:bg-stone-100 transition" 
-                         onclick="this.nextElementSibling.classList.toggle('hidden'); this.querySelector('.chevron').classList.toggle('rotate-180')">
+                    <div class="px-3 py-2 bg-stone-50/80 cursor-pointer flex justify-between items-center hover:bg-stone-100 transition" data-unit-accordion="1">
                         <div class="flex items-center gap-2">
-                            <span style="background:${c.text}; color:#fff;" class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[9px] font-bold tracking-wide whitespace-nowrap shadow-sm">
+                            <span class="month-pill-${g.month} inline-flex items-center gap-1 px-2 py-1 rounded-md text-[9px] font-bold tracking-wide whitespace-nowrap shadow-sm">
                                 <iconify-icon icon="lucide:calendar-days" class="text-[10px]"></iconify-icon>${monthLabel}
                             </span>
                             <span class="text-[11px] font-bold text-stone-600">${g.bookings.length} booking</span>
@@ -474,21 +877,21 @@
             bookedBadgesHtml = `<div class="flex flex-col gap-2 mt-1">${accordionsHtml}</div>`;
         }
 
-        // Table rows
+        // Baris rincian unit
+        const fasilitasText = Array.isArray(item.fasilitas) && item.fasilitas.length > 0 ? item.fasilitas.join(', ') : '-';
+        const makananText   = Array.isArray(item.makanan) && item.makanan.length > 0 ? item.makanan.join(', ') : '-';
+        const catatanText   = Array.isArray(item.catatan) && item.catatan.length > 0 ? item.catatan.join(', ') : '-';
         const tableRows = [
             ['Jenis Akomodasi',    item.jenis],
-            ['Jenis Kasur',        item.kasur],
-            ['Boleh merokok di kamar', item.merokok
-                ? '<span style="color:#16a34a;font-weight:600">Ya</span>'
-                : '<span style="color:#dc2626;font-weight:600">Tidak</span>'],
-            ['Fasilitas Kamar',    item.fasilitas.join(', ')],
-            ['Makanan & Minuman',  item.makanan.join(', ')],
+            ['Jenis Kasur',        item.kasur || '-'],
+            ['Fasilitas Kamar',    fasilitasText],
+            ['Makanan & Minuman',  makananText],
             ['Untuk berapa orang', `Maks ${item.max_orang} Dewasa`],
             ['Slot',               item.slot],
             ['Harga Weekday',      `[${fmt(item.harga_weekday)}, "Tanpa Breakfast"]`],
             ['Harga Weekend',      `[${fmt(item.harga_weekend)}, "Free Breakfast ${item.max_orang} pax"]`],
             ['Harga Highseason',   `[${fmt(item.harga_highseason)}, "Free Breakfast ${item.max_orang} pax"]`],
-            ['Catatan Khusus',     Array.isArray(item.catatan) && item.catatan.length > 0 ? item.catatan.join(', ') : '-'],
+            ['Catatan Khusus',     catatanText],
         ].map(([label, val]) => `
             <tr class="border-b border-stone-100 last:border-0">
                 <td class="py-2 pr-3 text-xs font-semibold text-stone-600 whitespace-nowrap align-top">${label}</td>
@@ -504,11 +907,24 @@
             </div>
 
             {{-- Image grid --}}
-            <div class="unit-img-grid" onclick="openLightbox(${item.id})">
+            <div class="unit-img-grid" data-unit-lightbox="${item.id}">
+                <span class="absolute top-2.5 left-2.5 z-10 pointer-events-none max-w-[54%] truncate text-[11px] font-bold px-2.5 py-1 rounded-lg shadow-md backdrop-blur-sm border
+                    ${item.jenis === 'Cabin'
+                        ? 'bg-white/95 text-blue-800 border-blue-200/80'
+                        : item.jenis === 'Glamping'
+                        ? 'bg-white/95 text-emerald-800 border-emerald-200/80'
+                        : 'bg-white/95 text-orange-800 border-orange-200/80'}">
+                    ${item.jenis}
+                </span>
+                ${checkIsCurrentlyLibur(item) ? `
+                    <span class="absolute top-2.5 right-2.5 z-10 pointer-events-none inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-lg bg-red-50/95 backdrop-blur-sm text-red-700 border border-red-200 shadow-md whitespace-nowrap">
+                        <span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span>Lagi Libur
+                    </span>
+                ` : ''}
                 <div class="img-main"><img src="${formatImgUrl(Array.isArray(item.gambar) && item.gambar.length > 0 ? item.gambar[0] : item.gambar)}" alt="${item.judul}" loading="lazy"></div>
                 <div class="img-thumb"><img src="${formatImgUrl(Array.isArray(item.gambar) && item.gambar.length > 1 ? item.gambar[1] : (Array.isArray(item.gambar) && item.gambar.length > 0 ? item.gambar[0] : item.gambar))}" alt="" loading="lazy"></div>
                 <div class="img-thumb"><img src="${formatImgUrl(Array.isArray(item.gambar) && item.gambar.length > 2 ? item.gambar[2] : (Array.isArray(item.gambar) && item.gambar.length > 0 ? item.gambar[0] : item.gambar))}" alt="" loading="lazy"></div>
-                <div class="img-thumb" style="position:relative">
+                <div class="img-thumb unit-img-thumb-rel">
                     <img src="${formatImgUrl(Array.isArray(item.gambar) && item.gambar.length > 3 ? item.gambar[3] : (Array.isArray(item.gambar) && item.gambar.length > 0 ? item.gambar[0] : item.gambar))}" alt="" loading="lazy">
                     <div class="overlay-label"><span>Lihat foto</span></div>
                 </div>
@@ -516,29 +932,14 @@
 
             {{-- Content --}}
             <div class="flex-1 p-4 md:p-5 flex flex-col gap-3 min-w-0">
-                <div class="flex items-start justify-between gap-2">
-                    <h3 class="text-base font-bold text-stone-900">${item.judul}</h3>
-                    <div class="flex items-center gap-1.5 shrink-0">
-                        ${hasBlockedPeriods(item) ? `
-                        <button onclick="openModalListLibur(${item.id})"
-                            class="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 shadow-sm whitespace-nowrap transition cursor-pointer active:scale-95">
-                            <iconify-icon icon="lucide:calendar-off" class="text-xs"></iconify-icon> Tanggal Libur/Blokir
-                        </button>
-                        ` : ''}
-                        <span class="text-[11px] font-semibold px-2.5 py-1 rounded-lg
-                            ${item.jenis === 'Cabin'
-                                ? 'bg-blue-50 text-blue-700'
-                                : item.jenis === 'Glamping'
-                                ? 'bg-emerald-50 text-emerald-700'
-                                : 'bg-orange-50 text-orange-700'}">
-                            ${item.jenis}
-                        </span>
-                        ${checkIsCurrentlyLibur(item) ? `
-                            <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-lg bg-red-50 text-red-700 border border-red-200 shadow-sm whitespace-nowrap">
-                                <span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span>Lagi Libur
-                            </span>
-                        ` : ''}
-                    </div>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="text-base font-bold text-stone-900 min-w-0">${item.judul}</h3>
+                    ${hasBlockedPeriods(item) ? `
+                    <button type="button" data-unit-libur-list="${item.id}"
+                        class="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 shadow-sm whitespace-nowrap transition cursor-pointer active:scale-95 shrink-0">
+                        <iconify-icon icon="lucide:calendar-off" class="text-xs"></iconify-icon> Tanggal Libur/Blokir
+                    </button>
+                    ` : ''}
                 </div>
 
                 {{-- Availability badges --}}
@@ -556,30 +957,34 @@
                     ${currentAndFutureBookings.length > 0 ? `<div class="flex flex-col gap-2">${bookedBadgesHtml}</div>` : ''}
                 </div>
 
-                {{-- Detail table --}}
-                <div class="overflow-x-auto">
-                    <table class="w-full min-w-[280px]">${tableRows}</table>
+                {{-- Detail table with collapse on mobile --}}
+                <div class="relative overflow-hidden transition-[max-height] duration-500 ease-in-out max-h-[140px] md:max-h-none" id="collapse-content-${item.id}">
+                    <div class="overflow-x-auto">
+                        <table class="w-full min-w-[280px]">${tableRows}</table>
+                    </div>
+                    <div class="absolute bottom-0 left-0 w-full h-16 bg-gradient-to-t from-[#fbf3e0] via-[#fbf3e0]/80 to-transparent md:hidden pointer-events-none transition-opacity duration-300" id="collapse-fade-${item.id}"></div>
                 </div>
+                <button type="button" class="md:hidden flex items-center justify-center w-full gap-1 text-xs font-bold text-[#3a523a] mt-1 py-2 bg-[#fbf3e0] hover:bg-[#f4ebd0] rounded-lg transition-colors border border-gray-200 active:scale-[0.99] cursor-pointer shadow-2xs" id="btn-collapse-${item.id}" data-unit-collapse="${item.id}">Lihat selengkapnya <iconify-icon icon="lucide:chevron-down"></iconify-icon></button>
 
                 {{-- Actions --}}
-                <div class="flex items-center gap-2 pt-1">
-                    <button onclick="openKalenderModal(${item.id})"
-                        class="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold
-                               text-white bg-[#3a523a] hover:bg-[#2c402c] transition shadow-sm active:scale-[0.97]">
-                        <iconify-icon icon="lucide:calendar-search" class="text-sm"></iconify-icon>
-                        Lihat Kalender
+                <div class="flex items-center gap-2 pt-1 w-full">
+                    <button type="button" data-unit-kalender="${item.id}"
+                        class="flex-1 md:flex-initial inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs font-bold
+                               text-gray-700 bg-white hover:bg-gray-50 border border-gray-300 transition shadow-sm active:scale-[0.97] cursor-pointer whitespace-nowrap">
+                        <iconify-icon icon="lucide:calendar-days" class="text-sm text-gray-600 shrink-0"></iconify-icon>
+                        <span>Kalender</span>
                     </button>
-                    <button onclick="openModalEdit(${item.id})"
-                        class="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold
-                               text-white bg-amber-500 hover:bg-amber-600 transition shadow-sm active:scale-[0.97]">
-                        <iconify-icon icon="lucide:pencil" class="text-sm"></iconify-icon>
-                        Edit Info
+                    <button type="button" data-unit-edit="${item.id}"
+                        class="flex-1 md:flex-initial inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs font-bold
+                               text-white bg-blue-500 hover:bg-blue-600 transition shadow-sm active:scale-[0.97] cursor-pointer whitespace-nowrap">
+                        <iconify-icon icon="lucide:pencil" class="text-sm shrink-0"></iconify-icon>
+                        <span>Edit</span>
                     </button>
-                    <button onclick="openDeleteModal(${item.id}, '${item.judul.replace(/'/g, "\\'")}')"
-                        class="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold
-                               text-white bg-red-500 hover:bg-red-600 transition shadow-sm active:scale-[0.97]">
-                        <iconify-icon icon="lucide:trash-2" class="text-sm"></iconify-icon>
-                        Hapus Kamar
+                    <button type="button" data-unit-delete="${item.id}"
+                        class="flex-1 md:flex-initial inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs font-bold
+                               text-white bg-red-500 hover:bg-red-600 transition shadow-sm active:scale-[0.97] cursor-pointer whitespace-nowrap">
+                        <iconify-icon icon="lucide:trash-2" class="text-sm shrink-0"></iconify-icon>
+                        <span>Hapus</span>
                     </button>
                 </div>
             </div>
@@ -604,12 +1009,20 @@
                 window.location.href = window.location.pathname + '#page=' + currentPage;
                 window.location.reload();
             } else {
-                alert('Terjadi kesalahan saat menghapus data.');
+                showAdminAlertModal({
+                    type: 'error',
+                    title: 'Gagal Menghapus Data',
+                    message: data.message || 'Terjadi kesalahan saat menghapus data unit.'
+                });
             }
         })
         .catch(err => {
             console.error(err);
-            alert('Terjadi kesalahan jaringan.');
+            showAdminAlertModal({
+                type: 'error',
+                title: 'Terjadi Kesalahan Jaringan',
+                message: 'Terjadi kesalahan jaringan saat menghapus data.'
+            });
         });
     };
 
@@ -625,22 +1038,14 @@
         // Stats
         let totalSlots = 0;
         let totalTersediaToday = 0;
+        const today = parseToLocalDate(new Date());
 
         AKOMODASI_DATA.forEach(item => {
-            totalSlots += parseInt(item.slot || 0);
+            const slots = parseInt(item.slot || 0);
+            totalSlots += slots;
 
-            const today = parseToLocalDate(new Date());
-            const todayTime = today.getTime();
-
-            const activeBookingsToday = (item.bookings || []).filter(b => {
-                if (b.status === 'failed' || b.status === 'refunded') return false;
-                const bIn = parseToLocalDate(b.check_in_date);
-                const bOut = parseToLocalDate(b.check_out_date);
-                return todayTime >= bIn.getTime() && todayTime < bOut.getTime();
-            });
-
-            const countBookedToday = activeBookingsToday.length;
-            totalTersediaToday += Math.max(0, item.slot - countBookedToday);
+            const countBookedToday = countBookedSlotsForUnit(item, today);
+            totalTersediaToday += Math.max(0, slots - countBookedToday);
         });
 
         document.getElementById('statJumlahUnit').textContent = totalSlots;
@@ -662,19 +1067,19 @@
         wrap.classList.remove('hidden');
 
         kWrap.innerHTML = currentPage === 1
-            ? '<div style="width:90px"></div>'
-            : `<button onclick="unitNav(${currentPage-1})" class="bg-[#3a523a] hover:bg-[#2c402c] text-white text-sm font-semibold px-5 py-2.5 rounded-full transition shadow">Kembali</button>`;
+            ? '<div class="w-[90px]"></div>'
+            : `<button type="button" data-unit-nav="${currentPage - 1}" class="bg-[#3a523a] hover:bg-[#2c402c] text-white text-sm font-semibold px-5 py-2.5 rounded-full transition shadow">Kembali</button>`;
 
-        let nums = `<button onclick="unitNav(${currentPage-1})" class="px-2 py-1 text-stone-500 hover:text-stone-800 transition text-lg" ${currentPage===1?'disabled style="opacity:0.3"':''}>‹</button>`;
+        let nums = `<button type="button" data-unit-nav="${currentPage - 1}" class="px-2 py-1 text-stone-500 hover:text-stone-800 transition text-lg ${currentPage===1?'opacity-30':''}" ${currentPage===1?'disabled':''}>‹</button>`;
         for (let i = 1; i <= totalPages; i++) {
-            nums += `<button onclick="unitNav(${i})" class="w-8 h-8 rounded-lg text-sm font-bold transition ${i===currentPage?'bg-[#3a523a] text-white shadow':'text-stone-700 hover:bg-amber-100'}">${i}</button>`;
+            nums += `<button type="button" data-unit-nav="${i}" class="w-8 h-8 rounded-lg text-sm font-bold transition ${i===currentPage?'bg-[#3a523a] text-white shadow':'text-stone-700 hover:bg-amber-100'}">${i}</button>`;
         }
-        nums += `<button onclick="unitNav(${currentPage+1})" class="px-2 py-1 text-stone-500 hover:text-stone-800 transition text-lg" ${currentPage===totalPages?'disabled style="opacity:0.3"':''}>›</button>`;
+        nums += `<button type="button" data-unit-nav="${currentPage + 1}" class="px-2 py-1 text-stone-500 hover:text-stone-800 transition text-lg ${currentPage===totalPages?'opacity-30':''}" ${currentPage===totalPages?'disabled':''}>›</button>`;
         el.innerHTML = nums;
 
         nWrap.innerHTML = currentPage === totalPages
-            ? '<div style="width:100px"></div>'
-            : `<button onclick="unitNav(${currentPage+1})" class="bg-[#3a523a] hover:bg-[#2c402c] text-white text-sm font-semibold px-5 py-2.5 rounded-full transition shadow">Selanjutnya</button>`;
+            ? '<div class="w-[100px]"></div>'
+            : `<button type="button" data-unit-nav="${currentPage + 1}" class="bg-[#3a523a] hover:bg-[#2c402c] text-white text-sm font-semibold px-5 py-2.5 rounded-full transition shadow">Selanjutnya</button>`;
     }
 
     window.toggleBookings = function(id) {
@@ -689,11 +1094,6 @@
         } else {
             div.classList.add('hidden');
             div.classList.remove('flex');
-            // We need to restore original text with count, but we don't have count easily accessible here.
-            // A simple trick: count child elements or store it in dataset.
-            // Let's store the count in a data attribute on the button when generating HTML.
-            // Actually, we can just grab it from btn.dataset.count if we added it, but I didn't.
-            // Let's just say "Tampilkan lainnya".
             btn.innerHTML = '<iconify-icon icon="lucide:chevron-down"></iconify-icon> Tampilkan lainnya';
         }
     };
@@ -717,8 +1117,9 @@
                 d.judul,
                 d.jenis,
                 d.kasur,
-                d.fasilitas,
-                d.makanan,
+                Array.isArray(d.fasilitas) ? d.fasilitas.join(' ') : d.fasilitas,
+                Array.isArray(d.makanan) ? d.makanan.join(' ') : d.makanan,
+                Array.isArray(d.catatan) ? d.catatan.join(' ') : d.catatan,
                 d.harga_weekday,
                 d.harga_weekend,
                 d.harga_highseason,
@@ -793,72 +1194,20 @@
         document.getElementById('lbBtnNext').style.display=lbIdx>=lbImages.length-1?'none':'';
     }
 
-    // ── Custom Dropdown Initialization ─────────────────────────
-    function setupCustomDropdown(containerId, displayId, optionsId, inputId) {
-        const container = document.getElementById(containerId);
-        const display = document.getElementById(displayId);
-        const optionsDiv = document.getElementById(optionsId);
-        const input = document.getElementById(inputId);
-        const options = optionsDiv.querySelectorAll('div[data-value]');
-
-        display.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const isHidden = optionsDiv.classList.contains('hidden');
-            // Close all other dropdowns
-            document.querySelectorAll('.custom-dropdown-options').forEach(el => {
-                el.classList.add('hidden');
-                el.classList.remove('opacity-100');
-            });
-            if (isHidden) {
-                optionsDiv.classList.remove('hidden');
-                setTimeout(() => optionsDiv.classList.add('opacity-100'), 10);
-            }
-        });
-
-        options.forEach(opt => {
-            opt.addEventListener('click', () => {
-                const val = opt.getAttribute('data-value');
-                const text = opt.innerText;
-                input.value = val;
-                // Only update display text if it's sort (filter uses icon or text)
-                if(inputId === 'sortSelect') {
-                    display.innerText = text;
-                } else if(inputId === 'filterJenisAdmin') {
-                    display.innerText = val ? text : 'Semua Jenis';
-                }
-                
-                optionsDiv.classList.remove('opacity-100');
-                setTimeout(() => optionsDiv.classList.add('hidden'), 200);
-                
-                // Trigger change event
-                input.dispatchEvent(new Event('change'));
-            });
-        });
-
-        document.addEventListener('click', (e) => {
-            if (!container.contains(e.target)) {
-                optionsDiv.classList.remove('opacity-100');
-                setTimeout(() => optionsDiv.classList.add('hidden'), 200);
-            }
-        });
+    // ── Modern Dropdown Initialization ─────────────────────────
+    if (window.LandeuhSelect) {
+        window.LandeuhSelect.initAll();
     }
 
-    setupCustomDropdown('customFilterJenis', 'filterJenisDisplay', 'filterJenisOptions', 'filterJenisAdmin');
-    setupCustomDropdown('customSort', 'sortDisplay', 'sortOptions', 'sortSelect');
-
     // ── Init ───────────────────────────────────────────────────
-    // Restore select states from sessionStorage
+    // Restore dropdown states via sessionStorage
     const savedFilter = sessionStorage.getItem('adminFilterJenis');
-    if (savedFilter) {
-        document.getElementById('filterJenisAdmin').value = savedFilter;
-        const opt = document.querySelector(`#filterJenisOptions div[data-value="${savedFilter}"]`);
-        if (opt) document.getElementById('filterJenisDisplay').innerText = opt.innerText;
+    if (savedFilter !== null) {
+        window.LandeuhSelect?.setValue('filterJenisAdmin', savedFilter);
     }
 
     if (sortMode) {
-        document.getElementById('sortSelect').value = sortMode;
-        const opt = document.querySelector(`#sortOptions div[data-value="${sortMode}"]`);
-        if (opt) document.getElementById('sortDisplay').innerText = opt.innerText;
+        window.LandeuhSelect?.setValue('sortSelect', sortMode);
     }
 
     // ── Calendar Tracking Modal ──────────────────────────────────
@@ -903,27 +1252,24 @@
                 return { booked: true, corporate: false, holiday: true };
             }
 
-            if (!item.bookings || item.bookings.length === 0) return { booked: false, corporate: false, holiday: false };
-            let checkTime = new Date(dateObj);
-            checkTime.setHours(12, 0, 0, 0);
-            checkTime = checkTime.getTime();
+            const uniqueUnitBookings = dedupeBookingsById(item.bookings || []);
+            if (uniqueUnitBookings.length === 0) return { booked: false, corporate: false, holiday: false };
 
+            const totalSlots = parseInt(item.slot || 1);
             let count = 0;
             let hasCorporate = false;
-            item.bookings.forEach(b => {
-                if (b.status !== 'failed' && b.status !== 'refunded') {
-                    let bIn = new Date(b.check_in_date);
-                    bIn.setHours(12, 0, 0, 0);
-                    let bOut = new Date(b.check_out_date);
-                    bOut.setHours(12, 0, 0, 0);
-                    if (checkTime >= bIn.getTime() && checkTime < bOut.getTime()) {
+            uniqueUnitBookings.forEach(b => {
+                if (bookingCoversDate(b, dateObj)) {
+                    if (b.is_corporate) {
+                        hasCorporate = true;
+                        count = totalSlots;
+                    } else {
                         count++;
-                        if (b.is_corporate) hasCorporate = true;
                     }
                 }
             });
             return {
-                booked: count >= item.slot,
+                booked: hasCorporate || count >= totalSlots,
                 corporate: hasCorporate,
                 holiday: false
             };
@@ -1233,7 +1579,7 @@
                     `;
                 } else {
                     deleteBtn = `
-                        <button onclick="deleteBlockedPeriod(${item.id}, '${lib.id}')" 
+                        <button type="button" data-unit-del-libur="${item.id}" data-lib-id="${lib.id}" 
                                 class="w-6 h-6 rounded-lg bg-red-100 hover:bg-red-200 text-red-600 flex items-center justify-center transition shrink-0">
                             <iconify-icon icon="lucide:trash" class="text-xs"></iconify-icon>
                         </button>
@@ -1249,10 +1595,9 @@
 
             return `
             <div class="border border-stone-200/60 rounded-xl overflow-hidden bg-white/40 shadow-sm mt-1.5">
-                <div class="px-3 py-2 bg-stone-50/80 cursor-pointer flex justify-between items-center hover:bg-stone-100 transition" 
-                     onclick="this.nextElementSibling.classList.toggle('hidden'); this.querySelector('.chevron').classList.toggle('rotate-180')">
+                <div class="px-3 py-2 bg-stone-50/80 cursor-pointer flex justify-between items-center hover:bg-stone-100 transition" data-unit-accordion="1">
                     <div class="flex items-center gap-2">
-                        <span style="background:${c.text}; color:#fff;" class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[9px] font-bold tracking-wide whitespace-nowrap shadow-sm">
+                        <span class="month-pill-${g.month} inline-flex items-center gap-1 px-2 py-1 rounded-md text-[9px] font-bold tracking-wide whitespace-nowrap shadow-sm">
                             <iconify-icon icon="lucide:calendar-clock" class="text-[10px]"></iconify-icon>${monthLabel}
                         </span>
                         <span class="text-[11px] font-bold text-red-600">${g.items.length} libur/blokir</span>
@@ -1271,36 +1616,66 @@
     window.openModalLiburkanKamar = function() {
         const checkboxes = document.getElementById('liburKamarCheckboxes');
         checkboxes.innerHTML = AKOMODASI_DATA.map(accom => `
-            <label class="flex items-center gap-2 cursor-pointer text-stone-700 hover:text-[#3a523a] text-xs font-semibold">
-                <input type="checkbox" name="libur_accom_ids[]" value="${accom.id}" class="rounded border-stone-300 text-red-600 focus:ring-red-500 w-4 h-4 cursor-pointer">
+            <label class="flex items-center gap-2 cursor-pointer text-stone-700 hover:text-[#3a523a] text-xs font-semibold py-1 px-1 rounded-lg">
+                <input type="checkbox" name="libur_accom_ids[]" value="${accom.id}" class="rounded border-stone-300 text-red-600 focus:ring-red-500 w-4 h-4 cursor-pointer shrink-0">
                 <span>${accom.judul}</span>
             </label>
         `).join('');
 
+        const formWrap = document.getElementById('liburKamarFormWrap');
+        const btnCal = document.getElementById('btnOpenKalenderLibur');
+        const datesInput = document.getElementById('liburKamar_dates');
+        const btnSave = document.getElementById('btnSaveLiburKamar');
+        const btnSaveCleared = document.getElementById('btnSaveAfterLiburKamarConflictsCleared');
+
         document.getElementById('liburKamar_name').value = '';
-        document.getElementById('liburKamar_dates').value = '';
-        document.getElementById('btnOpenKalenderLibur').innerHTML = `<iconify-icon icon="lucide:calendar-plus" class="text-xl"></iconify-icon> Pilih Tanggal Blokir`;
+        btnSave.disabled = false;
+        btnSave.innerHTML = '<iconify-icon icon="lucide:check" class="text-base" aria-hidden="true"></iconify-icon> Terapkan Libur';
+        btnSaveCleared.disabled = false;
+        btnSaveCleared.innerHTML = 'Konflik Bersih, Simpan Libur';
+
+        window.LandeuhHolidayModalHelper.renderDatePickerButton({
+            buttonEl: btnCal,
+            inputEl: datesInput,
+            dateStr: '',
+            emptyLabel: 'Pilih Tanggal Blokir',
+            theme: 'red',
+        });
 
         if (liburKamarFp) liburKamarFp.destroy();
         liburKamarFp = flatpickr("#btnOpenKalenderLibur", {
             mode: "multiple",
             minDate: "today",
-            onChange: function(selectedDates, dateStr) {
-                document.getElementById('liburKamar_dates').value = dateStr;
-                document.getElementById('btnOpenKalenderLibur').innerHTML = `<iconify-icon icon="lucide:calendar" class="text-xl"></iconify-icon> ${dateStr}`;
+            onOpen: function(selectedDates, dateStr, instance) {
+                window.LandeuhHolidayModalHelper.repositionCalendar(instance, formWrap);
+            },
+            onChange: function(selectedDates, dateStr, instance) {
+                window.LandeuhHolidayModalHelper.renderDatePickerButton({
+                    buttonEl: btnCal,
+                    inputEl: datesInput,
+                    dateStr: dateStr,
+                    emptyLabel: 'Pilih Tanggal Blokir',
+                    theme: 'red',
+                });
+                window.LandeuhHolidayModalHelper.repositionCalendar(instance, formWrap);
             }
         });
+        window._landeuhLiburKamarFp = liburKamarFp;
+        window.LandeuhHolidayModalHelper.bindScrollableCalendar(formWrap, () => liburKamarFp);
 
-        document.getElementById('liburKamarFormWrap').classList.remove('hidden');
+        formWrap.classList.remove('hidden');
+        formWrap.scrollTop = 0;
         document.getElementById('liburKamarConflictWrap').classList.add('hidden');
-        document.getElementById('btnSaveLiburKamar').classList.remove('hidden');
-        document.getElementById('btnSaveAfterLiburKamarConflictsCleared').classList.add('hidden');
+        btnSave.classList.remove('hidden');
+        btnSaveCleared.classList.add('hidden');
+        pendingLiburKamarCallback = null;
 
         document.getElementById('modalLiburkanKamar').classList.remove('hidden');
     };
 
     window.closeLiburKamarModal = function() {
         if (liburKamarFp) { liburKamarFp.close(); liburKamarFp.destroy(); liburKamarFp = null; }
+        window._landeuhLiburKamarFp = null;
         document.getElementById('modalLiburkanKamar').classList.add('hidden');
         pendingLiburKamarCallback = null;
     };
@@ -1311,23 +1686,40 @@
         const name = document.getElementById('liburKamar_name').value.trim();
         const dates = document.getElementById('liburKamar_dates').value.trim();
 
+        const missingLibur = [];
         if (accommodationIds.length === 0) {
-            alert('Pilih minimal satu kamar yang ingin diliburkan.');
-            return;
+            missingLibur.push('Pilih minimal satu kamar yang ingin diliburkan');
         }
         if (!name) {
-            alert('Masukkan nama periode atau alasan libur.');
-            return;
+            missingLibur.push('Nama periode atau alasan libur wajib diisi');
         }
         if (!dates) {
-            alert('Pilih tanggal libur.');
+            missingLibur.push('Tanggal libur belum dipilih');
+        }
+        if (missingLibur.length > 0) {
+            const focusId = accommodationIds.length === 0
+                ? null
+                : (!name ? 'liburKamar_name' : 'btnOpenKalenderLibur');
+            showAdminAlertModal({
+                type: 'warning',
+                title: 'Informasi Belum Lengkap',
+                message: 'Mohon lengkapi data berikut sebelum menerapkan tanggal libur:',
+                items: missingLibur,
+                buttonText: 'Lengkapi Sekarang',
+                focusTarget: focusId
+            });
             return;
         }
 
         const proceedSave = () => {
             const btn = document.getElementById('btnSaveLiburKamar');
+            const btnCleared = document.getElementById('btnSaveAfterLiburKamarConflictsCleared');
             btn.disabled = true;
             btn.innerHTML = '<iconify-icon icon="lucide:loader-2" class="animate-spin"></iconify-icon> Memproses...';
+            if (btnCleared) {
+                btnCleared.disabled = true;
+                btnCleared.innerHTML = '<iconify-icon icon="lucide:loader-2" class="animate-spin"></iconify-icon> Menyimpan...';
+            }
 
             fetch('/admin/unit/blocked-dates', {
                 method: 'POST',
@@ -1347,16 +1739,32 @@
                 if (data.success) {
                     window.location.reload();
                 } else {
-                    alert('Gagal menyimpan: ' + data.message);
+                    showAdminAlertModal({
+                        type: 'error',
+                        title: 'Gagal Menyimpan Jadwal Libur',
+                        message: data.message || 'Terjadi kesalahan saat menyimpan data.'
+                    });
                     btn.disabled = false;
                     btn.innerHTML = '<iconify-icon icon="lucide:check"></iconify-icon> Terapkan Libur';
+                    if (btnCleared) {
+                        btnCleared.disabled = false;
+                        btnCleared.innerHTML = 'Konflik Bersih, Simpan Libur';
+                    }
                 }
             })
             .catch(err => {
                 console.error(err);
-                alert('Terjadi kesalahan jaringan.');
+                showAdminAlertModal({
+                    type: 'error',
+                    title: 'Terjadi Kesalahan Jaringan',
+                    message: 'Tidak dapat terhubung ke server. Silakan coba lagi.'
+                });
                 btn.disabled = false;
                 btn.innerHTML = '<iconify-icon icon="lucide:check"></iconify-icon> Terapkan Libur';
+                if (btnCleared) {
+                    btnCleared.disabled = false;
+                    btnCleared.innerHTML = 'Konflik Bersih, Simpan Libur';
+                }
             });
         };
 
@@ -1386,7 +1794,11 @@
         })
         .catch(err => {
             console.error(err);
-            alert('Gagal memeriksa konflik pesanan.');
+            showAdminAlertModal({
+                type: 'error',
+                title: 'Gagal Memeriksa Konflik',
+                message: 'Gagal memeriksa konflik pesanan. Silakan coba lagi.'
+            });
         });
     };
 
@@ -1404,8 +1816,6 @@
         document.getElementById('btnSaveAfterLiburKamarConflictsCleared').disabled = true;
     }
 
-    function fmtDate(d) { if (!d) return d; const p = d.split('-'); return p.length === 3 ? `${p[2]}-${p[1]}-${p[0]}` : d; }
-
     function renderLiburKamarConflictsList(conflicts) {
         const container = document.getElementById('liburKamarConflictList');
         const saveBtn = document.getElementById('btnSaveAfterLiburKamarConflictsCleared');
@@ -1418,223 +1828,21 @@
                 </div>
             `;
             saveBtn.disabled = false;
-            saveBtn.className = 'w-full py-3 rounded-xl font-bold text-xs text-white bg-green-600 hover:bg-green-700 transition shadow-sm';
+            saveBtn.className = 'px-8 py-2.5 rounded-full text-sm font-bold text-white bg-green-600 hover:bg-green-700 transition-all shadow-md active:scale-95 cursor-pointer';
             return;
         }
 
         saveBtn.disabled = true;
-        saveBtn.className = 'w-full py-3 rounded-xl font-bold text-xs text-stone-400 bg-stone-100 cursor-not-allowed';
+        saveBtn.className = 'px-8 py-2.5 rounded-full text-sm font-bold text-stone-400 bg-stone-100 cursor-not-allowed';
 
-        container.innerHTML = conflicts.map(p => {
-            const cleanPhone = p.pemesanTelp.replace(/^0/, '62').replace(/[-+\s]/g, '');
-            const waMsg = encodeURIComponent(`Halo Kak ${p.pemesanNama}, kami dari Landeuh Village. Mengenai pemesanan Kakak dengan nomor #${p.noPesanan} untuk akomodasi ${p.akomodasi} pada tanggal ${fmtDate(p.checkin)} s.d ${fmtDate(p.checkout)}, kami ingin menginfokan bahwa kamar tersebut sedang dalam perawatan/diliburkan. Apakah boleh kami bantu untuk reschedule ke tanggal alternatif? Terima kasih.`);
-            const waUrl = `https://wa.me/${cleanPhone}?text=${waMsg}`;
-
-            return `
-                <div class="p-3 rounded-xl border border-stone-200 bg-stone-50 flex flex-col gap-2">
-                    <div class="flex justify-between items-start gap-2">
-                        <div>
-                            <span class="text-[10px] font-bold text-white bg-red-500 px-2 py-0.5 rounded shadow-sm uppercase">${p.noPesanan}</span>
-                            <h4 class="text-xs font-bold text-stone-800 mt-1">${p.pemesanNama} <span class="font-normal text-[10px] text-stone-500">(${p.pemesanTelp})</span></h4>
-                            <p class="text-[10px] text-stone-600">Akomodasi: <strong>${p.akomodasi}</strong> · Tanggal: <strong>${fmtDate(p.checkin)} &rarr; ${fmtDate(p.checkout)}</strong></p>
-                        </div>
-                        <div class="flex gap-1">
-                            <a href="${waUrl}" target="_blank" class="px-2 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-[10px] flex items-center gap-0.5 transition shadow-sm">
-                                <iconify-icon icon="lucide:message-square"></iconify-icon> WA
-                            </a>
-                            <button onclick="initLiburReschedule(${p.id}, '${p.checkin}', '${p.checkout}', ${p.accommodation_id || 'null'}, ${p.corporate_package_id || 'null'}, ${p.is_corporate ? 1 : 0})" class="px-2 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold text-[10px] flex items-center gap-0.5 transition shadow-sm">
-                                <iconify-icon icon="lucide:calendar-range"></iconify-icon> Reschedule
-                            </button>
-                        </div>
-                    </div>
-                    
-                    <div id="libur-resched-form-${p.id}" class="hidden p-2 rounded-lg bg-white border border-stone-200 mt-1 flex flex-col gap-2">
-                        <div class="flex items-center gap-1.5">
-                            <span class="text-[10px] font-bold text-stone-600">Pilih Tanggal:</span>
-                            <input type="text" id="libur-resched-input-${p.id}" class="hidden">
-                            <button type="button" id="btn-libur-resched-picker-${p.id}" class="px-2 py-1 border border-stone-300 rounded text-[10px] font-semibold text-stone-700 bg-stone-50 hover:bg-stone-100 flex items-center gap-1 transition">
-                                <iconify-icon icon="lucide:calendar"></iconify-icon> Pilih Check-in & Check-out
-                            </button>
-                        </div>
-                        <div class="flex justify-end gap-1.5">
-                            <button onclick="document.getElementById('libur-resched-form-${p.id}').classList.add('hidden')" class="px-2 py-1 rounded text-[10px] font-bold bg-stone-100 text-stone-600">Batal</button>
-                            <button id="btn-libur-resched-save-${p.id}" disabled onclick="saveLiburReschedule(${p.id})" class="px-2 py-1 rounded text-[10px] font-bold bg-stone-300 text-stone-500 cursor-not-allowed">Simpan</button>
-                        </div>
-                    </div>
-                </div>
-            `;
-        }).join('');
+        container.innerHTML = conflicts.map(p => window.LandeuhReschedulePicker.buildAdminConflictCardHtml(p, {
+            prefix: 'unit',
+            pendingBlockedDates: window.currentLiburKamarDates,
+            waReason: 'kamar tersebut sedang dalam perawatan/diliburkan',
+            onRefresh: recheckLiburKamarConflicts,
+            onAlert: (type, title, message) => showAdminAlertModal({ type, title, message }),
+        })).join('');
     }
-
-    window.initLiburReschedule = function(bookingId, checkin, checkout, accomId, pkgId, isCorp) {
-        const startOrig = new Date(checkin);
-        const endOrig = new Date(checkout);
-        const origNights = Math.round((endOrig - startOrig) / (1000 * 60 * 60 * 24));
-        window[`origNights_${bookingId}`] = origNights;
-
-        const form = document.getElementById(`libur-resched-form-${bookingId}`);
-        form.classList.toggle('hidden');
-        if (form.classList.contains('hidden')) return;
-
-        const input = document.getElementById(`libur-resched-input-${bookingId}`);
-        const btn = document.getElementById(`btn-libur-resched-picker-${bookingId}`);
-        const saveBtn = document.getElementById(`btn-libur-resched-save-${bookingId}`);
-
-        const targetId = isCorp ? pkgId : accomId;
-
-        fetch(`/reservasi/booked-dates/${targetId}?exclude_booking_id=${bookingId}&is_corporate=${isCorp ? 1 : 0}`)
-        .then(res => res.json())
-        .then(data => {
-            const disabledDates = data.booked_dates || [];
-
-            if (window[`fp_libur_resched_${bookingId}`]) window[`fp_libur_resched_${bookingId}`].destroy();
-
-            window[`fp_libur_resched_${bookingId}`] = flatpickr(input, {
-                mode: 'range',
-                minDate: 'today',
-                positionElement: btn,
-                disable: [
-                    function(date) {
-                        let y = date.getFullYear();
-                        let m = String(date.getMonth() + 1).padStart(2, '0');
-                        let d = String(date.getDate()).padStart(2, '0');
-                        let dateStr = `${y}-${m}-${d}`;
-
-                        const fpInstance = window[`fp_libur_resched_${bookingId}`];
-                        const selected = (fpInstance && fpInstance.selectedDates) ? fpInstance.selectedDates : [];
-
-                        if (selected && selected.length === 1) {
-                            const start = new Date(selected[0]);
-                            start.setHours(0, 0, 0, 0);
-                            const cur = new Date(date);
-                            cur.setHours(0, 0, 0, 0);
-
-                            if (cur <= start) return true;
-
-                            for (let dt = new Date(start); dt < cur; dt.setDate(dt.getDate() + 1)) {
-                                let sy = dt.getFullYear();
-                                let sm = String(dt.getMonth() + 1).padStart(2, '0');
-                                let sd = String(dt.getDate()).padStart(2, '0');
-                                let sStr = `${sy}-${sm}-${sd}`;
-                                if (disabledDates.includes(sStr)) return true;
-                            }
-                            return false;
-                        }
-                        return disabledDates.includes(dateStr);
-                    }
-                ],
-                onDayCreate: function(dObj, dStr, fp, dayElem) {
-                    let y = dayElem.dateObj.getFullYear();
-                    let m = String(dayElem.dateObj.getMonth() + 1).padStart(2, '0');
-                    let d = String(dayElem.dateObj.getDate()).padStart(2, '0');
-                    let dateStr = `${y}-${m}-${d}`;
-                    if (disabledDates.includes(dateStr)) {
-                        dayElem.classList.add('booked-date');
-                    }
-                },
-                onChange: function(selectedDates, dateStr, instance) {
-                    btn.innerHTML = `<iconify-icon icon="lucide:calendar"></iconify-icon> ${dateStr}`;
-                    if (selectedDates.length === 2) {
-                        let start = new Date(selectedDates[0]);
-                        start.setHours(12,0,0,0);
-                        let end = new Date(selectedDates[1]);
-                        end.setHours(12,0,0,0);
-                        
-                        let hasBlockedDate = false;
-                        for (let dt = new Date(start); dt < end; dt.setDate(dt.getDate() + 1)) {
-                            let sy = dt.getFullYear();
-                            let sm = String(dt.getMonth() + 1).padStart(2, '0');
-                            let sd = String(dt.getDate()).padStart(2, '0');
-                            let sStr = `${sy}-${sm}-${sd}`;
-                            if (disabledDates.includes(sStr)) {
-                                hasBlockedDate = true;
-                                break;
-                            }
-                        }
-
-                        if (hasBlockedDate) {
-                            alert('Beberapa tanggal di dalam rentang yang Anda pilih sudah terisi. Silakan pilih rentang tanggal lain.');
-                            saveBtn.disabled = true;
-                            saveBtn.className = 'px-2 py-1 rounded text-[10px] font-bold bg-stone-300 text-stone-500 cursor-not-allowed';
-                        } else {
-                            saveBtn.disabled = false;
-                            saveBtn.className = 'px-2 py-1 rounded text-[10px] font-bold bg-green-600 text-white hover:bg-green-700 transition shadow-sm';
-                        }
-                    } else {
-                        saveBtn.disabled = true;
-                        saveBtn.className = 'px-2 py-1 rounded text-[10px] font-bold bg-stone-300 text-stone-500 cursor-not-allowed';
-                    }
-                }
-            });
-
-            window[`fp_libur_resched_${bookingId}`].jumpToDate(checkin);
-
-            btn.onclick = function(e) {
-                e.stopPropagation();
-                window[`fp_libur_resched_${bookingId}`].toggle();
-            };
-
-            setTimeout(() => {
-                window[`fp_libur_resched_${bookingId}`].open();
-            }, 50);
-        })
-        .catch(err => {
-            console.error(err);
-            alert('Gagal mengambil tanggal ketersediaan.');
-        });
-    };
-
-    window.saveLiburReschedule = function(bookingId) {
-        const input = document.getElementById(`libur-resched-input-${bookingId}`);
-        const dates = input.value.split(' to ');
-        if (dates.length !== 2) {
-            alert('Pilih tanggal check-in dan check-out yang valid.');
-            return;
-        }
-
-        const start = new Date(dates[0]);
-        const end = new Date(dates[1]);
-        const selectedNights = Math.round((end - start) / (1000 * 60 * 60 * 24));
-        const origNights = window[`origNights_${bookingId}`];
-
-        if (selectedNights !== origNights) {
-            alert(`Durasi menginap harus sama dengan pesanan awal yaitu ${origNights} malam. Saat ini Anda memilih ${selectedNights} malam.`);
-            return;
-        }
-
-        const saveBtn = document.getElementById(`btn-libur-resched-save-${bookingId}`);
-        saveBtn.disabled = true;
-        saveBtn.innerHTML = '<iconify-icon icon="lucide:loader-2" class="animate-spin text-[10px]"></iconify-icon>';
-
-        fetch('/admin/pesanan/force-reschedule', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-            },
-            body: JSON.stringify({
-                booking_id: bookingId,
-                check_in_date: dates[0],
-                check_out_date: dates[1]
-            })
-        })
-        .then(res => res.json())
-        .then(data => {
-            if (data.success) {
-                recheckLiburKamarConflicts();
-            } else {
-                alert('Gagal memindahkan jadwal: ' + data.message);
-                saveBtn.disabled = false;
-                saveBtn.innerHTML = 'Simpan';
-            }
-        })
-        .catch(err => {
-            console.error(err);
-            alert('Terjadi kesalahan jaringan.');
-            saveBtn.disabled = false;
-            saveBtn.innerHTML = 'Simpan';
-        });
-    };
 
     function recheckLiburKamarConflicts() {
         const dates = window.currentLiburKamarDates;
@@ -1657,12 +1865,23 @@
         })
         .catch(err => {
             console.error(err);
-            alert('Gagal menyegarkan daftar bentrokan.');
+            showAdminAlertModal({
+                type: 'error',
+                title: 'Gagal Menyegarkan Bentrokan',
+                message: 'Gagal menyegarkan daftar bentrokan pesanan.'
+            });
         });
     }
 
-    window.deleteBlockedPeriod = function(accommodationId, blockId) {
-        if (!confirm('Apakah Anda yakin ingin membuka kembali kamar pada periode libur ini?')) return;
+    window.deleteBlockedPeriod = async function(accommodationId, blockId) {
+        const confirmed = await window.showAdminConfirmModal?.({
+            type: 'warning',
+            title: 'Buka Kembali Kamar?',
+            message: 'Kamar pada periode libur ini akan dibuka kembali agar bisa dipesan tamu.',
+            confirmText: 'Ya, Buka Kembali',
+            cancelText: 'Batal'
+        });
+        if (!confirmed) return;
 
         fetch('/admin/unit/blocked-dates', {
             method: 'POST',
@@ -1681,40 +1900,124 @@
             if (data.success) {
                 window.location.reload();
             } else {
-                alert('Gagal menghapus: ' + data.message);
+                showAdminAlertModal({
+                    type: 'error',
+                    title: 'Gagal Menghapus Jadwal Libur',
+                    message: data.message || 'Terjadi kesalahan saat menghapus jadwal libur.'
+                });
             }
         })
         .catch(err => {
             console.error(err);
-            alert('Kesalahan jaringan.');
+            showAdminAlertModal({
+                type: 'error',
+                title: 'Terjadi Kesalahan Jaringan',
+                message: 'Terjadi kesalahan jaringan. Silakan coba lagi.'
+            });
         });
     };
 
-    applyFilter(true); // true = keep page from URL hash on first load
+    applyFilter(true); // keep initial hash page on load
+
+    document.getElementById('btnOpenLiburkanKamar')?.addEventListener('click', () => window.openModalLiburkanKamar?.());
+    document.getElementById('btnOpenTambahKamar')?.addEventListener('click', () => window.openModalTambah?.());
+    window.UnitFormHelper?.bindDynamicListButtons('tambah');
+    window.UnitFormHelper?.bindDynamicListButtons('edit');
+    document.getElementById('btnCloseLiburKamarTop')?.addEventListener('click', () => window.closeLiburKamarModal?.());
+    document.getElementById('btnCancelLiburKamar')?.addEventListener('click', () => window.closeLiburKamarModal?.());
+    document.getElementById('btnSaveLiburKamar')?.addEventListener('click', () => window.submitLiburKamar?.());
+    document.getElementById('btnSaveAfterLiburKamarConflictsCleared')?.addEventListener('click', () => window.submitLiburKamar?.());
+
+    document.getElementById('modalListLibur')?.addEventListener('click', function(e) {
+        if (e.target === this) window.closeModalListLibur?.();
+    });
+    document.getElementById('btnCloseListLibur')?.addEventListener('click', () => window.closeModalListLibur?.());
+    document.getElementById('lightbox')?.addEventListener('click', (e) => window.closeLightbox?.(e));
+    document.getElementById('btnCloseUnitLightbox')?.addEventListener('click', () => window.closeLightbox?.());
+    document.getElementById('lbBtnPrev')?.addEventListener('click', () => window.lbPrev?.());
+    document.getElementById('lbBtnNext')?.addEventListener('click', () => window.lbNext?.());
+
+    document.addEventListener('click', function(e) {
+        const dynDel = e.target.closest('[data-unit-dyn-del]');
+        if (dynDel) {
+            dynDel.closest('[data-unit-dyn-row]')?.remove();
+            return;
+        }
+        const accHead = e.target.closest('[data-unit-accordion]');
+        if (accHead) {
+            accHead.nextElementSibling?.classList.toggle('hidden');
+            accHead.querySelector('.chevron')?.classList.toggle('rotate-180');
+            return;
+        }
+        const lbTarget = e.target.closest('[data-unit-lightbox]');
+        if (lbTarget) {
+            window.openLightbox?.(Number(lbTarget.getAttribute('data-unit-lightbox')));
+            return;
+        }
+        const liburBtn = e.target.closest('[data-unit-libur-list]');
+        if (liburBtn) {
+            window.openModalListLibur?.(Number(liburBtn.getAttribute('data-unit-libur-list')));
+            return;
+        }
+        const colBtn = e.target.closest('[data-unit-collapse]');
+        if (colBtn) {
+            window.toggleCollapseUnit?.(Number(colBtn.getAttribute('data-unit-collapse')));
+            return;
+        }
+        const kalBtn = e.target.closest('[data-unit-kalender]');
+        if (kalBtn) {
+            window.openKalenderModal?.(Number(kalBtn.getAttribute('data-unit-kalender')));
+            return;
+        }
+        const editBtn = e.target.closest('[data-unit-edit]');
+        if (editBtn) {
+            window.openModalEdit?.(Number(editBtn.getAttribute('data-unit-edit')));
+            return;
+        }
+        const delBtn = e.target.closest('[data-unit-delete]');
+        if (delBtn) {
+            const id = Number(delBtn.getAttribute('data-unit-delete'));
+            const item = AKOMODASI_DATA.find(x => x.id === id);
+            window.openDeleteModal?.(id, item ? item.judul : '');
+            return;
+        }
+        const navBtn = e.target.closest('[data-unit-nav]');
+        if (navBtn && !navBtn.disabled) {
+            window.unitNav?.(Number(navBtn.getAttribute('data-unit-nav')));
+            return;
+        }
+        const delLiburBtn = e.target.closest('[data-unit-del-libur]');
+        if (delLiburBtn) {
+            window.deleteBlockedPeriod?.(
+                Number(delLiburBtn.getAttribute('data-unit-del-libur')),
+                delLiburBtn.getAttribute('data-lib-id') || ''
+            );
+        }
+    });
 })();
 </script>
 
 {{-- MODAL LIST LIBUR --}}
-<div id="modalListLibur" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm hidden" onclick="if(event.target===this) closeModalListLibur()">
-    <div class="relative w-full max-w-lg mx-4 bg-[#fdf6e3] rounded-3xl shadow-2xl border border-amber-200/60 overflow-hidden animate-[modalIn_0.25s_ease-out_forwards]" style="font-family:'Georgia',serif;">
-        <div class="h-1.5 w-full bg-gradient-to-r from-red-400 via-rose-500 to-red-600"></div>
-        <div class="flex items-center justify-between px-6 pt-5 pb-0">
-            <h2 class="text-lg font-bold text-stone-800 tracking-tight" id="modalListLiburTitle">Tanggal Libur/Blokir</h2>
-            <button onclick="closeModalListLibur()" class="p-2 rounded-xl text-stone-400 hover:bg-stone-200/60 hover:text-stone-600 transition">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+<div id="modalListLibur" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-3 sm:p-4 hidden" role="dialog" aria-modal="true" aria-labelledby="modalListLiburTitle">
+    <div class="relative w-full max-w-lg bg-[#fdf6e3] rounded-2xl sm:rounded-3xl shadow-2xl border border-amber-200/60 overflow-hidden animate-[modalIn_0.25s_ease-out_forwards] max-h-[92dvh] flex flex-col unit-modal-serif">
+        <div class="h-1.5 w-full shrink-0 bg-gradient-to-r from-red-400 via-rose-500 to-red-600"></div>
+        <div class="shrink-0 flex items-center justify-between gap-3 px-5 sm:px-6 pt-5 pb-3 border-b border-amber-200/50">
+            <h2 class="text-lg font-bold text-stone-900 tracking-tight" id="modalListLiburTitle">Tanggal Libur/Blokir</h2>
+            <button type="button" id="btnCloseListLibur" aria-label="Tutup daftar tanggal libur" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-stone-600 hover:bg-stone-200/70 hover:text-stone-900 transition shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2d4a2d]">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
-        <div class="px-6 pt-2 pb-6 max-h-[60vh] overflow-y-auto" id="modalListLiburContent">
+        <div class="flex-1 min-h-0 px-5 sm:px-6 pt-3 pb-6 overflow-y-auto custom-scrollbar font-sans" id="modalListLiburContent">
             <!-- Content injected here -->
         </div>
     </div>
 </div>
 
 {{-- Lightbox --}}
-<div id="lightbox" class="fixed inset-0 z-[200] bg-black/80 hidden items-center justify-center" onclick="closeLightbox(event)">
-    <button onclick="closeLightbox()" class="absolute top-4 right-4 text-white text-3xl font-bold z-10 hover:text-gray-300 transition">&times;</button>
-    <button onclick="lbPrev()" id="lbBtnPrev" class="absolute left-4 top-1/2 -translate-y-1/2 text-white text-4xl font-bold z-10 hover:text-gray-300 transition">‹</button>
-    <button onclick="lbNext()" id="lbBtnNext" class="absolute right-4 top-1/2 -translate-y-1/2 text-white text-4xl font-bold z-10 hover:text-gray-300 transition">›</button>
+<div id="lightbox" class="fixed inset-0 z-[200] bg-black/80 hidden items-center justify-center">
+    <button type="button" id="btnCloseUnitLightbox" class="absolute top-4 right-4 text-white text-3xl font-bold z-10 hover:text-gray-300 transition">&times;</button>
+    <button type="button" id="lbBtnPrev" class="absolute left-4 top-1/2 -translate-y-1/2 text-white text-4xl font-bold z-10 hover:text-gray-300 transition">‹</button>
+    <button type="button" id="lbBtnNext" class="absolute right-4 top-1/2 -translate-y-1/2 text-white text-4xl font-bold z-10 hover:text-gray-300 transition">›</button>
     <img id="lbImg" src="" class="max-w-[90vw] max-h-[85vh] object-contain rounded-xl shadow-2xl" alt="">
 </div>
 

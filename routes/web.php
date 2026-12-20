@@ -10,167 +10,106 @@ Route::get('/', [LandingController::class, 'index'])->name('home');
 
 Route::get('/akomodasi', [LandingController::class, 'akomodasi'])->name('akomodasi.index');
 Route::get('/paket-corporate', [LandingController::class, 'corporate'])->name('akomodasi.corporate');
+Route::get('/privacy-policy', [LandingController::class, 'privacyPolicy'])->name('legal.privacy');
+Route::get('/terms-of-service', [LandingController::class, 'termsOfService'])->name('legal.terms');
 
-Route::get('/debug-session-set', function () {
-    session(['test_key' => 'Hello from session! ' . time()]);
-    return 'Session set. Now go to /debug-session-get';
-});
-
-Route::get('/debug-session-get', function () {
-    return 'Session value: ' . session('test_key', 'NOT SET') . ' | Driver: ' . config('session.driver');
-});
-
-Route::get('/debug-login', function () {
-    $user = \App\Models\User::first();
-    if (!$user) {
-        return 'No users in database. Please register first.';
-    }
-    Auth::login($user);
-    // Don't regenerate session here just to see if regenerate() is the culprit
-    return 'Logged in as ' . $user->email . '. Now go to /debug-check';
-});
-
-Route::get('/debug-check', function () {
-    if (Auth::check()) {
-        return 'LOGGED IN: ' . Auth::user()->email;
-    } else {
-        return 'NOT LOGGED IN. Session data: ' . json_encode(session()->all());
-    }
-});
-
-Route::get('/debug-email', function (\Illuminate\Http\Request $request) {
-    try {
-        $targetEmail = $request->query('to', config('mail.from.address'));
-        
-        // Buat dummy booking
-        $booking = \App\Models\Booking::first();
-        if (!$booking) {
-            return 'ERROR: Tidak ada data booking di database untuk dites.';
+Route::get('/sitemap.xml', function () {
+    $candidates = [
+        public_path('sitemap.xml'),
+        base_path('public/sitemap.xml'),
+        base_path('public_html/sitemap.xml'),
+    ];
+    foreach ($candidates as $path) {
+        if (file_exists($path)) {
+            return response(file_get_contents($path), 200, ['Content-Type' => 'application/xml; charset=utf-8']);
         }
-
-        // Generate dummy PDF content
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.invoice', ['booking' => $booking])->setPaper('a4', 'portrait');
-        $pdfContent = $pdf->output();
-
-        // Tes kirim email dengan attachment (persis seperti saat checkout)
-        \Illuminate\Support\Facades\Mail::to($targetEmail)->send(new \App\Mail\BookingSuccessMail($booking, $pdfContent));
-        
-        return 'SUCCESS: Email E-Ticket (dengan attachment PDF) berhasil dikirim via ' . config('mail.default') . ' ke ' . $targetEmail . '!<br>Cek inbox/spam Anda.';
-    } catch (\Exception $e) {
-        return 'ERROR: ' . $e->getMessage() . '<br><br>Trace:<br>' . nl2br($e->getTraceAsString());
     }
-});
+
+    $xml = '<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+    <url>
+        <loc>https://landeuhvillage.com/</loc>
+        <lastmod>2026-10-28</lastmod>
+        <changefreq>daily</changefreq>
+        <priority>1.0</priority>
+        <image:image>
+            <image:loc>https://landeuhvillage.com/images/akomodasi/carousel/a.webp</image:loc>
+            <image:title>Landeuh Village Riverside - Glamping &amp; Villa Tepi Sungai Bogor</image:title>
+            <image:caption>Suasana asri glamping dan kabin tepi sungai di Landeuh Village Riverside Bogor</image:caption>
+        </image:image>
+    </url>
+    <url>
+        <loc>https://landeuhvillage.com/akomodasi</loc>
+        <lastmod>2026-10-28</lastmod>
+        <changefreq>weekly</changefreq>
+        <priority>0.9</priority>
+        <image:image>
+            <image:loc>https://landeuhvillage.com/images/akomodasi/glamping_vip/c.webp</image:loc>
+            <image:title>Akomodasi Glamping dan Kabin Landeuh Village Riverside</image:title>
+        </image:image>
+    </url>
+    <url>
+        <loc>https://landeuhvillage.com/paket-corporate</loc>
+        <lastmod>2026-10-28</lastmod>
+        <changefreq>weekly</changefreq>
+        <priority>0.8</priority>
+        <image:image>
+            <image:loc>https://landeuhvillage.com/images/akomodasi/paket_corporate/a.webp</image:loc>
+            <image:title>Paket Gathering Kantor dan Outbound Landeuh Village Riverside</image:title>
+        </image:image>
+    </url>
+</urlset>';
+
+    return response($xml, 200, ['Content-Type' => 'application/xml; charset=utf-8']);
+})->withoutMiddleware([
+    \Illuminate\Cookie\Middleware\EncryptCookies::class,
+    \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
+    \Illuminate\Session\Middleware\StartSession::class,
+    \Illuminate\View\Middleware\ShareErrorsFromSession::class,
+    \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class,
+    \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class,
+]);
 
 Route::get('/pesanan', function () {
+    \App\Support\BookingPaymentSchema::ensureColumns();
     $bookings = [];
     if (Auth::check()) {
-        $bookings = \App\Models\Booking::where('pemesan_email', Auth::user()->email)
-            ->with(['accommodation', 'corporatePackage'])
-            ->orderBy('created_at', 'desc')
-            ->get();
+        $userEmail = trim(strtolower(Auth::user()->email ?? ''));
+        if ($userEmail !== '') {
+            $rawBookings = \App\Models\Booking::whereRaw('LOWER(TRIM(pemesan_email)) = ?', [$userEmail])
+                ->with(['accommodation', 'corporatePackage'])
+                ->orderBy('created_at', 'desc')
+                ->orderBy('id', 'desc')
+                ->get();
+            $bookings = \App\Models\Booking::sortByNewestOrder($rawBookings);
+        }
     }
     return view('pesanan.index', compact('bookings'));
 })->name('pesanan.index');
 
-Route::get('/reservasi/overview/{id}', function (Illuminate\Http\Request $request, $id) {
-    $isCorporate = $request->query('is_corporate') == '1';
-    
-    if ($isCorporate) {
-        $accommodation = \App\Models\CorporatePackage::findOrFail($id);
-    } else {
-        $accommodation = \App\Models\Accommodation::findOrFail($id);
-    }
-    
-    $checkinParam = $request->query('checkin');
-    $malam = intval($request->query('malam') ?? 1);
-    
-    try {
-        $checkInDate = $checkinParam ? \Carbon\Carbon::parse($checkinParam) : \Carbon\Carbon::now();
-    } catch (\Exception $e) {
-        $checkInDate = \Carbon\Carbon::now();
-    }
-    
-    $checkOutDate = $checkInDate->copy()->addDays($malam);
-    
-    // Calculate the maximum bookings on any single night in this range
-    $maxBookedCount = 0;
-    for ($d = $checkInDate->copy(); $d->lt($checkOutDate); $d->addDay()) {
-        $currentDate = $d->format('Y-m-d');
-        
-        $query = \App\Models\Booking::whereNotIn('status', ['failed', 'refunded'])
-            ->where(function($q) use ($currentDate) {
-                $q->where('check_in_date', '<=', $currentDate)
-                  ->where('check_out_date', '>', $currentDate);
-            });
-            
-        if ($isCorporate) {
-            $query->where('corporate_package_id', $id);
-        } else {
-            $query->where('accommodation_id', $id);
-        }
-        
-        $count = $query->count();
-            
-        if ($count > $maxBookedCount) {
-            $maxBookedCount = $count;
-        }
-    }
-    
-    $remainingSlots = max(0, $accommodation->slot - $maxBookedCount);
-    
-    // Fetch all DateSettings from database
-    $dateSettings = \App\Models\DateSetting::all();
-
-    return view('reservasi.overview', [
-        'id' => $id,
-        'accommodation' => $accommodation,
-        'dateSettings' => $dateSettings,
-        'remainingSlots' => $remainingSlots,
-        'totalSlots' => $accommodation->slot,
-        'isCorporate' => $isCorporate
-    ]);
-})->name('reservasi.overview');
+Route::get('/reservasi/overview/{id}', [ReservasiController::class, 'showOverview'])->name('reservasi.overview');
 
 Route::post('/reservasi/store', [ReservasiController::class, 'store'])->name('reservasi.store');
 Route::post('/reservasi/get-snap-token', [ReservasiController::class, 'getSnapToken'])->name('reservasi.snap-token');
 Route::post('/reservasi/update-status', [ReservasiController::class, 'updateStatus'])->name('reservasi.update-status');
+Route::post('/reservasi/check-payment-status', [ReservasiController::class, 'checkPaymentStatus'])->name('reservasi.check-payment-status');
+Route::post('/midtrans/notification', [ReservasiController::class, 'midtransNotification'])->name('midtrans.notification.web');
 Route::get('/invoice/{no_pesanan}/download', [ReservasiController::class, 'downloadInvoice'])->name('invoice.download');
 Route::post('/reservasi/reschedule', [ReservasiController::class, 'submitReschedule'])->name('reservasi.reschedule');
 Route::get('/reservasi/booked-dates/{id}', [ReservasiController::class, 'getBookedDates'])->name('reservasi.booked-dates');
+Route::get('/reservasi/realtime-availability', [ReservasiController::class, 'realtimeAvailability'])->name('reservasi.realtime-availability');
 
-Route::get('/reservasi/metode-pembayaran/{id}', function (Illuminate\Http\Request $request, $id) {
-    $booking = null;
-    $bookingNo = $request->query('booking_no') ?? $request->query('order_id');
-    if ($bookingNo) {
-        $booking = \App\Models\Booking::where('no_pesanan', $bookingNo)->with(['accommodation', 'corporatePackage'])->first();
-    }
-    return view('reservasi.metode', ['id' => $id, 'booking' => $booking]);
-})->name('reservasi.metode');
+Route::get('/reservasi/metode-pembayaran/{id}', [ReservasiController::class, 'showMetode'])->name('reservasi.metode');
 
-Route::get('/payment/virtual-account', function () {
-    return view('payment.virtual-account');
-})->name('payment.virtual-account');
+Route::get('/payment/virtual-account', fn (Illuminate\Http\Request $request) => app(ReservasiController::class)->showPaymentPage($request, 'virtual-account'))->name('payment.virtual-account');
+Route::get('/payment/atm', fn (Illuminate\Http\Request $request) => app(ReservasiController::class)->showPaymentPage($request, 'atm'))->name('payment.atm');
+Route::get('/payment/minimarket', fn (Illuminate\Http\Request $request) => app(ReservasiController::class)->showPaymentPage($request, 'minimarket'))->name('payment.minimarket');
+Route::get('/payment/qris', fn (Illuminate\Http\Request $request) => app(ReservasiController::class)->showPaymentPage($request, 'qris'))->name('payment.qris');
+Route::get('/payment/qris/download/{no_pesanan}', [ReservasiController::class, 'downloadQrisImage'])->name('payment.qris.download');
+Route::get('/payment/e-wallet', fn (Illuminate\Http\Request $request) => app(ReservasiController::class)->showPaymentPage($request, 'e-wallet'))->name('payment.e-wallet');
 
-Route::get('/payment/atm', function () {
-    return view('payment.atm');
-})->name('payment.atm');
-
-Route::get('/payment/minimarket', function () {
-    return view('payment.minimarket');
-})->name('payment.minimarket');
-
-Route::get('/payment/qris', function () {
-    return view('payment.qris');
-})->name('payment.qris');
-
-Route::get('/reservasi/konfirmasi', function (Illuminate\Http\Request $request) {
-    $booking = null;
-    $bookingNo = $request->query('booking_no') ?? $request->query('order_id');
-    if ($bookingNo) {
-        $booking = \App\Models\Booking::where('no_pesanan', $bookingNo)->with(['accommodation', 'corporatePackage'])->first();
-    }
-    return view('reservasi.konfirmasi', compact('booking'));
-})->name('reservasi.konfirmasi');
+Route::get('/reservasi/konfirmasi', [ReservasiController::class, 'showKonfirmasi'])->name('reservasi.konfirmasi');
 
 // ══════════════════════════════════════════════════════════════
 // USER AUTH
@@ -211,7 +150,7 @@ Route::post('/email/verification-notification', function (Illuminate\Http\Reques
 })->middleware(['auth', 'throttle:6,1'])->name('verification.send');
 
 // ══════════════════════════════════════════════════════════════
-// ADMIN — Frontend-only auth (sessionStorage)
+// ADMIN — Protected via server-side 'admin' middleware
 // ══════════════════════════════════════════════════════════════
 use App\Http\Controllers\Admin\UnitController;
 use App\Http\Controllers\Admin\PesananController;
@@ -238,132 +177,214 @@ Route::prefix('admin')->group(function () {
 
     Route::post('/register', [AuthController::class, 'adminRegister'])->name('admin.register.post');
 
-    Route::get('/dashboard', [UnitController::class, 'index'])->name('admin.dashboard');
+    Route::middleware('admin')->group(function () {
+        Route::get('/dashboard', [UnitController::class, 'index'])->name('admin.dashboard');
 
-    Route::get('/unit', [UnitController::class, 'index'])->name('admin.unit.index');
-    Route::post('/unit', [UnitController::class, 'store'])->name('admin.unit.store');
-    Route::put('/unit/{id}', [UnitController::class, 'update'])->name('admin.unit.update');
-    Route::delete('/unit/{id}', [UnitController::class, 'destroy'])->name('admin.unit.destroy');
+        Route::get('/unit', [UnitController::class, 'index'])->name('admin.unit.index');
+        Route::post('/unit', [UnitController::class, 'store'])->name('admin.unit.store');
+        Route::put('/unit/{id}', [UnitController::class, 'update'])->name('admin.unit.update');
+        Route::delete('/unit/{id}', [UnitController::class, 'destroy'])->name('admin.unit.destroy');
 
-    Route::get('/pesanan', [PesananController::class, 'index'])->name('admin.pesanan.index');
+        Route::get('/pesanan', [PesananController::class, 'index'])->name('admin.pesanan.index');
 
-    Route::get('/reschedule', function () {
-        // Fetch bookings that are related to reschedule (pending, rescheduled, or rejected)
-        $bookings = \App\Models\Booking::with(['accommodation', 'corporatePackage'])
-            ->whereIn('status', ['reschedule_pending', 'rescheduled', 'reschedule_rejected'])
-            ->orderBy('updated_at', 'desc')
-            ->get();
+        Route::get('/reschedule', function () {
+            \App\Support\BookingPaymentSchema::ensureColumns();
+            // Fetch bookings that are related to reschedule (pending, rescheduled, or rejected)
+            $bookings = \App\Models\Booking::with(['accommodation', 'corporatePackage'])
+                ->whereIn('status', ['reschedule_pending', 'rescheduled', 'reschedule_rejected'])
+                ->orderBy('updated_at', 'desc')
+                ->orderBy('check_in_date', 'asc')
+                ->orderBy('id', 'asc')
+                ->get();
+                
+            $formattedBookings = $bookings->map(function ($booking) {
+                $statusMap = [
+                    'reschedule_pending' => 'pending',
+                    'rescheduled' => 'accepted',
+                    'reschedule_rejected' => 'rejected'
+                ];
+
+                $isCorporate = !is_null($booking->corporate_package_id);
+                if ($isCorporate && $booking->corporatePackage) {
+                    $paxVal = !empty($booking->jumlah_pax) ? $booking->jumlah_pax : $booking->corporatePackage->max_orang;
+                    $akomodasiLabel = $booking->corporatePackage->judul;
+                    $akomodasiCap   = '(' . $paxVal . ' pax)';
+                } elseif ($booking->accommodation) {
+                    $akomodasiLabel = $booking->accommodation->judul;
+                    $akomodasiCap   = '(' . $booking->accommodation->max_orang . ' pax)';
+                } else {
+                    $akomodasiLabel = '—';
+                    $akomodasiCap   = '';
+                }
+
+                return [
+                    'id' => $booking->id,
+                    'noPesanan' => $booking->no_pesanan,
+                    'pemesanNama' => $booking->pemesan_nama,
+                    'pemesanTelp' => $booking->pemesan_telp,
+                    'pemesanEmail' => $booking->pemesan_email,
+                    'namaTamu' => $booking->nama_tamu,
+                    'akomodasi' => $akomodasiLabel,
+                    'akomodasiCap' => $akomodasiCap,
+                    'malam' => $booking->malam,
+                    'tanggalDipesan' => $booking->created_at->locale('id')->isoFormat('D MMM YYYY'),
+                    'checkin' => $booking->check_in_date->locale('id')->isoFormat('ddd, D MMM YYYY'),
+                    'checkout' => $booking->check_out_date->locale('id')->isoFormat('ddd, D MMM YYYY'),
+                    'scheduleSummary' => $booking->isContiguousSchedule() ? null : $booking->formattedNightsSummary(),
+                    'rescheduleCheckin' => $booking->reschedule_check_in ? $booking->reschedule_check_in->locale('id')->isoFormat('ddd, D MMM YYYY') : '-',
+                    'rescheduleCheckout' => $booking->reschedule_check_out ? $booking->reschedule_check_out->locale('id')->isoFormat('ddd, D MMM YYYY') : '-',
+                    'rescheduleSummary' => !empty($booking->reschedule_dates) ? $booking->formattedNightsSummary(true) : null,
+                    'total' => $booking->total,
+                    'metode' => $booking->metode_pembayaran,
+                    'status' => $statusMap[$booking->status] ?? 'pending',
+                    'tanggalAjuan' => $booking->updated_at->locale('id')->isoFormat('D MMM YYYY'),
+                    'isCorporate' => $isCorporate,
+                ];
+            });
             
-        $formattedBookings = $bookings->map(function ($booking) {
-            $statusMap = [
-                'reschedule_pending' => 'pending',
-                'rescheduled' => 'accepted',
-                'reschedule_rejected' => 'rejected'
-            ];
+            return view('admin.pesanan.reschedule', compact('formattedBookings'));
+        })->name('admin.reschedule.index');
 
-            $isCorporate = !is_null($booking->corporate_package_id);
-            if ($isCorporate && $booking->corporatePackage) {
-                $paxVal = !empty($booking->jumlah_pax) ? $booking->jumlah_pax : $booking->corporatePackage->max_orang;
-                $akomodasiLabel = $booking->corporatePackage->judul;
-                $akomodasiCap   = '(' . $paxVal . ' pax)';
-            } elseif ($booking->accommodation) {
-                $akomodasiLabel = $booking->accommodation->judul;
-                $akomodasiCap   = '(' . $booking->accommodation->max_orang . ' pax)';
-            } else {
-                $akomodasiLabel = '—';
-                $akomodasiCap   = '';
+        Route::get('/pelanggan', [PelangganController::class, 'index'])->name('admin.pelanggan.index');
+        Route::put('/pelanggan/{id}', [PelangganController::class, 'update'])->name('admin.pelanggan.update');
+        Route::delete('/pelanggan/{id}', [PelangganController::class, 'destroy'])->name('admin.pelanggan.destroy');
+
+        Route::get('/corporate', [App\Http\Controllers\Admin\CorporatePackageController::class, 'index'])->name('admin.corporate.index');
+        Route::post('/corporate', [App\Http\Controllers\Admin\CorporatePackageController::class, 'store'])->name('admin.corporate.store');
+        Route::put('/corporate/{id}', [App\Http\Controllers\Admin\CorporatePackageController::class, 'update'])->name('admin.corporate.update');
+        Route::delete('/corporate/{id}', [App\Http\Controllers\Admin\CorporatePackageController::class, 'destroy'])->name('admin.corporate.destroy');
+
+        Route::get('/tanggal', [App\Http\Controllers\Admin\TanggalController::class, 'index'])->name('admin.tanggal.index');
+        Route::post('/tanggal', [App\Http\Controllers\Admin\TanggalController::class, 'updateAll'])->name('admin.tanggal.updateAll');
+        Route::post('/tanggal/check-conflicts', [App\Http\Controllers\Admin\TanggalController::class, 'checkConflicts'])->name('admin.tanggal.checkConflicts');
+        Route::post('/pesanan/force-reschedule', [App\Http\Controllers\Admin\PesananController::class, 'forceReschedule'])->name('admin.pesanan.force-reschedule');
+        Route::delete('/pesanan/{id}', [PesananController::class, 'destroy'])->name('admin.pesanan.destroy');
+        Route::post('/pesanan/log-cetak', [PesananController::class, 'logPrintPdf'])->name('admin.pesanan.logPrintPdf');
+        Route::post('/unit/blocked-dates', [App\Http\Controllers\Admin\UnitController::class, 'updateBlockedDates'])->name('admin.unit.blocked-dates');
+        Route::post('/corporate/blocked-dates', [App\Http\Controllers\Admin\CorporatePackageController::class, 'updateBlockedDates'])->name('admin.corporate.blocked-dates');
+
+        // API endpoint for notifications (AJAX Polling)
+        Route::get('/api/notifications', function () {
+            if (!Auth::guard('admin')->check()) {
+                return response()->json([], 401);
             }
 
-            return [
-                'id' => $booking->id,
-                'noPesanan' => $booking->no_pesanan,
-                'pemesanNama' => $booking->pemesan_nama,
-                'pemesanTelp' => $booking->pemesan_telp,
-                'pemesanEmail' => $booking->pemesan_email,
-                'namaTamu' => $booking->nama_tamu,
-                'akomodasi' => $akomodasiLabel,
-                'akomodasiCap' => $akomodasiCap,
-                'malam' => $booking->malam,
-                'tanggalDipesan' => $booking->created_at->locale('id')->isoFormat('D MMM YYYY'),
-                'checkin' => $booking->check_in_date->locale('id')->isoFormat('ddd, D MMM YYYY'),
-                'checkout' => $booking->check_out_date->locale('id')->isoFormat('ddd, D MMM YYYY'),
-                'rescheduleCheckin' => $booking->reschedule_check_in ? $booking->reschedule_check_in->locale('id')->isoFormat('ddd, D MMM YYYY') : '-',
-                'rescheduleCheckout' => $booking->reschedule_check_out ? $booking->reschedule_check_out->locale('id')->isoFormat('ddd, D MMM YYYY') : '-',
-                'total' => $booking->total,
-                'metode' => $booking->metode_pembayaran,
-                'status' => $statusMap[$booking->status] ?? 'pending',
-                'tanggalAjuan' => $booking->updated_at->locale('id')->isoFormat('D MMM YYYY'),
-                'isCorporate' => $isCorporate,
-            ];
-        });
-        
-        return view('admin.pesanan.reschedule', compact('formattedBookings'));
-    })->name('admin.reschedule.index');
+            $recentBookings = \App\Models\Booking::with(['accommodation', 'corporatePackage'])
+                ->where(function($query) {
+                    $query->where(function($q) {
+                        $q->where('status', 'success')
+                          ->where('created_at', '>=', now()->subDays(5));
+                    })->orWhere(function($q) {
+                        $q->where('status', 'reschedule_pending')
+                          ->where('updated_at', '>=', now()->subDays(5));
+                    });
+                })
+                ->get();
 
-    Route::get('/pelanggan', [PelangganController::class, 'index'])->name('admin.pelanggan.index');
-    Route::put('/pelanggan/{id}', [PelangganController::class, 'update'])->name('admin.pelanggan.update');
-    Route::delete('/pelanggan/{id}', [PelangganController::class, 'destroy'])->name('admin.pelanggan.destroy');
-
-    Route::get('/corporate', [App\Http\Controllers\Admin\CorporatePackageController::class, 'index'])->name('admin.corporate.index');
-    Route::post('/corporate', [App\Http\Controllers\Admin\CorporatePackageController::class, 'store'])->name('admin.corporate.store');
-    Route::put('/corporate/{id}', [App\Http\Controllers\Admin\CorporatePackageController::class, 'update'])->name('admin.corporate.update');
-    Route::delete('/corporate/{id}', [App\Http\Controllers\Admin\CorporatePackageController::class, 'destroy'])->name('admin.corporate.destroy');
-
-    Route::get('/tanggal', [App\Http\Controllers\Admin\TanggalController::class, 'index'])->name('admin.tanggal.index');
-    Route::post('/tanggal', [App\Http\Controllers\Admin\TanggalController::class, 'updateAll'])->name('admin.tanggal.updateAll');
-    Route::post('/tanggal/check-conflicts', [App\Http\Controllers\Admin\TanggalController::class, 'checkConflicts'])->name('admin.tanggal.checkConflicts');
-    Route::post('/pesanan/force-reschedule', [App\Http\Controllers\Admin\PesananController::class, 'forceReschedule'])->name('admin.pesanan.force-reschedule');
-    Route::post('/unit/blocked-dates', [App\Http\Controllers\Admin\UnitController::class, 'updateBlockedDates'])->name('admin.unit.blocked-dates');
-    Route::post('/corporate/blocked-dates', [App\Http\Controllers\Admin\CorporatePackageController::class, 'updateBlockedDates'])->name('admin.corporate.blocked-dates');
-
-    // API endpoint for notifications (AJAX Polling)
-    Route::get('/api/notifications', function () {
-        if (!Auth::guard('admin')->check()) {
-            return response()->json([], 401);
-        }
-
-        $recentBookings = \App\Models\Booking::with('accommodation')
-            ->where(function($query) {
-                $query->where(function($q) {
-                    $q->where('status', 'success')
-                      ->where('created_at', '>=', now()->subDays(5));
-                })->orWhere(function($q) {
-                    $q->where('status', 'reschedule_pending')
-                      ->where('updated_at', '>=', now()->subDays(5));
-                });
-            })
-            ->get();
-
-        $notifications = $recentBookings->map(function ($booking) {
-            $type = $booking->status === 'reschedule_pending' ? 'reschedule' : 'order';
-            $title = $booking->status === 'reschedule_pending' ? 'Pengajuan Reschedule' : 'Pesanan Baru Masuk';
-            
-            $accTitle = $booking->accommodation ? $booking->accommodation->judul : 'Akomodasi';
-            $desc = $booking->status === 'reschedule_pending'
-                ? "{$booking->pemesan_nama} mengajukan reschedule pesanan #{$booking->no_pesanan}."
-                : "{$booking->pemesan_nama} memesan {$accTitle} untuk {$booking->malam} malam.";
+            $notifications = $recentBookings->map(function ($booking) {
+                $type = $booking->status === 'reschedule_pending' ? 'reschedule' : 'order';
+                $title = $booking->status === 'reschedule_pending' ? 'Pengajuan Reschedule' : 'Pesanan Baru Masuk';
                 
-            $timeStr = $booking->status === 'reschedule_pending'
-                ? $booking->updated_at->diffForHumans()
-                : $booking->created_at->diffForHumans();
+                $accTitle = $booking->accommodation
+                    ? $booking->accommodation->judul
+                    : ($booking->corporatePackage ? $booking->corporatePackage->judul : 'Akomodasi');
+                $desc = $booking->status === 'reschedule_pending'
+                    ? "{$booking->pemesan_nama} mengajukan reschedule pesanan #{$booking->no_pesanan}."
+                    : "{$booking->pemesan_nama} memesan {$accTitle} untuk {$booking->malam} malam.";
+                    
+                $timeStr = $booking->status === 'reschedule_pending'
+                    ? $booking->updated_at->diffForHumans()
+                    : $booking->created_at->diffForHumans();
 
-            return [
-                'type' => $type,
-                'title' => $title,
-                'desc' => $desc,
-                'time' => $timeStr,
-                'read' => false,
-                'noPesanan' => $booking->no_pesanan,
-                'active_time' => $booking->status === 'reschedule_pending' 
-                    ? $booking->updated_at->toIso8601String() 
-                    : $booking->created_at->toIso8601String(),
-            ];
-        });
+                return [
+                    'type' => $type,
+                    'title' => $title,
+                    'desc' => $desc,
+                    'time' => $timeStr,
+                    'read' => false,
+                    'noPesanan' => $booking->no_pesanan,
+                    'active_time' => $booking->status === 'reschedule_pending' 
+                        ? $booking->updated_at->toIso8601String() 
+                        : $booking->created_at->toIso8601String(),
+                ];
+            });
 
-        $sortedNotifications = $notifications->sortByDesc('active_time')->values()->take(10)->toArray();
+            $sortedNotifications = $notifications->sortByDesc('active_time')->values()->take(10)->toArray();
 
-        return response()->json($sortedNotifications);
-    })->name('admin.api.notifications');
+            return response()->json($sortedNotifications);
+        })->name('admin.api.notifications');
+
+        // Web Push API endpoints (PWA Push Notification untuk HP & Desktop Admin)
+        Route::get('/api/push/vapid-key', function () {
+            if (!Auth::guard('admin')->check() || (Auth::guard('admin')->user()->role ?? null) !== 'admin') {
+                return response()->json(['error' => 'Unauthorized'], 401);
+            }
+
+            $publicKey = \App\Services\WebPushService::getPublicKey();
+            if (!$publicKey) {
+                return response()->json(['error' => 'VAPID key tidak tersedia di server.'], 500);
+            }
+
+            return response()->json(['publicKey' => $publicKey]);
+        })->name('admin.api.push.vapid');
+
+        Route::post('/api/push/subscribe', function (\Illuminate\Http\Request $request) {
+            if (!Auth::guard('admin')->check() || (Auth::guard('admin')->user()->role ?? null) !== 'admin') {
+                return response()->json(['error' => 'Unauthorized'], 401);
+            }
+
+            $validated = $request->validate([
+                'endpoint' => ['required', 'url', 'max:2000'],
+                'keys.p256dh' => ['required', 'string', 'max:255'],
+                'keys.auth' => ['required', 'string', 'max:255'],
+                'contentEncoding' => ['nullable', 'string', 'max:32'],
+            ]);
+
+            $saved = \App\Services\WebPushService::saveSubscription(
+                Auth::guard('admin')->id(),
+                $validated,
+                $request->userAgent()
+            );
+
+            if (!$saved) {
+                return response()->json(['success' => false, 'message' => 'Data subscription push tidak valid.'], 422);
+            }
+
+            return response()->json(['success' => true]);
+        })->name('admin.api.push.subscribe');
+
+        Route::post('/api/push/unsubscribe', function (\Illuminate\Http\Request $request) {
+            if (!Auth::guard('admin')->check() || (Auth::guard('admin')->user()->role ?? null) !== 'admin') {
+                return response()->json(['error' => 'Unauthorized'], 401);
+            }
+
+            $validated = $request->validate([
+                'endpoint' => ['required', 'url', 'max:2000'],
+            ]);
+
+            \App\Services\WebPushService::removeSubscription($validated['endpoint']);
+
+            return response()->json(['success' => true]);
+        })->name('admin.api.push.unsubscribe');
+
+        Route::post('/api/push/test', function () {
+            if (!Auth::guard('admin')->check() || (Auth::guard('admin')->user()->role ?? null) !== 'admin') {
+                return response()->json(['error' => 'Unauthorized'], 401);
+            }
+
+            $result = \App\Services\WebPushService::sendToAdmins(
+                'Tes Notifikasi Push Admin',
+                'Notifikasi HP & Desktop untuk admin Landeuh Village sudah aktif.',
+                '/admin/pesanan',
+                'landeuh-test-' . now()->timestamp
+            );
+
+            return response()->json([
+                'success' => $result['sent'] > 0,
+                'summary' => $result,
+            ]);
+        })->name('admin.api.push.test');
+    });
 });
 
 // ══════════════════════════════════════════════════════════════
@@ -376,9 +397,19 @@ Route::prefix('superadmin')->group(function () {
 
     Route::middleware('superadmin')->group(function () {
         Route::get('/dashboard', [\App\Http\Controllers\Superadmin\SuperadminController::class, 'dashboard'])->name('superadmin.dashboard');
+        Route::get('/admins/{id}/logs', [\App\Http\Controllers\Superadmin\SuperadminController::class, 'logs'])->name('superadmin.admins.logs');
         Route::post('/admins/{id}/approve', [\App\Http\Controllers\Superadmin\SuperadminController::class, 'approve'])->name('superadmin.admins.approve');
         Route::post('/admins/{id}/reject', [\App\Http\Controllers\Superadmin\SuperadminController::class, 'reject'])->name('superadmin.admins.reject');
         Route::delete('/admins/{id}', [\App\Http\Controllers\Superadmin\SuperadminController::class, 'destroy'])->name('superadmin.admins.destroy');
     });
 });
+
+// ─── [NONAKTIF] WhatsApp Webhook (Meta Cloud API) - Diarsipkan ──────
+// Dinonaktifkan karena beralih ke provider Fonnte (webhook aktif di /api/webhook/fonnte)
+// Route::get('/api/webhook/whatsapp', [\App\Http\Controllers\WhatsAppWebhookController::class, 'verify']);
+// Route::post('/api/webhook/whatsapp', [\App\Http\Controllers\WhatsAppWebhookController::class, 'handle'])
+//     ->withoutMiddleware([
+//         \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class,
+//         \Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class,
+//     ]);
 

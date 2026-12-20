@@ -48,9 +48,26 @@ return [
     'midtrans' => [
         'server_key' => env('MIDTRANS_SERVER_KEY'),
         'client_key' => env('MIDTRANS_CLIENT_KEY'),
+        'signature_key' => env('MIDTRANS_SIGNATURE_KEY'),
         'is_production' => env('MIDTRANS_IS_PRODUCTION', false),
         'is_sanitized' => env('MIDTRANS_IS_SANITIZED', true),
         'is_3ds' => env('MIDTRANS_IS_3DS', true),
+    ],
+
+    'fonnte' => [
+        'token' => env('FONNTE_TOKEN'),
+    ],
+
+    'whatsapp' => [
+        'provider' => env('WA_PROVIDER', 'fonnte'),
+        'sender' => env('WA_SENDER_NUMBER', '6285692811221'),
+        'admin' => env('WA_ADMIN_NUMBER', '085779012797'),
+        'autoreply_enabled' => env('WA_NOREPLY_AUTO_REPLY_ENABLED', true),
+        'autoreply_cooldown_minutes' => env('WA_AUTOREPLY_COOLDOWN_MINUTES', 60),
+    ],
+
+    'cloudinary' => [
+        'url' => env('CLOUDINARY_URL'),
     ],
 
 ];

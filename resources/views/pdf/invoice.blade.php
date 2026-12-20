@@ -2,10 +2,21 @@
 <html>
 <head>
     <meta charset="utf-8">
-    <title>Invoice Reservasi - {{ $booking->no_pesanan }}</title>
+    <title>E-Invoice Reservasi - {{ $booking->no_pesanan }}</title>
     <style>
+        @page {
+            /* MARGIN HALAMAN PDF (Berlaku untuk SEMUA halaman: halaman 1, halaman 2, dst) */
+            margin-top: 60px;       /* Jarak atas kertas — ubah nilai ini jika ingin margin atas hal 2 lebih besar/kecil */
+            margin-bottom: 35px;    /* Jarak bawah kertas */
+            margin-left: 45px;      /* Jarak kiri kertas */
+            margin-right: 50px;     /* Jarak kanan kertas */
+        }
+
+        /* Seluruh elemen PDF menggunakan Sans-Serif standar (Helvetica / Arial) */
+        *, body, table, td, th, div, span, p, h1, h2, h3, h4 {
+            font-family: Helvetica, Arial, sans-serif;
+        }
         body {
-            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
             background: #ffffff;
             color: #333;
             margin: 0;
@@ -13,10 +24,24 @@
             font-size: 12px;
         }
         .container {
-            max-width: 700px;
+            width: 100%;
             margin: 0 auto;
-            padding: 25px 40px;
+            padding: 0 5px;
         }
+        /* INVOICE MAIN TITLE (CENTER) */
+        .invoice-main-title {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .invoice-main-title h1 {
+            margin: 0;
+            font-size: 20px;
+            color: #3a523a;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            font-weight: 800;
+        }
+
         /* HEADER */
         .header {
             width: 100%;
@@ -31,27 +56,70 @@
             width: 90px;
             height: auto;
         }
-        .invoice-title {
+        .invoice-meta {
             text-align: right;
             vertical-align: middle;
         }
-        .invoice-title h1 {
-            margin: 0;
+        .invoice-meta .no-pesanan {
             font-size: 18px;
-            color: #3a523a;
-            letter-spacing: 1px;
-            text-transform: uppercase;
+            font-weight: bold;
+            color: #111;
+            letter-spacing: 0.3px;
         }
-        .invoice-title .no-pesanan {
-            font-size: 12px;
-            color: #555;
+        .invoice-meta .no-pesanan strong {
+            font-weight: 900;
+            color: #111;
+        }
+        .invoice-meta .unit-pax {
+            font-size: 13px;
             margin-top: 5px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        /* BREAKDOWN HARGA TANGGAL (SEPERTI SS2) */
+        .breakdown-box {
+            margin-top: 8px;
+            margin-bottom: 4px;
+            padding-left: 10px;
+            border-left: 2.5px solid #2e7d32;
+            font-family: Helvetica, Arial, sans-serif;
+        }
+        .breakdown-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: Helvetica, Arial, sans-serif;
+        }
+        .breakdown-table td {
+            padding: 2.5px 0 !important;
+            border: none !important;
+            font-size: 11px;
+            vertical-align: middle;
+            font-family: Helvetica, Arial, sans-serif;
+        }
+        .breakdown-date {
+            color: #333;
+            font-weight: 500;
+            display: inline-block;
+            min-width: 85px;
+            font-family: Helvetica, Arial, sans-serif;
+        }
+        .breakdown-label {
+            font-weight: bold;
+            font-size: 10.5px;
+            margin-left: 8px;
+            font-family: Helvetica, Arial, sans-serif;
+        }
+        .breakdown-price {
+            text-align: right;
+            font-weight: bold;
+            color: #333;
+            font-family: Helvetica, Arial, sans-serif;
         }
 
         /* CARD RENCANA MENGINAP */
         .card {
             background: #f8f6f0;
-            border-radius: 8px;
             margin-bottom: 25px;
             padding: 20px;
         }
@@ -150,7 +218,7 @@
         }
         .payment-total-amount {
             font-weight: bold;
-            color: #3a523a;
+            color: #a31616ff;
             text-align: right;
             font-size: 16px;
         }
@@ -184,7 +252,7 @@
             font-size: 14px;
             font-weight: bold;
             /* Untuk mengganti warna nama Aldi, ubah hex color di bawah ini */
-            color: #d32f2f; 
+            color: #000000ff; 
         }
         .signature-title {
             font-size: 11px;
@@ -232,8 +300,10 @@
         $total_kamar = $booking->total - $total_anak - $total_dewasa;
         
         // Format Rupiah
-        function rp($angka) {
-            return 'IDR ' . number_format($angka, 0, ',', '.');
+        if (!function_exists('rp')) {
+            function rp($angka) {
+                return 'IDR ' . number_format($angka, 0, ',', '.');
+            }
         }
         
         // Format Tanggal
@@ -246,25 +316,108 @@
         $judul = $unit ? $unit->judul : 'Akomodasi';
         $maxOrang = ($isCorporate && !empty($booking->jumlah_pax)) ? $booking->jumlah_pax : ($unit ? $unit->max_orang : '-');
         $slot = $isCorporate ? ($unit->slot ?? 1) : 1;
+
+        // Ambil data DateSetting untuk breakdown malam
+        $dateSettings = \App\Models\DateSetting::all();
+        $daysIndo = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jum\'at', 'Sabtu'];
+        $weekdaySetting = $dateSettings->firstWhere('type', 'weekday');
+        $weekendSetting = $dateSettings->firstWhere('type', 'weekend');
+        $highseasonSettings = $dateSettings->where('type', 'highseason');
+
+        $weekdayDates = $weekdaySetting && $weekdaySetting->dates ? array_map('trim', explode(',', $weekdaySetting->dates)) : [];
+        $weekendDates = $weekendSetting && $weekendSetting->dates ? array_map('trim', explode(',', $weekendSetting->dates)) : [];
+        $highseasonDates = [];
+        foreach ($highseasonSettings as $hs) {
+            if ($hs->dates) {
+                foreach (explode(',', $hs->dates) as $dStr) {
+                    $trimmed = trim($dStr);
+                    if ($trimmed && !in_array($trimmed, $highseasonDates)) {
+                        $highseasonDates[] = $trimmed;
+                    }
+                }
+            }
+        }
+
+        $nightsBreakdown = [];
+        $nightDatesList = $booking->nightDates();
+        if (empty($nightDatesList)) {
+            $nightDatesList = \App\Support\ReservationAvailability::expandNightRange(
+                \Carbon\Carbon::parse($booking->check_in_date),
+                \Carbon\Carbon::parse($booking->check_out_date)
+            );
+        }
+        $isNonContiguous = !$booking->isContiguousSchedule();
+        $hargaWeekday = $unit ? floatval($unit->harga_weekday) : 0;
+        $hargaWeekend = $unit ? floatval($unit->harga_weekend) : 0;
+        $hargaHighseason = $unit ? floatval($unit->harga_highseason) : 0;
+
+        foreach ($nightDatesList as $nightYmd) {
+            $currentDate = \Carbon\Carbon::parse($nightYmd);
+            $dateStr = $currentDate->format('Y-m-d');
+            $dayName = $daysIndo[$currentDate->dayOfWeek];
+            
+            $price = $hargaWeekday;
+            $typeLabel = 'Weekday';
+            $color = '#ea580c'; // Orange
+
+            if (in_array($dateStr, $highseasonDates)) {
+                $price = $hargaHighseason;
+                $typeLabel = 'Highseason';
+                $color = '#dc2626'; // Merah
+            } elseif (in_array($dateStr, $weekendDates) || in_array($dayName, $weekendDates)) {
+                $price = $hargaWeekend;
+                $typeLabel = 'Weekend';
+                $color = '#2563eb'; // Biru
+            } elseif (in_array($dateStr, $weekdayDates) || in_array($dayName, $weekdayDates)) {
+                $price = $hargaWeekday;
+                $typeLabel = 'Weekday';
+                $color = '#ea580c';
+            } else {
+                if ($currentDate->dayOfWeek === 5 || $currentDate->dayOfWeek === 6) {
+                    $price = $hargaWeekend;
+                    $typeLabel = 'Weekend';
+                    $color = '#2563eb';
+                } else {
+                    $price = $hargaWeekday;
+                    $typeLabel = 'Weekday';
+                    $color = '#ea580c';
+                }
+            }
+
+            if ($isCorporate && !empty($booking->jumlah_pax)) {
+                $price = $price * $booking->jumlah_pax;
+            }
+
+            $nightsBreakdown[] = [
+                'date_formatted' => $currentDate->locale('id')->isoFormat('D MMMM'),
+                'label' => $typeLabel,
+                'color' => $color,
+                'price' => $price
+            ];
+        }
     ?>
 
     <div class="container">
         
+        <!-- JUDUL ATAS CENTER -->
+        <div class="invoice-main-title">
+            <h1>E-INVOICE RESERVASI</h1>
+        </div>
+
         <!-- HEADER -->
         <div class="header">
             <table>
                 <tr>
-                    <td style="width: 50%;">
+                    <td style="width: 50%; vertical-align: middle;">
                         @if($logoSrc)
                             <img src="{{ $logoSrc }}" class="logo" alt="Landeuh Logo">
                         @else
                             <h2 style="color:#3a523a; margin:0;">LANDEUH VILLAGE</h2>
                         @endif
                     </td>
-                    <td class="invoice-title">
-                        <h1>Invoice RESERVASI</h1>
+                    <td class="invoice-meta">
                         <div class="no-pesanan">No. Pemesanan: <strong>{{ $booking->no_pesanan }}</strong></div>
-                        <div style="font-size: 13px; margin-top: 5px; font-weight: bold; color: #333;">
+                        <div class="unit-pax">
                             {{ $judul }} ({{ $maxOrang }} Pax)
                         </div>
                     </td>
@@ -296,6 +449,13 @@
                         <div class="schedule-time">Hingga 12:00</div>
                     </td>
                 </tr>
+                @if($isNonContiguous)
+                <tr>
+                    <td colspan="3" style="padding-top: 10px; font-size: 11px; color: #555; border-top: 1px dashed #d6cfc2;">
+                        <strong>Malam Menginap Terpilih:</strong> {{ $booking->formattedNightsSummary() }}
+                    </td>
+                </tr>
+                @endif
             </table>
         </div>
 
@@ -326,11 +486,38 @@
             <table class="payment-box">
                 <!-- Harga Kamar Dasar -->
                 <tr>
-                    <td>
-                        <div class="payment-title">{{ $judul }} ({{ $maxOrang }} Pax)</div>
-                        <div class="payment-desc">{{ $slot }} Unit &times; {{ $malam }} Malam</div>
+                    <td colspan="2" style="padding-bottom: 10px;">
+                        <table style="width: 100%; border-collapse: collapse;">
+                            <tr>
+                                <td style="vertical-align: top; border: none; padding: 0;">
+                                    <div class="payment-title">{{ $judul }} ({{ $maxOrang }} Pax)</div>
+                                    <div class="payment-desc">{{ $slot }} Unit &times; {{ $malam }} Malam</div>
+                                </td>
+                                <td class="payment-amount" style="vertical-align: top; text-align: right; border: none; padding: 0;">
+                                    {{ rp($total_kamar) }}
+                                </td>
+                            </tr>
+                        </table>
+
+                        <!-- Breakdown Tanggal Booking (seperti SS2) -->
+                        @if(!empty($nightsBreakdown))
+                        <div class="breakdown-box">
+                            <table class="breakdown-table">
+                                @foreach($nightsBreakdown as $night)
+                                <tr>
+                                    <td>
+                                        <span class="breakdown-date">{{ $night['date_formatted'] }}</span>
+                                        <span class="breakdown-label" style="color: {{ $night['color'] }};">{{ $night['label'] }}</span>
+                                    </td>
+                                    <td class="breakdown-price">
+                                        {{ rp($night['price']) }}
+                                    </td>
+                                </tr>
+                                @endforeach
+                            </table>
+                        </div>
+                        @endif
                     </td>
-                    <td class="payment-amount">{{ rp($total_kamar) }}</td>
                 </tr>
 
                 <!-- Tambahan Anak -->
@@ -411,7 +598,7 @@
                             <div style="height: 80px;"></div> <!-- Spacer if no signature image -->
                         @endif
 
-                        <div class="signature-name">Aldi</div>
+                        <div class="signature-name">Ovy Resiyana</div>
                         <div class="signature-title">Owner Landeuh Village</div>
                     </td>
                 </tr>
@@ -419,7 +606,7 @@
         </div>
         
         <!-- FOOTER ADDRESS BLOCK -->
-        <div style="background: #f1e5cc; padding: 15px; text-align: center; color: #555; font-size: 11px; margin-top: 40px; border-radius: 6px;">
+        <div style="background: #f1e5cc; padding: 15px; text-align: center; color: #555; font-size: 11px; margin-top: 40px">
             <strong style="color: #3a523a; font-size: 12px;">Landeuh Village Riverside</strong><br>
             <div style="margin-top: 4px; line-height: 1.5;">
                 Kp. Wangun Landeuh, Karang Tengah, Kec. Babakan Madang, Kabupaten Bogor<br>

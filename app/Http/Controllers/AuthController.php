@@ -3,18 +3,56 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Support\HostingerEnv;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Socialite\Facades\Socialite;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Support\Str;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\ResetPasswordMail;
 
 class AuthController extends Controller
 {
+    /**
+     * Validate redirect targets so OAuth callbacks only return to safe relative paths.
+     */
+    private function sanitizeRedirectPath(?string $target): string
+    {
+        if (!is_string($target)) {
+            return '/';
+        }
+
+        $trimmed = trim($target);
+        if ($trimmed === '' || preg_match('/[\r\n\x00-\x1f\x7f\\\\]/', $trimmed)) {
+            return '/';
+        }
+
+        // Convert same-origin absolute URL into a relative path before validation.
+        if (preg_match('#^https?://#i', $trimmed)) {
+            $parsed = parse_url($trimmed);
+            $appHost = parse_url((string) config('app.url'), PHP_URL_HOST);
+            $requestHost = request()?->getHost();
+            $host = $parsed['host'] ?? '';
+
+            if ($host === '' || (!hash_equals((string) $appHost, $host) && !hash_equals((string) $requestHost, $host))) {
+                return '/';
+            }
+
+            $path = $parsed['path'] ?? '/';
+            $query = isset($parsed['query']) ? '?' . $parsed['query'] : '';
+            $trimmed = $path . $query;
+        }
+
+        if (!str_starts_with($trimmed, '/') || str_starts_with($trimmed, '//')) {
+            return '/';
+        }
+
+        return $trimmed;
+    }
     public function register(Request $request)
     {
         $request->validate([
@@ -36,6 +74,7 @@ class AuthController extends Controller
         $user->save();
 
         Auth::login($user);
+        $request->session()->regenerate();
 
         return response()->json(['message' => 'Registration successful', 'user' => $user], 201);
     }
@@ -48,6 +87,7 @@ class AuthController extends Controller
         ]);
 
         if (Auth::attempt($credentials)) {
+            $request->session()->regenerate();
             return response()->json(['message' => 'Login successful', 'user' => Auth::user()], 200);
         }
 
@@ -75,43 +115,57 @@ class AuthController extends Controller
         if (Auth::guard('admin')->attempt($credentials)) {
             $user = Auth::guard('admin')->user();
 
-            // Cek jika superadmin
+            // Tolak jika akun Superadmin mencoba login di form login admin
             if ($user->role === 'superadmin') {
-                $user->update(['last_login_at' => now()]);
-                \App\Models\ActivityLog::log("Login ke Dashboard (sebagai Superadmin)", $user->id);
+                Auth::guard('admin')->logout();
                 return response()->json([
-                    'message' => 'Superadmin login successful',
-                    'redirect' => route('superadmin.dashboard')
-                ], 200);
+                    'message' => 'Akses ditolak: Akun Superadmin harus login melalui portal Superadmin.'
+                ], 403);
             }
 
             // Pastikan user memiliki role admin
             if ($user->role === 'admin') {
                 if ($user->status === 'pending') {
                     Auth::guard('admin')->logout();
-                    return response()->json(['message' => 'Akun Anda masih dalam antrean persetujuan Superadmin.'], 403);
+                    if ($request->wantsJson() || $request->ajax()) {
+                        return response()->json(['message' => 'Akun Anda masih dalam antrean persetujuan Superadmin.'], 403);
+                    }
+                    return redirect()->back()->with('error', 'Akun Anda masih dalam antrean persetujuan Superadmin.');
                 }
                 if ($user->status === 'rejected') {
                     Auth::guard('admin')->logout();
-                    return response()->json(['message' => 'Pendaftaran akun Anda ditolak oleh Superadmin.'], 403);
+                    if ($request->wantsJson() || $request->ajax()) {
+                        return response()->json(['message' => 'Pendaftaran akun Anda ditolak oleh Superadmin.'], 403);
+                    }
+                    return redirect()->back()->with('error', 'Pendaftaran akun Anda ditolak oleh Superadmin.');
                 }
 
                 // Update last login & log activity
+                $request->session()->regenerate();
                 $user->update(['last_login_at' => now()]);
                 \App\Models\ActivityLog::log("Login ke Dashboard", $user->id);
 
-                return response()->json([
-                    'message' => 'Admin login successful',
-                    'redirect' => route('admin.dashboard')
-                ], 200);
+                if ($request->wantsJson() || $request->ajax()) {
+                    return response()->json([
+                        'message' => 'Admin login successful',
+                        'redirect' => route('admin.dashboard')
+                    ], 200);
+                }
+                return redirect()->route('admin.dashboard');
             }
 
-            // Bukan admin/superadmin — logout dan tolak
+            // Bukan admin — logout dan tolak
             Auth::guard('admin')->logout();
-            return response()->json(['message' => 'Akses ditolak: bukan admin.'], 403);
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json(['message' => 'Akses ditolak: bukan akun admin.'], 403);
+            }
+            return redirect()->back()->with('error', 'Akses ditolak: bukan akun admin.');
         }
 
-        return response()->json(['message' => 'Email atau password salah.'], 401);
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['message' => 'Email atau password salah.'], 401);
+        }
+        return redirect()->back()->with('error', 'Email atau password salah.');
     }
 
     public function adminRegister(Request $request)
@@ -147,24 +201,63 @@ class AuthController extends Controller
             \App\Models\ActivityLog::log("Logout dari Dashboard", $user->id);
         }
         Auth::guard('admin')->logout();
-        return response()->json(['message' => 'Admin logout successful'], 200);
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['message' => 'Admin logout successful'], 200);
+        }
+        return redirect()->route('admin.login')->with('info', 'Anda telah logout.');
+    }
+
+    /**
+     * Refresh Google Socialite config from disk .env files to bypass stale LiteSpeed/FastCGI process env.
+     */
+    private function applyFreshGoogleConfig(): void
+    {
+        if (app()->runningUnitTests()) {
+            return;
+        }
+
+        $diskEnv = HostingerEnv::resolveFromDisk('GOOGLE_', true);
+        if ($diskEnv === []) {
+            return;
+        }
+
+        $current = (array) config('services.google', []);
+        $updated = [
+            'client_id' => trim((string) ($diskEnv['GOOGLE_CLIENT_ID'] ?? ($current['client_id'] ?? ''))),
+            'client_secret' => trim((string) ($diskEnv['GOOGLE_CLIENT_SECRET'] ?? ($current['client_secret'] ?? ''))),
+            'redirect' => trim((string) ($diskEnv['GOOGLE_REDIRECT_URI'] ?? ($current['redirect'] ?? ''))),
+        ];
+
+        if ($updated !== $current) {
+            config(['services.google' => $updated]);
+            Socialite::forgetDrivers();
+        }
     }
 
     public function redirectToGoogle(Request $request)
     {
-        if ($request->has('redirect')) {
-            session()->put('url.intended', $request->query('redirect'));
+        $this->applyFreshGoogleConfig();
+
+        if ($request->filled('redirect')) {
+            session()->put('url.intended', $this->sanitizeRedirectPath($request->query('redirect')));
         } else {
-            // Only set intended to previous if we don't already have one
-            if (!session()->has('url.intended')) {
-                session()->put('url.intended', url()->previous());
+            $previous = $this->sanitizeRedirectPath(url()->previous());
+            if ($previous !== '/' && !str_contains($previous, '/auth/') && !str_contains($previous, '/login')) {
+                session()->put('url.intended', $previous);
+            } else {
+                session()->put('url.intended', '/');
             }
         }
         return Socialite::driver('google')->redirect();
     }
 
-    public function handleGoogleCallback()
+    public function handleGoogleCallback(Request $request)
     {
+        $this->applyFreshGoogleConfig();
+
         try {
             $googleUser = Socialite::driver('google')->user();
 
@@ -174,7 +267,7 @@ class AuthController extends Controller
                 $user = User::create([
                     'name' => $googleUser->getName(),
                     'email' => $googleUser->getEmail(),
-                    'password' => Hash::make(uniqid()),
+                    'password' => Hash::make(Str::random(32)),
                     'google_id' => $googleUser->getId(),
                     'email_verified_at' => now(), // Auto verify if from google
                     'role' => 'user'
@@ -191,11 +284,13 @@ class AuthController extends Controller
             }
 
             Auth::login($user);
+            $request->session()->regenerate();
 
-            return redirect()->intended('/');
+            $intended = $this->sanitizeRedirectPath(session()->pull('url.intended', '/'));
+            return redirect()->to($intended);
         } catch (\Exception $e) {
             \Log::error('Google OAuth error: ' . $e->getMessage() . ' | Trace: ' . $e->getTraceAsString());
-            return redirect('/')->with('error', 'Google login failed: ' . $e->getMessage());
+            return redirect('/')->with('error', 'Login Google gagal. Silakan coba lagi.');
         }
     }
 
@@ -231,7 +326,14 @@ class AuthController extends Controller
 
         $record = DB::table('password_reset_tokens')->where('email', $request->email)->first();
 
-        if (!$record || !Hash::check($request->token, $record->token)) {
+        $isExpired = !$record
+            || empty($record->created_at)
+            || Carbon::parse($record->created_at)->addMinutes(60)->isPast();
+
+        if ($isExpired || !Hash::check($request->token, $record->token)) {
+            if ($record) {
+                DB::table('password_reset_tokens')->where('email', $request->email)->delete();
+            }
             return response()->json(['message' => 'Token reset password tidak valid atau sudah kedaluwarsa.'], 400);
         }
 

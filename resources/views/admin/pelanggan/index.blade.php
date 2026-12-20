@@ -21,28 +21,30 @@
 </div>
 
 {{-- ── TOOLBAR ────────────────────────────────────────────────── --}}
-<div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mb-5">
-    <div class="relative flex-1 max-w-xs">
+<div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 mb-5">
+    <div class="relative w-full sm:flex-1 sm:max-w-xs">
         <span class="absolute inset-y-0 left-3.5 flex items-center text-stone-400 pointer-events-none">
             <iconify-icon icon="lucide:search" class="text-base"></iconify-icon>
         </span>
-        <input type="text" id="searchPelanggan" placeholder="Cari pelanggan"
-            class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-stone-200 bg-white/80 text-stone-800 text-sm
+        <input type="text" id="searchPelanggan" placeholder="Cari pelanggan…"
+            class="w-full pl-9 pr-4 py-2.5 min-h-[42px] rounded-xl border border-stone-200 bg-white/90 text-stone-800 text-sm
                    placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition"/>
     </div>
-    <button id="btnSortNama"
-        class="flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm text-[#fdf6e3]
-               bg-gradient-to-r from-[#2d4a2d] to-[#3d6b3d] hover:from-[#3d6b3d] hover:to-[#4a824a]
-               shadow-md transition-all active:scale-[0.98]">
-        Nama <iconify-icon icon="lucide:arrow-up-down" class="text-sm"></iconify-icon>
-    </button>
-    <div class="flex-1 hidden sm:block"></div>
-    <button onclick="openModalCetakPdfPelanggan()"
-        class="flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm text-[#fdf6e3]
-               bg-gradient-to-r from-[#2d4a2d] to-[#3d6b3d] hover:from-[#3d6b3d] hover:to-[#4a824a]
-               shadow-lg shadow-green-900/20 transition-all active:scale-[0.98]">
-        <iconify-icon icon="lucide:printer" class="text-base"></iconify-icon> Cetak Laporan PDF
-    </button>
+    <div class="grid grid-cols-2 gap-2.5 w-full sm:w-auto sm:flex sm:items-center sm:flex-1 sm:justify-between">
+        <button id="btnSortNama"
+            class="w-full sm:w-auto flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 min-h-[42px] rounded-xl font-bold text-xs sm:text-sm text-[#fdf6e3]
+                   bg-gradient-to-r from-[#2d4a2d] to-[#3d6b3d] hover:from-[#3d6b3d] hover:to-[#4a824a]
+                   shadow-md transition-all active:scale-[0.98] cursor-pointer">
+            <span>Nama</span> <iconify-icon icon="lucide:arrow-up-down" class="text-sm"></iconify-icon>
+        </button>
+        <button type="button" id="btnOpenCetakPdfPelanggan"
+            class="w-full sm:w-auto flex items-center justify-center gap-2 px-3 sm:px-5 py-2.5 min-h-[42px] rounded-xl font-bold text-xs sm:text-sm text-[#fdf6e3]
+                   bg-gradient-to-r from-[#2d4a2d] to-[#3d6b3d] hover:from-[#3d6b3d] hover:to-[#4a824a]
+                   shadow-lg shadow-green-900/20 transition-all active:scale-[0.98] whitespace-nowrap cursor-pointer">
+            <iconify-icon icon="lucide:printer" class="text-sm sm:text-base shrink-0"></iconify-icon>
+            <span>Cetak Laporan PDF</span>
+        </button>
+    </div>
 </div>
 
 {{-- ── TABLE ──────────────────────────────────────────────────── --}}
@@ -79,47 +81,82 @@
 </div>
 
 {{-- ── MODAL CETAK PDF ────────────────────────────────────────── --}}
-<div id="modalCetakPdfPelanggan" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm hidden" onclick="if(event.target===this) closeModalCetakPdfPelanggan()">
-    <div class="bg-[#fdf6e3] rounded-3xl shadow-2xl border border-amber-200/60 p-6 w-full max-w-sm animate-[modalIn_0.25s_ease-out_forwards]">
-        <h3 class="text-lg font-bold text-stone-800 mb-4">Cetak Laporan PDF</h3>
-        <div class="space-y-4 mb-6">
-            <div>
-                <label class="block text-xs font-semibold text-stone-600 mb-1.5 uppercase">Bulan</label>
-                <select id="filterBulanPelanggan" class="w-full px-4 py-2.5 rounded-xl border border-stone-200 bg-white/80 text-sm">
-                    <option value="semua">Semua Bulan</option>
-                    <option value="01">Januari</option>
-                    <option value="02">Februari</option>
-                    <option value="03">Maret</option>
-                    <option value="04">April</option>
-                    <option value="05">Mei</option>
-                    <option value="06">Juni</option>
-                    <option value="07">Juli</option>
-                    <option value="08">Agustus</option>
-                    <option value="09">September</option>
-                    <option value="10">Oktober</option>
-                    <option value="11">November</option>
-                    <option value="12">Desember</option>
-                </select>
+<div id="modalCetakPdfPelanggan" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm hidden">
+    <div class="bg-[#fdf6e3] rounded-3xl shadow-2xl border border-amber-200/60 overflow-hidden w-full max-w-sm animate-[modalIn_0.25s_ease-out_forwards]">
+        <div class="h-1.5 w-full bg-gradient-to-r from-amber-400 via-yellow-500 to-amber-600"></div>
+        <div class="p-5 sm:p-6">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-[#3a523a]/10 flex items-center justify-center text-[#3a523a]">
+                        <iconify-icon icon="lucide:printer" class="text-lg"></iconify-icon>
+                    </div>
+                    <h3 class="text-lg font-bold text-stone-800">Cetak Laporan PDF</h3>
+                </div>
+                <button type="button" id="btnCloseCetakPdfPelangganTop" aria-label="Tutup modal cetak PDF"
+                    class="p-1.5 rounded-xl text-stone-500 hover:bg-stone-200/60 hover:text-stone-800 transition cursor-pointer">
+                    <iconify-icon icon="lucide:x" class="text-lg"></iconify-icon>
+                </button>
             </div>
-            <div>
-                <label class="block text-xs font-semibold text-stone-600 mb-1.5 uppercase">Tahun</label>
-                <select id="filterTahunPelanggan" class="w-full px-4 py-2.5 rounded-xl border border-stone-200 bg-white/80 text-sm">
-                    <option value="semua">Semua Tahun</option>
-                    <!-- JavaScript will populate years here -->
-                </select>
+            <div class="space-y-4 mb-6">
+                <div>
+                    <label class="block text-xs font-semibold text-stone-700 mb-1.5 tracking-wider uppercase">Bulan</label>
+                    <div class="landeuh-select relative select-none w-full" data-modern-select data-select-id="filterBulanPelanggan" data-menu-min-width="200">
+                        <button type="button" class="landeuh-select-trigger" aria-haspopup="listbox" aria-expanded="false">
+                            <span class="flex items-center gap-2 min-w-0 flex-1">
+                                <iconify-icon icon="lucide:calendar" class="text-sm text-stone-400 shrink-0"></iconify-icon>
+                                <span class="landeuh-select-label truncate">Semua Bulan</span>
+                            </span>
+                            <iconify-icon icon="lucide:chevron-down" class="landeuh-select-chevron text-sm text-stone-400 shrink-0 transition-transform duration-150"></iconify-icon>
+                        </button>
+                        <input type="hidden" id="filterBulanPelanggan" value="semua">
+                        <div class="landeuh-select-menu hidden" role="listbox">
+                            <button type="button" class="landeuh-select-option" data-value="semua">Semua Bulan</button>
+                            <button type="button" class="landeuh-select-option" data-value="01">Januari</button>
+                            <button type="button" class="landeuh-select-option" data-value="02">Februari</button>
+                            <button type="button" class="landeuh-select-option" data-value="03">Maret</button>
+                            <button type="button" class="landeuh-select-option" data-value="04">April</button>
+                            <button type="button" class="landeuh-select-option" data-value="05">Mei</button>
+                            <button type="button" class="landeuh-select-option" data-value="06">Juni</button>
+                            <button type="button" class="landeuh-select-option" data-value="07">Juli</button>
+                            <button type="button" class="landeuh-select-option" data-value="08">Agustus</button>
+                            <button type="button" class="landeuh-select-option" data-value="09">September</button>
+                            <button type="button" class="landeuh-select-option" data-value="10">Oktober</button>
+                            <button type="button" class="landeuh-select-option" data-value="11">November</button>
+                            <button type="button" class="landeuh-select-option" data-value="12">Desember</button>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-stone-700 mb-1.5 tracking-wider uppercase">Tahun</label>
+                    <div class="landeuh-select relative select-none w-full" data-modern-select data-select-id="filterTahunPelanggan" data-menu-min-width="200">
+                        <button type="button" class="landeuh-select-trigger" aria-haspopup="listbox" aria-expanded="false">
+                            <span class="flex items-center gap-2 min-w-0 flex-1">
+                                <iconify-icon icon="lucide:calendar-range" class="text-sm text-stone-400 shrink-0"></iconify-icon>
+                                <span class="landeuh-select-label truncate">Semua Tahun</span>
+                            </span>
+                            <iconify-icon icon="lucide:chevron-down" class="landeuh-select-chevron text-sm text-stone-400 shrink-0 transition-transform duration-150"></iconify-icon>
+                        </button>
+                        <input type="hidden" id="filterTahunPelanggan" value="semua">
+                        <div class="landeuh-select-menu hidden" role="listbox">
+                            <button type="button" class="landeuh-select-option" data-value="semua">Semua Tahun</button>
+                        </div>
+                    </div>
+                </div>
             </div>
-        </div>
-        <div class="flex justify-end gap-3">
-            <button onclick="closeModalCetakPdfPelanggan()" class="px-5 py-2 rounded-xl text-sm font-semibold text-stone-600 bg-stone-200 hover:bg-stone-300">Batal</button>
-            <button onclick="prosesCetakPdfPelanggan()" class="px-5 py-2 rounded-xl text-sm font-bold text-white bg-green-700 hover:bg-green-800">Cetak</button>
+            <div class="flex justify-end gap-2.5 pt-3 border-t border-amber-200/50">
+                <button type="button" id="btnCancelCetakPdfPelanggan" class="min-h-[42px] px-5 py-2 rounded-xl text-sm font-semibold text-stone-700 bg-stone-200/80 hover:bg-stone-300/80 transition cursor-pointer">Batal</button>
+                <button type="button" id="btnSubmitCetakPdfPelanggan" class="min-h-[42px] px-5 py-2 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-[#2d4a2d] to-[#3d6b3d] hover:from-[#3d6b3d] hover:to-[#4a824a] shadow transition flex items-center gap-2 cursor-pointer">
+                    <iconify-icon icon="lucide:printer" class="text-sm"></iconify-icon> Cetak
+                </button>
+            </div>
         </div>
     </div>
 </div>
 
 @push('scripts')
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 (function(){
-    // ── Real Database Data ─────────────────────────────────────
+    // ── Real Data Pelanggan ─────────────────────────────────────
     const PELANGGAN_DATA = @json($pelanggans);
 
     const PER_PAGE = 18;
@@ -127,7 +164,7 @@
     let filteredData = [...PELANGGAN_DATA];
     let sortAsc = true;
 
-    // ── Render Table ───────────────────────────────────────────
+    // ── Render Daftar ──────────────────────────────────────────
     function render() {
         const start = (currentPage - 1) * PER_PAGE;
         const page  = filteredData.slice(start, start + PER_PAGE);
@@ -142,11 +179,11 @@
                 <td class="px-4 py-3 text-stone-600 whitespace-nowrap">${p.tanggal_daftar}</td>
                 <td class="px-4 py-3 text-center">
                     <div class="flex items-center justify-center gap-2">
-                        <button onclick="openModalEditPelanggan(${p.id})"
+                        <button type="button" data-plg-edit="${p.id}"
                             class="w-9 h-9 rounded-lg bg-amber-400 hover:bg-amber-500 text-white flex items-center justify-center transition shadow-sm active:scale-95">
                             <iconify-icon icon="lucide:pencil" class="text-base"></iconify-icon>
                         </button>
-                        <button onclick="hapusPelanggan(${p.id})"
+                        <button type="button" data-plg-delete="${p.id}"
                             class="w-9 h-9 rounded-lg bg-red-500 hover:bg-red-600 text-white flex items-center justify-center transition shadow-sm active:scale-95">
                             <iconify-icon icon="lucide:trash-2" class="text-base"></iconify-icon>
                         </button>
@@ -167,11 +204,11 @@
         const el         = document.getElementById('pelangganPagination');
         if (totalPages <= 1) { el.innerHTML = ''; return; }
 
-        let html = `<button onclick="plgNav(${currentPage-1})" class="px-2 py-1 text-stone-500 hover:text-stone-800 transition text-lg" ${currentPage===1?'disabled style="opacity:0.3"':''}>‹</button>`;
+        let html = `<button type="button" data-plg-nav="${currentPage - 1}" class="px-2 py-1 text-stone-500 hover:text-stone-800 transition text-lg ${currentPage===1?'opacity-30':''}" ${currentPage===1?'disabled':''}>‹</button>`;
         for (let i = 1; i <= totalPages; i++) {
-            html += `<button onclick="plgNav(${i})" class="w-8 h-8 rounded-lg text-sm font-bold transition ${i===currentPage?'bg-[#3a523a] text-white shadow':'text-stone-700 hover:bg-amber-100'}">${i}</button>`;
+            html += `<button type="button" data-plg-nav="${i}" class="w-8 h-8 rounded-lg text-sm font-bold transition ${i===currentPage?'bg-[#3a523a] text-white shadow':'text-stone-700 hover:bg-amber-100'}">${i}</button>`;
         }
-        html += `<button onclick="plgNav(${currentPage+1})" class="px-2 py-1 text-stone-500 hover:text-stone-800 transition text-lg" ${currentPage===totalPages?'disabled style="opacity:0.3"':''}>›</button>`;
+        html += `<button type="button" data-plg-nav="${currentPage + 1}" class="px-2 py-1 text-stone-500 hover:text-stone-800 transition text-lg ${currentPage===totalPages?'opacity-30':''}" ${currentPage===totalPages?'disabled':''}>›</button>`;
         el.innerHTML = html;
     }
 
@@ -200,8 +237,15 @@
     });
 
     // ── Hapus (AJAX Backend) ───────────────────────────────────
-    window.hapusPelanggan = function(id) {
-        if (!confirm('Yakin ingin menghapus pelanggan ini dari sistem?')) return;
+    window.hapusPelanggan = async function(id) {
+        const confirmed = await window.showAdminConfirmModal?.({
+            type: 'danger',
+            title: 'Hapus Data Pelanggan?',
+            message: 'Yakin ingin menghapus pelanggan ini dari sistem? Tindakan ini tidak dapat dibatalkan.',
+            confirmText: 'Ya, Hapus',
+            cancelText: 'Batal'
+        });
+        if (!confirmed) return;
         
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
         
@@ -222,12 +266,20 @@
                 render();
                 showToast('Pelanggan berhasil dihapus.', 'lucide:trash-2', 'text-red-400');
             } else {
-                alert('Gagal menghapus pelanggan: ' + (data.message || 'Terjadi kesalahan'));
+                window.showAdminAlertModal?.({
+                    type: 'error',
+                    title: 'Gagal Menghapus Pelanggan',
+                    message: data.message || 'Terjadi kesalahan saat menghapus pelanggan.'
+                });
             }
         })
         .catch(err => {
             console.error('Error:', err);
-            alert('Terjadi kesalahan koneksi saat menghapus pelanggan.');
+            window.showAdminAlertModal?.({
+                type: 'error',
+                title: 'Kesalahan Koneksi',
+                message: 'Terjadi kesalahan koneksi saat menghapus pelanggan.'
+            });
         });
     };
 
@@ -247,8 +299,8 @@
     // ── PDF ────────────────────────────────────────────────────
     window.openModalCetakPdfPelanggan = function() {
         const modal = document.getElementById('modalCetakPdfPelanggan');
-        const tahunSelect = document.getElementById('filterTahunPelanggan');
-        
+        window.LandeuhSelect?.initAll(modal);
+
         // Populate years dynamically based on data
         let years = new Set();
         PELANGGAN_DATA.forEach(p => {
@@ -257,13 +309,15 @@
             }
         });
         years = Array.from(years).sort((a,b) => b - a);
-        
-        let yearHtml = '<option value="semua">Semua Tahun</option>';
-        years.forEach(y => {
-            yearHtml += `<option value="${y}">${y}</option>`;
-        });
-        tahunSelect.innerHTML = yearHtml;
-        
+
+        if (window.LandeuhSelect) {
+            const yearOpts = [
+                { value: 'semua', label: 'Semua Tahun' },
+                ...years.map(y => ({ value: y, label: y }))
+            ];
+            window.LandeuhSelect.setOptions('filterTahunPelanggan', yearOpts, 'semua');
+        }
+
         modal.classList.remove('hidden');
     };
 
@@ -307,7 +361,11 @@
         }
         
         if (dataToPrint.length === 0) {
-            alert('Tidak ada data pada periode tersebut.');
+            window.showAdminAlertModal?.({
+                type: 'info',
+                title: 'Data Tidak Ditemukan',
+                message: 'Tidak ada data pelanggan pada periode bulan dan tahun yang dipilih.'
+            });
             return;
         }
 
@@ -315,20 +373,10 @@
             `<tr><td>${i+1}</td><td>${p.nama}</td><td>${p.email}</td><td>${p.telp}</td><td>${p.tanggal_daftar}</td></tr>`
         ).join('');
         const w = window.open('','_blank');
-        w.document.write(`<html><head><title>Laporan Pelanggan</title>
-        <style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:Arial,sans-serif;padding:2rem}
-        .header-container{display:flex;align-items:center;margin-bottom:1.5rem;border-bottom:2px solid #3a523a;padding-bottom:1rem}
-        .logo{width:80px;height:auto;margin-right:1.5rem}
-        .header-text h2{font-size:1.3rem;color:#1a1a1a;margin-bottom:0.25rem;text-transform:uppercase;letter-spacing:0.5px}
-        .header-text h3{font-size:1.1rem;color:#3a523a;margin-bottom:0.75rem;font-weight:600}
-        .header-text p{font-size:0.85rem;color:#444;margin-bottom:0.15rem}
-        table{width:100%;border-collapse:collapse;font-size:0.85rem}
-        th,td{border:1px solid #ccc;padding:6px 10px;text-align:left}
-        th{background:#3a523a;color:#fff}tr:nth-child(even){background:#f9f3e8}
-        @media print{body{padding:0.5rem}}</style></head>
+        w.document.write(`<!DOCTYPE html><html><head><title>Laporan Pelanggan</title></head>
         <body>
         <div class="header-container">
-            <img src="${window.location.origin}/images/logo-landeuh.png" class="logo" alt="Logo" onload="window.print()" onerror="window.print()">
+            <img id="printLogoImg" src="${window.location.origin}/images/logo-landeuh.webp" class="logo" alt="Logo">
             <div class="header-text">
                 <h2>LAPORAN DATA PELANGGAN</h2>
                 <h3>Landeuh Riverside Camp</h3>
@@ -339,9 +387,57 @@
         <table><thead><tr><th>No</th><th>Nama</th><th>Email</th><th>Telepon</th><th>Tanggal Daftar</th></tr></thead>
         <tbody>${rows}</tbody></table></body></html>`);
         w.document.close();
+        const printStyle = w.document.createElement('style');
+        const activeNonce = @json($cspNonce ?? '');
+        if (activeNonce) printStyle.setAttribute('nonce', activeNonce);
+        printStyle.textContent = `*{margin:0;padding:0;box-sizing:border-box}body{font-family:Arial,sans-serif;padding:2rem}
+        .header-container{display:flex;align-items:center;margin-bottom:1.5rem;border-bottom:2px solid #3a523a;padding-bottom:1rem}
+        .logo{width:80px;height:auto;margin-right:1.5rem}
+        .header-text h2{font-size:1.3rem;color:#1a1a1a;margin-bottom:0.25rem;text-transform:uppercase;letter-spacing:0.5px}
+        .header-text h3{font-size:1.1rem;color:#3a523a;margin-bottom:0.75rem;font-weight:600}
+        .header-text p{font-size:0.85rem;color:#444;margin-bottom:0.15rem}
+        table{width:100%;border-collapse:collapse;font-size:0.85rem}
+        th,td{border:1px solid #ccc;padding:6px 10px;text-align:left}
+        th{background:#3a523a;color:#fff}tr:nth-child(even){background:#f9f3e8}
+        @media print{body{padding:0.5rem}}`;
+        w.document.head.appendChild(printStyle);
+        const logoImg = w.document.getElementById('printLogoImg');
+        if (logoImg && !logoImg.complete) {
+            logoImg.addEventListener('load', () => w.print(), { once: true });
+            logoImg.addEventListener('error', () => w.print(), { once: true });
+        } else {
+            w.print();
+        }
         
         closeModalCetakPdfPelanggan();
     };
+
+    document.getElementById('btnOpenCetakPdfPelanggan')?.addEventListener('click', openModalCetakPdfPelanggan);
+    document.getElementById('modalCetakPdfPelanggan')?.addEventListener('click', function(e) {
+        if (e.target === this) closeModalCetakPdfPelanggan();
+    });
+    document.getElementById('btnCloseCetakPdfPelangganTop')?.addEventListener('click', closeModalCetakPdfPelanggan);
+    document.getElementById('btnCancelCetakPdfPelanggan')?.addEventListener('click', closeModalCetakPdfPelanggan);
+    document.getElementById('btnSubmitCetakPdfPelanggan')?.addEventListener('click', prosesCetakPdfPelanggan);
+
+    document.getElementById('pelangganBody')?.addEventListener('click', function(e) {
+        const editBtn = e.target.closest('[data-plg-edit]');
+        if (editBtn) {
+            openModalEditPelanggan(Number(editBtn.getAttribute('data-plg-edit')));
+            return;
+        }
+        const delBtn = e.target.closest('[data-plg-delete]');
+        if (delBtn) {
+            hapusPelanggan(Number(delBtn.getAttribute('data-plg-delete')));
+        }
+    });
+
+    document.getElementById('pelangganPagination')?.addEventListener('click', function(e) {
+        const navBtn = e.target.closest('[data-plg-nav]');
+        if (navBtn && !navBtn.disabled) {
+            plgNav(Number(navBtn.getAttribute('data-plg-nav')));
+        }
+    });
 
     render();
 })();

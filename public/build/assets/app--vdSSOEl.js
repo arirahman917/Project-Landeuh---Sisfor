@@ -1,0 +1,1 @@
+import{t as e}from"./shared-shell-CTSx-NRT.js";document.readyState===`loading`?document.addEventListener(`DOMContentLoaded`,e):e();

@@ -3,20 +3,38 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Accommodation;
+use App\Models\ActivityLog;
 use App\Models\Booking;
+use App\Models\CorporatePackage;
+use App\Models\DateSetting;
+use App\Services\BookingRescheduleService;
+use App\Support\BookingPaymentSchema;
+use App\Support\ReservationAvailability;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class PesananController extends Controller
 {
     public function index()
     {
-        $bookings = Booking::with(['accommodation', 'corporatePackage'])
+        BookingPaymentSchema::ensureColumns();
+        ReservationAvailability::expireStalePendingBookings();
+
+        $rawBookings = Booking::with(['accommodation', 'corporatePackage'])
             ->whereIn('status', ['success', 'reschedule_rejected', 'rescheduled', 'reschedule_pending', 'pending'])
             ->orderBy('created_at', 'desc')
+            ->orderBy('id', 'desc')
             ->get();
 
-        $formattedBookings = $bookings->map(function ($booking) {
+        $bookings = Booking::sortByNewestOrder($rawBookings);
+        [$rootByBookingId, $minIdByRoot] = Booking::resolveGroupRootMap($bookings);
+        $dateSettings = DateSetting::all();
+
+        $formattedBookings = $bookings->values()->map(function (Booking $booking, int $index) use ($rootByBookingId, $minIdByRoot, $dateSettings) {
             $isCorporate = !is_null($booking->corporate_package_id);
+            $targetUnit = $isCorporate ? $booking->corporatePackage : $booking->accommodation;
 
             if ($isCorporate && $booking->corporatePackage) {
                 $paxVal = !empty($booking->jumlah_pax) ? $booking->jumlah_pax : $booking->corporatePackage->max_orang;
@@ -30,6 +48,13 @@ class PesananController extends Controller
                 $akomodasiCap   = '';
             }
 
+            $nights = $booking->nightDates();
+            $isSamePrice = $targetUnit
+                ? ((float) $targetUnit->harga_weekday === (float) $targetUnit->harga_weekend
+                    && (float) $targetUnit->harga_weekend === (float) $targetUnit->harga_highseason)
+                : false;
+            $rootKey = $rootByBookingId[$booking->id] ?? (string) $booking->no_pesanan;
+
             return [
                 'id'              => $booking->id,
                 'noPesanan'       => $booking->no_pesanan,
@@ -40,10 +65,19 @@ class PesananController extends Controller
                 'akomodasi'       => $akomodasiLabel,
                 'akomodasiCap'    => $akomodasiCap,
                 'malam'           => $booking->malam,
-                'tanggalDipesan'  => $booking->created_at->locale('id')->isoFormat('D MMM YYYY'),
-                'raw_date'        => $booking->created_at->format('Y-m-d'),
+                'tanggalDipesan'  => $booking->created_at ? $booking->created_at->locale('id')->isoFormat('D MMM YYYY') : '-',
+                'raw_date'        => $booking->created_at ? $booking->created_at->format('Y-m-d') : null,
+                'createdAtTs'     => $booking->created_at ? $booking->created_at->timestamp : 0,
+                'defaultOrder'    => $index,
+                'groupOrderId'    => $minIdByRoot[$rootKey] ?? (int) $booking->id,
+                'checkInRaw'      => $booking->check_in_date ? $booking->check_in_date->format('Y-m-d') : '',
                 'checkin'         => $booking->check_in_date->locale('id')->isoFormat('ddd, D MMM YYYY'),
                 'checkout'        => $booking->check_out_date->locale('id')->isoFormat('ddd, D MMM YYYY'),
+                'bookedDates'     => $nights,
+                'isContiguous'    => $booking->isContiguousSchedule(),
+                'scheduleSummary' => $booking->formattedNightsSummary(),
+                'categoryCounts'  => ReservationAvailability::countByCategory($nights, $dateSettings),
+                'isSamePrice'     => $isSamePrice,
                 'tambahanAnak'    => $booking->tambahan_anak,
                 'tambahanDewasa'  => $booking->tambahan_dewasa,
                 'total'           => $booking->total,
@@ -56,156 +90,177 @@ class PesananController extends Controller
         return view('admin.pesanan.index', compact('formattedBookings'));
     }
 
-    public function forceReschedule(Request $request)
+    public function forceReschedule(Request $request, BookingRescheduleService $rescheduleService)
     {
+        BookingPaymentSchema::ensureColumns();
+
         try {
             $validated = $request->validate([
                 'booking_id' => 'required|exists:bookings,id',
-                'check_in_date' => 'required|date',
-                'check_out_date' => 'required|date|after:check_in_date',
+                'selected_dates' => 'nullable|array|min:1',
+                'selected_dates.*' => 'date',
+                'check_in_date' => 'nullable|date',
+                'check_out_date' => 'nullable|date|after:check_in_date',
             ]);
 
-            $booking = Booking::findOrFail($validated['booking_id']);
-            
-            $bIn = \Carbon\Carbon::parse($validated['check_in_date']);
-            $bOut = \Carbon\Carbon::parse($validated['check_out_date']);
-            $nights = $bIn->diffInDays($bOut);
-
-            // Backend Availability Validation
-            $isCorporate = !is_null($booking->corporate_package_id);
-            if ($isCorporate) {
-                $target = \App\Models\CorporatePackage::findOrFail($booking->corporate_package_id);
-                $totalSlots = 1; // Max 1 booking per day for corporate packages
+            if (!empty($validated['selected_dates'])) {
+                $selectedDates = ReservationAvailability::normalizeDateList($validated['selected_dates']);
+            } elseif (!empty($validated['check_in_date']) && !empty($validated['check_out_date'])) {
+                $bIn = Carbon::parse($validated['check_in_date'])->startOfDay();
+                $bOut = Carbon::parse($validated['check_out_date'])->startOfDay();
+                $selectedDates = ReservationAvailability::expandNightRange($bIn, $bOut);
             } else {
-                $target = \App\Models\Accommodation::findOrFail($booking->accommodation_id);
-                $totalSlots = $target->slot;
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Silakan pilih tanggal reschedule yang valid.',
+                ], 422);
             }
 
-            for ($d = $bIn->copy(); $d->lt($bOut); $d->addDay()) {
-                $currentDate = $d->format('Y-m-d');
+            if (empty($selectedDates)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Silakan pilih tanggal reschedule yang valid.',
+                ], 422);
+            }
 
-                if ($isCorporate) {
-                    $count = Booking::where('corporate_package_id', $target->id)
-                        ->where('id', '!=', $booking->id)
-                        ->whereNotIn('status', ['failed', 'refunded'])
-                        ->where('check_in_date', '<=', $currentDate)
-                        ->where('check_out_date', '>', $currentDate)
-                        ->count();
+            $settings = DateSetting::all();
+            $originalNoPesanan = '';
 
-                    if ($count >= $totalSlots) {
-                        return response()->json([
-                            'success' => false,
-                            'message' => 'Maaf, tanggal ' . $currentDate . ' sudah penuh/terdapat reservasi lain untuk paket corporate ini.'
-                        ], 400);
-                    }
-                } else {
-                    $count = Booking::where('accommodation_id', $target->id)
-                        ->where('id', '!=', $booking->id)
-                        ->whereNotIn('status', ['failed', 'refunded'])
-                        ->where('check_in_date', '<=', $currentDate)
-                        ->where('check_out_date', '>', $currentDate)
-                        ->count();
+            $txResult = DB::transaction(function () use ($validated, $selectedDates, $settings, $rescheduleService, &$originalNoPesanan): array {
+                $booking = Booking::where('id', $validated['booking_id'])->lockForUpdate()->firstOrFail();
+                $originalNoPesanan = (string) $booking->no_pesanan;
 
-                    if ($count >= $totalSlots) {
-                        return response()->json([
-                            'success' => false,
-                            'message' => 'Maaf, tanggal ' . $currentDate . ' sudah penuh/terdapat reservasi lain untuk kamar ini.'
-                        ], 400);
-                    }
+                if (in_array($booking->status, ['failed', 'refunded'], true)) {
+                    return [
+                        'status' => 400,
+                        'error' => 'Pesanan yang sudah dibatalkan atau direfund tidak dapat di-reschedule.',
+                    ];
+                }
 
-                    // Check if package of this type is booked on this date
-                    $accomJenis = $target->jenis;
-                    if ($accomJenis === 'Glamping' || $accomJenis === 'Cabin') {
-                        $corpBooked = Booking::whereHas('corporatePackage', function($q) use ($accomJenis) {
-                                $q->where('jenis_akomodasi', $accomJenis);
-                            })
-                            ->where('id', '!=', $booking->id)
-                            ->whereNotIn('status', ['failed', 'refunded'])
-                            ->where('check_in_date', '<=', $currentDate)
-                            ->where('check_out_date', '>', $currentDate)
-                            ->exists();
-                        if ($corpBooked) {
-                            return response()->json([
-                                'success' => false,
-                                'message' => 'Maaf, tanggal ' . $currentDate . ' sudah di-booking oleh paket corporate.'
-                            ], 400);
+                $originalNights = $booking->nightDates();
+                $requiredNightCount = max(1, count($originalNights) ?: (int) $booking->malam);
+
+                if (count($selectedDates) !== $requiredNightCount) {
+                    return [
+                        'status' => 400,
+                        'error' => "Durasi menginap harus sama dengan pesanan awal yaitu {$requiredNightCount} malam (saat ini dipilih " . count($selectedDates) . ' malam).',
+                    ];
+                }
+
+                $isCorporate = !is_null($booking->corporate_package_id);
+                $target = $isCorporate
+                    ? CorporatePackage::findOrFail($booking->corporate_package_id)
+                    : Accommodation::findOrFail($booking->accommodation_id);
+
+                $isSamePrice = ((float) $target->harga_weekday === (float) $target->harga_weekend
+                    && (float) $target->harga_weekend === (float) $target->harga_highseason);
+                if (!$isSamePrice) {
+                    $origCounts = ReservationAvailability::countByCategory($originalNights, $settings);
+                    $newCounts = ReservationAvailability::countByCategory($selectedDates, $settings);
+
+                    foreach (['weekday' => 'Weekday', 'weekend' => 'Weekend', 'highseason' => 'Highseason'] as $catKey => $catLabel) {
+                        if (($newCounts[$catKey] ?? 0) !== ($origCounts[$catKey] ?? 0)) {
+                            return [
+                                'status' => 400,
+                                'error' => "Kuota kategori {$catLabel} harus tepat {$origCounts[$catKey]} malam (saat ini dipilih {$newCounts[$catKey]} malam).",
+                            ];
                         }
                     }
                 }
 
-                // Check global libur
-                $isLibur = \App\Models\DateSetting::where('type', 'libur_landeuh')
-                    ->where('dates', 'like', '%' . $currentDate . '%')
-                    ->exists();
-                if ($isLibur) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'Maaf, tanggal ' . $currentDate . ' diliburkan (Libur Global).'
-                    ], 400);
+                $scope = ReservationAvailability::resolveScope($target, $isCorporate);
+                ReservationAvailability::lockInventoryScope($scope);
+
+                $unavailableMessage = $rescheduleService->findUnavailableReason(
+                    $selectedDates,
+                    $target,
+                    $isCorporate,
+                    $booking->id,
+                    $scope
+                );
+                if ($unavailableMessage !== null) {
+                    return [
+                        'status' => 400,
+                        'error' => $unavailableMessage,
+                    ];
                 }
 
-                // Check specific blocked dates
-                $blockedPeriods = $target->blocked_dates ?? [];
-                foreach ($blockedPeriods as $bp) {
-                    if (!empty($bp['dates']) && str_contains($bp['dates'], $currentDate)) {
-                        return response()->json([
-                            'success' => false,
-                            'message' => 'Maaf, tanggal ' . $currentDate . ' diliburkan untuk kamar/paket ini.'
-                        ], 400);
-                    }
-                }
+                $resultingBookings = $rescheduleService->applyReschedule(
+                    $booking,
+                    $selectedDates,
+                    $target,
+                    $isCorporate,
+                    $settings
+                );
 
-                // If accommodation, check if parent package is blocked
-                if (!$isCorporate) {
-                    $relatedCorpBlocked = \App\Models\CorporatePackage::get()
-                        ->filter(function($cp) use ($target) {
-                            return in_array($target->id, $cp->accommodation_ids ?? []);
-                        })
-                        ->pluck('blocked_dates')
-                        ->filter()
-                        ->flatten(1)
-                        ->toArray();
-                    foreach ($relatedCorpBlocked as $rcb) {
-                        if (!empty($rcb['dates']) && str_contains($rcb['dates'], $currentDate)) {
-                            return response()->json([
-                                'success' => false,
-                                'message' => 'Maaf, tanggal ' . $currentDate . ' diliburkan karena paket terkait diliburkan.'
-                            ], 400);
-                        }
-                    }
-                }
+                return ['bookings' => $resultingBookings];
+            });
+
+            if (!empty($txResult['error'])) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $txResult['error'],
+                ], $txResult['status'] ?? 400);
             }
 
-            $booking->check_in_date = $bIn->format('Y-m-d');
-            $booking->check_out_date = $bOut->format('Y-m-d');
-            $booking->malam = $nights;
-            $booking->save();
+            $resultingBookings = $txResult['bookings'];
+            $primaryBooking = $resultingBookings->first();
 
-            \App\Models\ActivityLog::log("Melakukan Force Reschedule pesanan #" . $booking->no_pesanan . " ke tanggal " . $booking->check_in_date . " s/d " . $booking->check_out_date);
+            $scheduleDetail = $rescheduleService->formatScheduleLogSummary($resultingBookings);
+            $splitNotice = $resultingBookings->count() > 1
+                ? " (dipecah menjadi {$resultingBookings->count()} pesanan)"
+                : '';
+            ActivityLog::log("Melakukan Force Reschedule pesanan #{$originalNoPesanan}{$splitNotice} ke {$scheduleDetail}");
 
-            // Regenerate PDF invoice
-            try {
-                $invoiceName = 'Invoice_' . $booking->no_pesanan . '.pdf';
-                $pdfPath = public_path('invoices/' . $invoiceName);
-                if (class_exists('\Barryvdh\DomPDF\Facade\Pdf')) {
-                    $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.invoice', ['booking' => $booking])->setPaper('a4', 'portrait');
-                    $pdf->save($pdfPath);
-                }
-            } catch (\Exception $pdfEx) {
-                \Log::error('Failed to regenerate PDF on force reschedule: ' . $pdfEx->getMessage());
-            }
+            $rescheduleService->notifyRescheduleSuccess($resultingBookings);
+
+            $responseMsg = $resultingBookings->count() > 1
+                ? "Tanggal booking berhasil diubah dan dipecah menjadi {$resultingBookings->count()} pesanan oleh Admin."
+                : 'Tanggal booking berhasil diubah oleh Admin.';
 
             return response()->json([
                 'success' => true,
-                'message' => 'Tanggal booking berhasil diubah oleh Admin.',
-                'booking' => $booking
+                'message' => $responseMsg,
+                'booking' => $primaryBooking,
+                'bookings' => $resultingBookings->values(),
+                'split_count' => $resultingBookings->count(),
             ]);
-
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal mengubah tanggal: ' . $e->getMessage()
+                'message' => 'Gagal mengubah tanggal: ' . $e->getMessage(),
             ], 400);
         }
+    }
+
+    public function destroy($id)
+    {
+        try {
+            $booking = Booking::findOrFail($id);
+            $noPesanan = $booking->no_pesanan;
+            $namaPemesan = $booking->pemesan_nama;
+
+            $booking->delete();
+
+            ActivityLog::log('Menghapus pesanan #' . $noPesanan . ' (' . $namaPemesan . ')');
+
+            return response()->json([
+                'success' => true,
+                'message' => "Pesanan #{$noPesanan} berhasil dihapus.",
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal menghapus pesanan: ' . $e->getMessage(),
+            ], 400);
+        }
+    }
+
+    public function logPrintPdf(Request $request)
+    {
+        $bulan = $request->input('bulan', 'Semua Bulan');
+        $tahun = $request->input('tahun', 'Semua Tahun');
+        ActivityLog::log("Mencetak laporan PDF data pesanan (Bulan: {$bulan}, Tahun: {$tahun})");
+        return response()->json(['success' => true]);
     }
 }

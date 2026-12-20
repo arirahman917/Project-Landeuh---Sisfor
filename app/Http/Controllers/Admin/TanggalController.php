@@ -45,7 +45,7 @@ class TanggalController extends Controller
                 if (!empty($hs['name']) || !empty($hs['dates'])) {
                     DateSetting::create([
                         'type' => 'highseason',
-                        'name' => $hs['name'] ?? 'Periode Baru',
+                        'name' => trim((string) ($hs['name'] ?? '')) ?: 'Periode Baru',
                         'dates' => $hs['dates'] ?? '',
                     ]);
                 }
@@ -60,7 +60,7 @@ class TanggalController extends Controller
                 if (!empty($ll['name']) || !empty($ll['dates'])) {
                     DateSetting::create([
                         'type' => 'libur_landeuh',
-                        'name' => $ll['name'] ?? 'Periode Libur',
+                        'name' => trim((string) ($ll['name'] ?? '')) ?: 'Periode Libur',
                         'dates' => $ll['dates'] ?? '',
                     ]);
                 }
@@ -74,9 +74,32 @@ class TanggalController extends Controller
 
     public function checkConflicts(Request $request)
     {
+        \App\Support\ReservationAvailability::expireStalePendingBookings();
+
         $datesInput = $request->input('dates');
         $accommodationIds = $request->input('accommodation_ids');
-        $corporatePackageIds = $request->input('corporate_package_ids');
+        $corporatePackageIds = (array) $request->input('corporate_package_ids', []);
+        $corporateCategories = (array) $request->input('corporate_categories', []);
+        $allPkgs = \App\Models\CorporatePackage::all();
+
+        if (!empty($corporateCategories)) {
+            $categoryPkgIds = \App\Models\CorporatePackage::forCategories($corporateCategories, $allPkgs)
+                ->pluck('id')
+                ->all();
+            $corporatePackageIds = array_values(array_unique(array_merge($corporatePackageIds, $categoryPkgIds)));
+        } elseif (!empty($corporatePackageIds)) {
+            // Ensure checking any corporate package also checks all sibling packages in the same category
+            $cats = $allPkgs->whereIn('id', array_map('intval', $corporatePackageIds))
+                ->map(fn ($p) => $p->categoryKey())
+                ->filter()
+                ->unique()
+                ->values()
+                ->all();
+            if (!empty($cats)) {
+                $expandedIds = \App\Models\CorporatePackage::forCategories($cats, $allPkgs)->pluck('id')->all();
+                $corporatePackageIds = array_values(array_unique(array_merge($corporatePackageIds, $expandedIds)));
+            }
+        }
 
         if (is_string($datesInput)) {
             $targetDates = array_map('trim', explode(',', $datesInput));
@@ -93,7 +116,7 @@ class TanggalController extends Controller
             ->whereNotIn('status', ['failed', 'refunded']);
 
         if (!empty($accommodationIds) || !empty($corporatePackageIds)) {
-            $query->where(function($q) use ($accommodationIds, $corporatePackageIds) {
+            $query->where(function($q) use ($accommodationIds, $corporatePackageIds, $allPkgs) {
                 // If checking specific rooms
                 if (!empty($accommodationIds)) {
                     $q->orWhereIn('accommodation_id', $accommodationIds);
@@ -101,13 +124,12 @@ class TanggalController extends Controller
 
                 // If checking specific packages
                 if (!empty($corporatePackageIds)) {
-                    $accomIdsOfPackages = \App\Models\CorporatePackage::whereIn('id', $corporatePackageIds)
-                        ->get()
-                        ->pluck('accommodation_ids')
-                        ->filter()
-                        ->flatten(1)
-                        ->unique()
-                        ->toArray();
+                    $accomIdsOfPackages = [];
+                    $allAccoms = \App\Models\Accommodation::all(['id', 'jenis']);
+                    foreach ($allPkgs->whereIn('id', array_map('intval', $corporatePackageIds)) as $pkg) {
+                        $accomIdsOfPackages = array_merge($accomIdsOfPackages, $pkg->relatedAccommodationIds($allPkgs, $allAccoms));
+                    }
+                    $accomIdsOfPackages = array_values(array_unique($accomIdsOfPackages));
 
                     $q->orWhereIn('corporate_package_id', $corporatePackageIds);
                     if (!empty($accomIdsOfPackages)) {
@@ -118,12 +140,10 @@ class TanggalController extends Controller
         }
 
         $bookings = $query->get();
+        $dateSettings = DateSetting::all();
 
         $conflicts = [];
         foreach ($bookings as $b) {
-            $bIn = $b->check_in_date;
-            $bOut = $b->check_out_date;
-
             foreach ($targetDates as $dateStr) {
                 try {
                     $t = \Carbon\Carbon::parse($dateStr);
@@ -131,11 +151,17 @@ class TanggalController extends Controller
                     continue;
                 }
 
-                if ($t->greaterThanOrEqualTo($bIn) && $t->lessThan($bOut)) {
+                if ($b->coversDate($t->format('Y-m-d'))) {
                     $isCorporate = !is_null($b->corporate_package_id);
-                    $akomodasiLabel = $isCorporate 
+                    $targetUnit = $isCorporate ? $b->corporatePackage : $b->accommodation;
+                    $akomodasiLabel = $isCorporate
                         ? ($b->corporatePackage ? $b->corporatePackage->judul : 'Paket Corporate')
                         : ($b->accommodation ? $b->accommodation->judul : 'Kamar');
+
+                    $nights = $b->nightDates();
+                    $isSamePrice = $targetUnit
+                        ? ($targetUnit->harga_weekday == $targetUnit->harga_weekend && $targetUnit->harga_weekend == $targetUnit->harga_highseason)
+                        : false;
 
                     $conflicts[$b->id] = [
                         'id' => $b->id,
@@ -147,6 +173,12 @@ class TanggalController extends Controller
                         'akomodasi' => $akomodasiLabel,
                         'checkin' => $b->check_in_date->format('Y-m-d'),
                         'checkout' => $b->check_out_date->format('Y-m-d'),
+                        'malam' => max(1, count($nights) ?: (int) $b->malam),
+                        'booked_dates' => $nights,
+                        'is_contiguous' => $b->isContiguousSchedule(),
+                        'schedule_summary' => $b->formattedNightsSummary(),
+                        'category_counts' => \App\Support\ReservationAvailability::countByCategory($nights, $dateSettings),
+                        'is_same_price' => $isSamePrice,
                         'status' => $b->status,
                         'total' => $b->total,
                         'accommodation_id' => $b->accommodation_id,

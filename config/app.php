@@ -13,7 +13,7 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Laravel'),
+    'name' => (!empty(env('APP_NAME')) && env('APP_NAME') !== '${APP_NAME}') ? env('APP_NAME') : 'Landeuh Village Riverside',
 
     /*
     |--------------------------------------------------------------------------
