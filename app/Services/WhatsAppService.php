@@ -265,8 +265,7 @@ class WhatsAppService
         $adminWaLink = self::adminWhatsAppUrl();
         $timestampStr = Carbon::now('Asia/Jakarta')->locale('id')->isoFormat('D MMM Y, HH:mm') . ' WIB';
 
-        $message = "🔔 *[NOTIFIKASI OTOMATIS — NO-REPLY]*\n\n"
-                 . "Halo, *{$booking->pemesan_nama}*!\n\n"
+        $message = "Halo, *{$booking->pemesan_nama}*!\n\n"
                  . "Terima kasih telah melakukan pemesanan di *Landeuh Village Riverside*.\n"
                  . "Pembayaran Anda untuk pesanan *{$booking->no_pesanan}* telah *BERHASIL* diverifikasi.\n\n"
                  . "*DETAIL PESANAN*\n"
@@ -277,19 +276,17 @@ class WhatsAppService
                  . "💰 Total: IDR {$totalStr}\n"
                  . "💳 Metode pembayaran: {$booking->metode_pembayaran}\n\n"
                  . "*KEBIJAKAN PEMESANAN*\n"
-                 . "- Pemesanan hanya dapat dijadwalkan ulang (reschedule) dan tidak dapat dibatalkan.\n"
+                 . "- Pemesanan hanya dapat dijadwalkan ulang (reschedule, min. H-3 ke Check-In) dan tidak dapat dibatalkan.\n"
                  . "- Pembayaran yang telah dilakukan tidak dapat dikembalikan (non-refundable).\n\n"
                  . "Silakan unduh E-Invoice melalui tautan berikut:\n"
                  . "👉 {$invoiceUrl}\n\n"
                  . "Tunjukkan E-Invoice tersebut atau sebutkan nomor pesanan saat proses check-in.\n\n"
-                 . "────────────────────────\n"
-                 . "⚠️ *PENTING — HARAP TIDAK MEMBALAS PESAN INI*\n"
-                 . "Nomor ini adalah sistem pengirim notifikasi otomatis satu arah (*No-Reply*) dan *tidak dipantau*.\n\n"
+                 . "⚠️ *PENTING! HARAP TIDAK MEMBALAS PESAN INI*\n"
+                 . "Nomor ini adalah sistem pengirim notifikasi otomatis satu arah (_No-Reply_).\n\n"
                  . "Apabila Anda memiliki pertanyaan, kendala, atau kebutuhan terkait reservasi, silakan langsung menghubungi *Admin Landeuh Village Riverside* melalui WhatsApp resmi kami di:\n"
-                 . "👉 {$adminWaLink} (Admin Landeuh)\n"
-                 . "────────────────────────\n\n"
+                 . "👉 {$adminWaLink} (Admin Landeuh)\n\n"
                  . "Salam hangat,\n"
-                 . "*Tim Landeuh Village Riverside*\n"
+                 . "*Landeuh Village Riverside*\n"
                  . "_Waktu kirim: {$timestampStr}_";
 
         Log::info("Mengirim konfirmasi WhatsApp pemesanan #{$booking->no_pesanan} ke {$booking->pemesan_telp}");
